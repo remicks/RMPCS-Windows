@@ -245,6 +245,35 @@
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="RestoreBeforeRepairChoice" Content="Request a restore point before manual Windows repairs"/>
      <TextBlock Text="Applies to Windows repairs and Search rebuilds. If the restore point cannot be verified, you decide whether to continue. Excludes unattended runs and cleanup-only runs. System Restore is not a backup of deleted files." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
      </StackPanel></Expander>
+     <Expander x:Name="TrayMenuSection" Header="Tray menu actions"><StackPanel>
+      <TextBlock Text="Add useful Windows tools, settings pages, folders, power options and your own commands to the tray icon's right-click menu. Give items the same submenu name to group them. Programs and custom commands always run as your normal Windows account, even when RMPCS runs as administrator." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="TrayMenuEnabledChoice" Content="Show these actions in the tray menu" Click="TrayMenuOption_Click"/>
+      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="TrayConfirmChoice" Content="Ask before sleep, hibernate, sign out, restart and shut down" Click="TrayMenuOption_Click"/>
+      <TextBlock Text="Emptying the Recycle Bin always asks first." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,14"/>
+      <TextBlock Text="YOUR TRAY MENU" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>
+      <ListBox x:Name="TrayMenuItemsList" Height="230" SelectionChanged="TrayMenuItem_Changed" AutomationProperties.Name="Tray menu items"/>
+      <WrapPanel Margin="0,8,0,10"><Button Content="Move up" Click="TrayMoveUp_Click"/><Button Content="Move down" Click="TrayMoveDown_Click"/><Button Content="Remove" Click="TrayRemove_Click"/></WrapPanel>
+      <TextBlock Text="Submenu for the selected item (leave blank for the top level)"/>
+      <DockPanel Margin="0,6,0,4"><Button DockPanel.Dock="Right" Content="Set submenu" Click="TraySetSubmenu_Click" Margin="8,0,0,0"/><TextBox x:Name="TraySubmenuText" MaxLength="32" AutomationProperties.Name="Submenu for the selected item"/></DockPanel>
+      <TextBlock x:Name="TraySubmenuHint" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,16"/>
+      <TextBlock Text="ADD ACTIONS" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>
+      <TextBlock Text="Category"/><ComboBox x:Name="TrayCategoryChoice" SelectionChanged="TrayCategory_Changed" AutomationProperties.Name="Action category"/>
+      <ListBox x:Name="TrayCatalogList" Height="230" SelectionMode="Extended" AutomationProperties.Name="Available actions"/>
+      <TextBlock Text="Add into submenu (optional)" Margin="0,10,0,0"/>
+      <DockPanel Margin="0,6,0,6"><Button DockPanel.Dock="Right" Content="Add selected" Click="TrayAdd_Click" Margin="8,0,0,0"/><TextBox x:Name="TrayAddSubmenuText" MaxLength="32" AutomationProperties.Name="Add into submenu"/></DockPanel>
+      <CheckBox x:Name="TrayUseCategoryChoice" Content="Use each action's category as its submenu"/>
+      <Button x:Name="TrayDeleteCustomButton" Content="Delete selected custom commands" Click="TrayDeleteCustom_Click" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+      <Expander x:Name="TrayCustomSection" Header="Add a custom command" Margin="0,8,0,12"><StackPanel>
+       <TextBlock Text="Name" Margin="0,8,0,0"/><TextBox x:Name="TrayCustomName" MaxLength="48" Margin="0,6,0,10" AutomationProperties.Name="Custom command name"/>
+       <TextBlock Text="Program, file, folder or https:// link"/>
+       <DockPanel Margin="0,6,0,10"><Button DockPanel.Dock="Right" Content="Browse…" Click="TrayBrowse_Click" Margin="8,0,0,0"/><TextBox x:Name="TrayCustomPath" MaxLength="260" AutomationProperties.Name="Custom command program, file, folder or link"/></DockPanel>
+       <TextBlock Text="Arguments (optional)"/><TextBox x:Name="TrayCustomArguments" MaxLength="512" Margin="0,6,0,10" AutomationProperties.Name="Custom command arguments"/>
+       <TextBlock Text="Use a full local path (C:\...) or an https:// link. Network paths are not supported. Custom commands run as your normal Windows account and never receive RMPCS's administrator rights; programs that need them show Windows' own prompt." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,10"/>
+       <Button Content="Add custom command" Click="TrayAddCustom_Click" HorizontalAlignment="Left"/>
+      </StackPanel></Expander>
+      <WrapPanel><Button Content="Apply tray menu" Style="{StaticResource PrimaryButton}" Click="TrayApply_Click"/><Button Content="Discard changes" Click="TrayDiscard_Click"/><Button Content="Restore recommended menu" Click="TrayRecommended_Click"/></WrapPanel>
+      <TextBlock x:Name="TrayMenuStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,6"/>
+     </StackPanel></Expander>
      <Expander x:Name="UpdatesSection" Header="GitHub updates"><StackPanel>
 <TextBlock x:Name="UpdatesHeading" Text="Review available releases" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="AutoUpdatesChoice" Content="Check for updates when RMPCS starts"/>

@@ -22,7 +22,7 @@ public partial class MainWindow
         preferences = TestMode ? new() : SettingsStore.Load(out warning);
         StartPageChoice.ItemsSource = PageCatalog.All;StartPageChoice.DisplayMemberPath="Label";StartPageChoice.SelectedValuePath="Key";
         ActivitySizeChoice.ItemsSource = Enumerable.Range(11, 8).ToArray();
-        InitializeAppearance(); InitializeSidebar(); InitializeOverlay();
+        InitializeAppearance(); InitializeSidebar(); InitializeOverlay(); InitializeTrayControls();
         PutPreferenceControls(); ApplyPreferences();
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, preferences.StartPage);
         InitializeNavigation();
@@ -39,7 +39,7 @@ public partial class MainWindow
     }
     private void PutPreferenceControls()
     {
-        PutAppearanceControls(); PutSidebarControls(); PutOverlayControls();
+        PutAppearanceControls(); PutSidebarControls(); PutOverlayControls(); PutTrayControls();
         CloseToTrayChoice.IsChecked = preferences.CloseToTray;
         MinimizeToTrayChoice.IsChecked = preferences.MinimizeToTray;
         TrayNotificationsChoice.IsChecked = preferences.TrayNotifications;
@@ -79,7 +79,8 @@ public partial class MainWindow
             RestoreBeforeRepair = RestoreBeforeRepairChoice.IsChecked == true,
             IncludePrereleases = PreviewUpdatesChoice.IsChecked == true, StartPage = StartPageChoice.SelectedValue as string ?? "Health",
             ActivityFontSize = ActivitySizeChoice.SelectedItem is int size ? size : 12,
-            CleanupAgeDays = DefaultAgeChoice.SelectedIndex switch { 0 => 1, 2 => 30, _ => 7 }
+            CleanupAgeDays = DefaultAgeChoice.SelectedIndex switch { 0 => 1, 2 => 30, _ => 7 },
+            TrayMenu = trayDraft
         }).Normalize();
         try
         {

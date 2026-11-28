@@ -145,13 +145,14 @@ public partial class App : Application
         bool driveCheck = e.Args.Length == 2 && e.Args[0] == "--drive-ui-check";
         bool monitoringCheck = e.Args.Length == 2 && e.Args[0] == "--monitor-ui-check";
         bool wizardCheck = e.Args.Length == 2 && e.Args[0] == "--setup-wizard-ui-check";
+        bool trayCheck = e.Args.Length == 2 && e.Args[0] == "--tray-menu-ui-check";
         bool earlyDialogVerified=false;
         if(themeCheck)
         {
             try {earlyDialogVerified=Dialogs.VerifyEarlyDialog();if(!earlyDialogVerified)throw new InvalidOperationException("Startup dialog state was not restored.");}
             catch(Exception ex){System.IO.File.WriteAllText(e.Args[1],"Startup dialog check failed: "+ex.Message);Shutdown(1);return;}
         }
-        bool test = smoke || preview || traySmoke || themeCheck || sidebarCheck || presentationCheck || driveCheck || monitoringCheck || wizardCheck;
+        bool test = smoke || preview || traySmoke || themeCheck || sidebarCheck || presentationCheck || driveCheck || monitoringCheck || wizardCheck || trayCheck;
         if (!test)
         {
             try { if (LaunchPreference.RelaunchIfRequested(e.Args)) { Shutdown(); return; } }
@@ -167,9 +168,9 @@ public partial class App : Application
         var window = new MainWindow(test); MainWindow = window;
         if (preview && e.Args.Length >= 3 && int.TryParse(e.Args[2], out int tab) && tab >= 0 && tab < window.MainTabs.Items.Count) window.MainTabs.SelectedIndex = tab;
         if(preview)window.PreviewAppearance(e.Args.Length>=4?e.Args[3]:"Light",e.Args.Length>=5?e.Args[4]:"Crimson Red",e.Args.Length>=6&&e.Args[5]=="compact",e.Args.Length>=6&&e.Args[5]=="sidebar",e.Args.Length==7?e.Args[6]:"Barlow");
-        if (!smoke && !preview && !themeCheck && !sidebarCheck && !presentationCheck && !driveCheck && !monitoringCheck && !wizardCheck)
+        if (!smoke && !preview && !themeCheck && !sidebarCheck && !presentationCheck && !driveCheck && !monitoringCheck && !wizardCheck && !trayCheck)
         {
-            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray); window.AttachTray(tray); }
+            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray, window.BuildTrayMenuItems); window.AttachTray(tray); }
             catch (Exception ex) { window.TrayUnavailable(); if (traySmoke && e.Args.Length == 2) System.IO.File.WriteAllText(e.Args[1], "Tray creation failed: " + ex); }
         }
         desktop?.Listen(() => Dispatcher.BeginInvoke(window.ShowFromTray));
@@ -186,7 +187,12 @@ public partial class App : Application
         {
             if (contentHandled) return;
             contentHandled = true;
-            if (wizardCheck)
+            if (trayCheck)
+            {
+                try { window.VerifyTrayMenuUi(e.Args[1]); window.Close(); }
+                catch (Exception ex) { System.IO.File.WriteAllText(e.Args[1], "Tray menu UI check failed: " + ex.Message); Shutdown(1); }
+            }
+            else if (wizardCheck)
             {
                 try { window.VerifySetupWizardUi(e.Args[1]); window.Close(); }
                 catch (Exception ex) { System.IO.File.WriteAllText(e.Args[1], "Setup wizard UI check failed: " + ex.Message); Shutdown(1); }

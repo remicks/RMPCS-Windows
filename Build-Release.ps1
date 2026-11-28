@@ -36,6 +36,7 @@ Check-Exe (Join-Path $app 'RMPCS.exe') @('--theme-ui-check',('"'+(Join-Path $rel
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--sidebar-ui-check',('"'+(Join-Path $release 'sidebar-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--presentation-ui-check',('"'+(Join-Path $release 'presentation-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--setup-wizard-ui-check',('"'+(Join-Path $release 'setup-wizard-ui-check.txt')+'"'))
+Check-Exe (Join-Path $app 'RMPCS.exe') @('--tray-menu-ui-check',('"'+(Join-Path $release 'tray-menu-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--drive-ui-check',('"'+(Join-Path $release 'drive-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--drive-read-check',('"'+(Join-Path $release 'drive-read-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--monitor-ui-check',('"'+(Join-Path $release 'monitor-ui-check.txt')+'"'))

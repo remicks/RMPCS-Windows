@@ -1,4 +1,10 @@
-# RMPCS 0.13.11 - Rusty's PC Toolkit
+# RMPCS 0.13.12 - Rusty's PC Toolkit
+
+## Tray menu actions v0.13.12
+
+Right-click the tray icon for Windows tools, settings pages, folders, power and sign-out options, quick actions (Empty Recycle Bin, lock, turn off display, clear clipboard, mute, play/pause) and RMPCS pages. **Settings → Tray menu actions** offers 90 built-in actions in eight categories plus up to 16 custom commands (a local program, file or folder, or an https:// link, with optional arguments). Order items, group them into submenus by giving them the same submenu name, or file each action under its category automatically. A recommended starter menu with three submenus is included; turning the option off leaves only Open, overlay and Quit.
+
+Windows tools and custom commands always run as your normal Windows account. When RMPCS runs as administrator, they are handed to the Windows desktop shell instead of inheriting RMPCS's administrator rights; if that hand-off isn't possible, the action is not run. Built-in programs resolve only inside the Windows folder, and tools missing on a PC appear dimmed. Sleep, hibernate, sign out, restart and shut down ask first (optional); Empty Recycle Bin always asks.
 
 ## Setup wizard test build v0.13.11
 
@@ -120,9 +126,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.11/RMPCS-Setup-0.13.11-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.11/RMPCS-Setup-0.13.11-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.11/RMPCS-v0.13.11-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.12/RMPCS-Setup-0.13.12-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.12/RMPCS-Setup-0.13.12-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.12/RMPCS-v0.13.12-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

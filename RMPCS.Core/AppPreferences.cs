@@ -26,12 +26,14 @@ public sealed record AppPreferences
     public string SidebarMonitor { get; init; } = "Current";
     public int SidebarWidth { get; init; } = 400;
     public OverlayPreferences Overlay { get; init; } = new OverlayPreferences().Normalize();
+    public TrayMenuPreferences TrayMenu { get; init; } = new TrayMenuPreferences().Normalize();
     public static readonly string[] Pages = ["Health", "Maintenance", "Automation", "Startup", "History", "Settings", "Help", "Diagnostics", "Protection", "Drives"];
     public AppPreferences Normalize() => this with
     {
         ThemeMode = ThemeCatalog.Modes.Contains(ThemeMode, StringComparer.Ordinal) ? ThemeMode : "System",
         UiFont = FontCatalog.Normalize(UiFont),
         Overlay = (Overlay ?? new()).Normalize(),
+        TrayMenu = (TrayMenu ?? new()).Normalize(),
         AccentName = AccentName == "Custom" || ThemeCatalog.Presets.Any(x=>x.Name==AccentName) ? AccentName : "Crimson Red",
         CustomAccent = ThemeCatalog.NormalizeHex(CustomAccent),
         ActivityFontSize = ActivityFontSize is >= 11 and <= 18 ? ActivityFontSize : 12,
@@ -43,7 +45,8 @@ public sealed record AppPreferences
     };
     public static AppPreferences Parse(string json)
     {
-        if (json.Length > 16384) throw new InvalidDataException("Preference data exceeds the supported size.");
+        // 64 KiB allows the bounded tray menu (40 items, 16 custom commands) alongside other preferences.
+        if (json.Length > 65536) throw new InvalidDataException("Preference data exceeds the supported size.");
         return (JsonSerializer.Deserialize<AppPreferences>(json, new JsonSerializerOptions { MaxDepth = 8 }) ?? new()).Normalize();
     }
     public string ToJson() => JsonSerializer.Serialize(Normalize());

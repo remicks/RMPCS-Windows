@@ -11,6 +11,7 @@ internal sealed class TrayService : IDisposable
     private readonly HwndSource source;
     private readonly Action show, exit;
     private readonly Action? toggleOverlay;
+    private readonly Func<IReadOnlyList<Control>>? actions;
     private readonly Action<RMPCS.Core.CompletionNotice>? completion;
     private readonly uint taskbarCreated;
     private IntPtr icon;
@@ -18,8 +19,9 @@ internal sealed class TrayService : IDisposable
     private const int Callback = 0x8001;
     public bool Available => added && !disposed;
     public string Diagnostic { get; private set; } = "Not initialized";
-    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null)
+    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null, Func<IReadOnlyList<Control>>? actions = null)
     {
+        this.actions = actions;
         this.show = show; this.exit = exit;
         this.toggleOverlay = toggleOverlay;
         this.completion = completion;
@@ -65,6 +67,9 @@ internal sealed class TrayService : IDisposable
                 var quit = new MenuItem { Header = "Exit RMPCS" }; quit.Click += (_, _) => exit();
                 menu.Items.Add(open);
                 if (toggleOverlay is not null) { var overlay = new MenuItem { Header = "Show / hide system overlay" }; overlay.Click += (_, _) => toggleOverlay(); menu.Items.Add(overlay); }
+                // User-configured actions (Settings > Tray menu actions), built fresh on each right-click.
+                try { var extra = actions?.Invoke() ?? []; if (extra.Count > 0) { menu.Items.Add(new Separator()); foreach (var item in extra) menu.Items.Add(item); } }
+                catch (Exception ex) when (ex is not OutOfMemoryException) { Diagnostic = "Tray actions unavailable: " + ex.Message; }
                 menu.Items.Add(new Separator()); menu.Items.Add(quit);
                 SetForegroundWindow(source.Handle);
                 menu.Closed += (_, _) => PostMessage(source.Handle, 0, IntPtr.Zero, IntPtr.Zero);
