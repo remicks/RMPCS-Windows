@@ -1,4 +1,8 @@
-# RMPCS 0.13.10 - Rusty's PC Toolkit
+# RMPCS 0.13.11 - Rusty's PC Toolkit
+
+## Setup wizard test build v0.13.11
+
+The first time a Windows user opens RMPCS, a six-step setup wizard offers to choose the theme, accent color, font, tray behavior, start page, update checks, technical names, completion notices and an optional restore point before manual repairs. Appearance previews immediately and reverts if you leave without saving. The last step lists every change; nothing is saved until **Save and finish**. **Later** (or closing the window) asks again next launch; **Skip setup** won't ask again. Existing users upgrading from earlier versions are not interrupted. Run it any time from **Settings → Setup wizard**. The wizard never runs maintenance, elevates, enables sign-in startup or schedules, changes administrator mode, enables monitoring or installs sensor drivers. This is a test build; real first-run validation on clean Windows accounts is still needed.
 
 ## Reliability and hardening v0.13.10
 
@@ -116,9 +120,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.10/RMPCS-Setup-0.13.10-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.10/RMPCS-Setup-0.13.10-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.10/RMPCS-v0.13.10-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.11/RMPCS-Setup-0.13.11-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.11/RMPCS-Setup-0.13.11-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.11/RMPCS-v0.13.11-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

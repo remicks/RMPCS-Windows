@@ -26,6 +26,25 @@ internal static class SettingsStore
         key.SetValue("InterfaceUndo", new PreferenceUndo(before, after).ToJson(), RegistryValueKind.String);
         key.SetValue("PreferencesJson", after.ToJson(), RegistryValueKind.String);
     }
+    // First-run setup wizard state for this Windows identity.
+    public static bool HasSavedPreferences()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(UserKey);
+        return key?.GetValue("PreferencesJson") is string;
+    }
+    public static SetupCompletion? LoadSetupRecord()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(UserKey);
+        return SetupCompletion.Parse(key?.GetValue("SetupWizardJson") as string);
+    }
+    // Preferences are written (with their one-step undo record) before the completion marker.
+    // If saving preferences fails, nothing is marked complete and the wizard is offered again.
+    public static void SaveSetup(AppPreferences? preferences, SetupCompletion record)
+    {
+        if (preferences is not null) Save(preferences);
+        using var key = Registry.CurrentUser.CreateSubKey(UserKey, true);
+        key.SetValue("SetupWizardJson", record.ToJson(), RegistryValueKind.String);
+    }
     public static AppPreferences UndoInterface()
     {
         using var key = Registry.CurrentUser.OpenSubKey(UserKey, true) ?? throw new InvalidOperationException("No interface undo record.");

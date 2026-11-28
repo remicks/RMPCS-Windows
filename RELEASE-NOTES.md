@@ -1,13 +1,13 @@
-RMPCS v0.13.10 - Reliability and hardening
+RMPCS v0.13.11 - First-run setup wizard (test build)
 
-- Log DISM, SFC and ipconfig output as whole lines. Long lines were split wherever an internal 1 KiB read buffer ended; output is now reassembled, UTF-16 padding is removed, the final partial line is kept and very long lines stay bounded.
-- Report "another maintenance session is running" when a different Windows account or session holds the maintenance lock with permissions this session cannot open, instead of failing with a generic error.
-- Allow TLS 1.3 for the setup EXE's Microsoft runtime download, keeping TLS 1.2 as the minimum. The pinned SHA-512, Authenticode and Microsoft publisher checks are unchanged.
-- Reject optional sensor-component folders where a non-administrator could delete files, in addition to the existing write, permission and ownership checks.
-- Speed up cleanup previews of large folders by checking each folder once instead of re-checking every parent folder for each file (about 7.7x on a 20,000-file test). Deletion still re-verifies every parent folder, links, hard links and the final file path before removing anything.
+- New Windows users now see a short six-step setup wizard the first time they open RMPCS: theme, accent color and font (with live preview), tray behavior and start page, update checks and technical names, and an optional restore point before manual repairs.
+- Nothing is saved until the final review step, which lists every change. Later asks again next launch, Skip setup won't ask again, and existing users upgrading from earlier versions are not interrupted.
+- Run the wizard any time from Settings > Setup wizard. It replaces the informational guide preview from v0.13.5.
 
-Validation: core checks (including new output-line regression checks), installer version/upgrade/regression, bootstrap, drive, monitoring, sidebar, theme and presentation suites passed. The runtime download host was confirmed reachable with the new TLS setting. No live elevated installation, upgrade, maintenance, drive optimization or sensor setup was performed. Supervised physical drive/hot-plug, accessibility and complete installation/upgrade testing remain necessary.
+Safety: the wizard only saves interface preferences, after the review step. It never runs maintenance, elevates, enables sign-in startup or schedules, changes administrator mode, enables monitoring or installs sensor drivers. Preferences are saved before the completion marker, so a failed save keeps the previous preferences and offers setup again. Recovery > Undo last interface preference change reverses a saved wizard result.
 
-Includes RMPCS-Setup-0.13.10-x64.exe, standalone MSI, portable ZIP, source bundle, icons, runtime links and SHA256SUMS.txt. Quit RMPCS before upgrading. App features from v0.13.9 are retained.
+Validation: new core checks cover the first-run policy (new vs existing users, Later, Skip, Completed), completion-record parsing limits, draft application that preserves unrelated settings, review lines and undo. A new setup-wizard UI self-check exercises navigation, live preview, revert on Later, review and save in an isolated test session, and renders each step. Core, installer, bootstrap, drive, monitoring, sidebar, theme and presentation suites passed. This is a test build: a real first run on clean Windows accounts (portable and installed, standard and administrator sessions), keyboard-only and screen-reader use, and High Contrast/DPI behavior of the wizard still need supervised validation.
+
+Includes RMPCS-Setup-0.13.11-x64.exe, standalone MSI, portable ZIP, source bundle, icons, runtime links and SHA256SUMS.txt. Quit RMPCS before upgrading.
 
 Unsigned development prerelease.

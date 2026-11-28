@@ -213,9 +213,9 @@
      </StackPanel></Expander>
      <TextBlock Text="Basic monitoring needs no driver. Missing readings stay unavailable. Full-screen games may cover the overlay; High Contrast keeps a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="OverlayDetails" Header="Monitoring details"><TextBlock Text="Processor, memory, network, system-drive space and uptime use local Windows counters. Temperature sources are enabled separately; optional in-app sensors can use the reviewed driver package. No FPS, disk-activity sensor or game injection is used. Network totals may overlap with virtual/VPN adapters. Sampling is shared and stops when hidden; readings are not saved or uploaded." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
      </StackPanel></Expander>
-     <Expander Header="Getting started guide (v0.14.0 groundwork)"><StackPanel>
-      <TextBlock Text="Preview the planned guide for appearance, window behavior, monitoring and safety. This informational preview applies no choices and does not appear automatically on first run." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
-      <Button Content="Preview setup guide" Click="SetupGuide_Click" HorizontalAlignment="Left"/>
+     <Expander Header="Setup wizard"><StackPanel>
+      <TextBlock Text="Walk through appearance, window and tray behavior, updates and safety choices, then review them before saving. Nothing is saved until you choose Save and finish. The wizard never runs maintenance or changes startup, schedules, administrator mode or monitoring." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <Button Content="Run setup wizard" Click="RunSetupWizard_Click" HorizontalAlignment="Left"/>
      </StackPanel></Expander>
      <Expander x:Name="SidebarSection" Header="Sidebar &amp; displays"><StackPanel>
 

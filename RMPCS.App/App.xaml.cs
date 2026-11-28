@@ -144,13 +144,14 @@ public partial class App : Application
         bool presentationCheck = e.Args.Length == 2 && e.Args[0] == "--presentation-ui-check";
         bool driveCheck = e.Args.Length == 2 && e.Args[0] == "--drive-ui-check";
         bool monitoringCheck = e.Args.Length == 2 && e.Args[0] == "--monitor-ui-check";
+        bool wizardCheck = e.Args.Length == 2 && e.Args[0] == "--setup-wizard-ui-check";
         bool earlyDialogVerified=false;
         if(themeCheck)
         {
             try {earlyDialogVerified=Dialogs.VerifyEarlyDialog();if(!earlyDialogVerified)throw new InvalidOperationException("Startup dialog state was not restored.");}
             catch(Exception ex){System.IO.File.WriteAllText(e.Args[1],"Startup dialog check failed: "+ex.Message);Shutdown(1);return;}
         }
-        bool test = smoke || preview || traySmoke || themeCheck || sidebarCheck || presentationCheck || driveCheck || monitoringCheck;
+        bool test = smoke || preview || traySmoke || themeCheck || sidebarCheck || presentationCheck || driveCheck || monitoringCheck || wizardCheck;
         if (!test)
         {
             try { if (LaunchPreference.RelaunchIfRequested(e.Args)) { Shutdown(); return; } }
@@ -166,7 +167,7 @@ public partial class App : Application
         var window = new MainWindow(test); MainWindow = window;
         if (preview && e.Args.Length >= 3 && int.TryParse(e.Args[2], out int tab) && tab >= 0 && tab < window.MainTabs.Items.Count) window.MainTabs.SelectedIndex = tab;
         if(preview)window.PreviewAppearance(e.Args.Length>=4?e.Args[3]:"Light",e.Args.Length>=5?e.Args[4]:"Crimson Red",e.Args.Length>=6&&e.Args[5]=="compact",e.Args.Length>=6&&e.Args[5]=="sidebar",e.Args.Length==7?e.Args[6]:"Barlow");
-        if (!smoke && !preview && !themeCheck && !sidebarCheck && !presentationCheck && !driveCheck && !monitoringCheck)
+        if (!smoke && !preview && !themeCheck && !sidebarCheck && !presentationCheck && !driveCheck && !monitoringCheck && !wizardCheck)
         {
             try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray); window.AttachTray(tray); }
             catch (Exception ex) { window.TrayUnavailable(); if (traySmoke && e.Args.Length == 2) System.IO.File.WriteAllText(e.Args[1], "Tray creation failed: " + ex); }
@@ -185,7 +186,12 @@ public partial class App : Application
         {
             if (contentHandled) return;
             contentHandled = true;
-            if (monitoringCheck)
+            if (wizardCheck)
+            {
+                try { window.VerifySetupWizardUi(e.Args[1]); window.Close(); }
+                catch (Exception ex) { System.IO.File.WriteAllText(e.Args[1], "Setup wizard UI check failed: " + ex.Message); Shutdown(1); }
+            }
+            else if (monitoringCheck)
             {
                 try { await window.VerifyMonitoringUiAsync(e.Args[1]); window.Close(); }
                 catch (Exception ex) { System.IO.File.WriteAllText(e.Args[1], "Monitoring UI check failed: " + ex.Message); Shutdown(1); }
@@ -239,7 +245,12 @@ public partial class App : Application
                 Report(passed ? "Native tray registration, close-to-tray, minimize-to-tray, restore and status checks passed. No maintenance performed." : "Window restore failed");
                 Shutdown(passed ? 0 : 1);
             }
-            else { window.CheckAdministrator(); window.BeginAutomaticUpdateCheck(); }
+            else
+            {
+                // First-run setup goes first so its update-check choice applies to this launch.
+                window.OfferSetupWizardOnLaunch();
+                window.CheckAdministrator(); window.BeginAutomaticUpdateCheck();
+            }
         };
         window.Show();
     }

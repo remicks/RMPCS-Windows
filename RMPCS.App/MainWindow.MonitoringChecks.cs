@@ -142,8 +142,15 @@ public partial class MainWindow
             Back_Click(this,new RoutedEventArgs());
             Check(tree!.SelectedItem is FunctionNode selected && selected.Page==AppPreferences.Pages[MainTabs.SelectedIndex],"dedicated Back navigation synchronizes the categorized tree");
             MainTabs.SelectedIndex=0;
-            var guide = new SetupGuidePreview(this);
-            try { checks += guide.VerifyNavigationForChecks(); }
+            // Full wizard behavior is covered by --setup-wizard-ui-check; here only navigation is exercised.
+            var guide = new SetupWizardWindow(this, preferences, firstRun: false);
+            try
+            {
+                guide.Show();
+                for (int i = 1; i < SetupGuide.Steps.Count; i++) { guide.GoNext(); Check(guide.StepIndex == i, "setup wizard Next reaches each step"); }
+                for (int i = 1; i < SetupGuide.Steps.Count; i++) guide.GoBack();
+                Check(guide.StepIndex == 0, "setup wizard Back returns to the first step");
+            }
             finally { guide.Close(); }
             Check(preferences == initial && monitoringOverlay is null && !overlayHotkeyRegistered, "guide and synthetic overlay do not persist preferences or register shortcuts");
         }

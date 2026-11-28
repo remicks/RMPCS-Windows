@@ -175,10 +175,6 @@ public partial class MainWindow
         { OverlayStatus.Text = "Current display position is unavailable. Refresh displays and choose a corner instead."; }
     }
     private void OverlayDisplays_Click(object sender, RoutedEventArgs e) => RefreshOverlayDisplays(OverlayMonitorChoice.SelectedValue as string ?? "Current");
-    private void SetupGuide_Click(object sender, RoutedEventArgs e)
-    {
-        if (!busy && !TestMode) new SetupGuidePreview(this).ShowDialog();
-    }
     private void SetOverlayHotkey(bool enabled)
     {
         if (TestMode || overlayShortcutSource is null) return;
