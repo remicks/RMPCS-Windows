@@ -15,6 +15,26 @@ public partial class MainWindow
         void Check(bool value, string label) { if (!value) throw new InvalidDataException(label); checks++; }
         var initial = preferences;
         var plan = SelectedPlan();
+        Check(Grid.GetRow(ResultsPanel) == 1 && Grid.GetColumn(ResultsPanel) == 0, "Desktop log is embedded below the tool page rather than beside it");
+        Check(!ActivityLogSection.IsExpanded && Activity.Text.Length == 0, "Idle activity log starts compact and empty");
+        Check(ActivityLogSection.Header as string == "Activity log", "The themed log expander renders a plain readable header");
+        var originalTray = tray;
+        using (var syntheticTray = new TrayService(ShowFromTray, RequestExit, toggleWindow: ToggleWindowFromTray, notificationOverride: _ => true))
+        {
+            try
+            {
+                AttachTray(syntheticTray);
+                Check(syntheticTray.Available, "Synthetic shell accepts the isolated notification icon");
+                syntheticTray.HandleLeftButtonMessage(0x202); Check(!IsVisible, "One tray click hides the real main window");
+                syntheticTray.HandleLeftButtonMessage(0x203); Check(!IsVisible, "Double-click down does not trigger an additional visibility change");
+                syntheticTray.HandleLeftButtonMessage(0x202); Check(IsVisible && WindowState == WindowState.Normal, "The next tray click opens the real main window");
+            }
+            finally { tray = originalTray; ShowFromTray(); }
+        }
+        WindowsStartupChoice.IsChecked = true; StartupOptions_Changed(this, new RoutedEventArgs());
+        Check(WindowsStartupScope.IsEnabled && StartupInTrayChoice.IsEnabled && WindowsStartupScope.Items.Count == 2, "Startup offers current-user and all-user scope with an independent tray choice");
+        WindowsStartupChoice.IsChecked = false; StartupOptions_Changed(this, new RoutedEventArgs());
+        Check(!WindowsStartupScope.IsEnabled && !StartupInTrayChoice.IsEnabled, "Startup details are disabled while Windows startup is off");
         foreach (string name in FontCatalog.Names)
         {
             preferences = initial with { UiFont = name }; PutAppearanceControls(); ApplyPreferences(); UpdateLayout();
@@ -58,12 +78,25 @@ public partial class MainWindow
         Check(UpdatesSection.IsExpanded, "Updates shortcut expands the grouped settings section");
         MainTabs.SelectedIndex = 1; UpdateLayout(); UserTemp.ApplyTemplate();
         Check(UserTemp.Template.FindName("Box", UserTemp) is Border { CornerRadius.TopLeft: 6 }, "Task checkbox uses the rounded theme template");
-        MainTabs.SelectedIndex = 0; UpdateLayout(); Activity.ApplyTemplate();
+        MainTabs.SelectedIndex = 0; ActivityLogSection.IsExpanded = true; UpdateLayout(); Activity.ApplyTemplate();
         Check(Activity.Template.FindName("PART_ContentHost", Activity) is ScrollViewer, "Styled output retains WPF's editing/scroll host");
         Activity.Text = string.Join('\n', Enumerable.Range(1, 200).Select(i => $"Read-only fixture line {i}: Aa 0123456789"));
         Activity.Select(0, 9); Check(Activity.SelectedText == "Read-only" && Activity.IsReadOnly, "Styled read-only output remains selectable");
         Activity.ScrollToEnd(); UpdateLayout(); Check(Activity.VerticalOffset > 0, "Styled output supports long-report scrolling");
         Check(SelectedPlan() == plan && !busy && IsVisible, "Navigation and typography checks neither authorize maintenance nor exit the app");
+        void Snapshot(string suffix)
+        {
+            UpdateLayout();
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(this);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using var file = File.Create(Path.ChangeExtension(output, suffix + ".png")); encoder.Save(file);
+        }
+        Activity.Text = "[12:00:00] Example check started.\n[12:00:01] Read-only example result.\n[12:00:02] Complete. No changes made.";
+        Status.Text = "Example check complete."; Snapshot("activity");
+        OpenAppStartupSettings();
+        Check(!ActivityLogSection.IsExpanded && InstallationSection.IsExpanded, "Startup settings open with the log compact and the correct settings section expanded");
+        Snapshot("startup");
         File.WriteAllText(output, $"{checks} bundled-font, Back navigation and styled-control checks passed. No font installation, preferences, maintenance or network requests were made.\n");
     }
 }

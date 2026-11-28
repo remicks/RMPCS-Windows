@@ -1,11 +1,17 @@
-# RMPCS 0.14.1 - Rusty's PC Toolkit
+# RMPCS 0.14.2 - Rusty's PC Toolkit
+
+## Windows startup, tray clicks and embedded activity log v0.14.2
+
+Settings > Installation & automation now offers **Start Rusty's PC Toolkit with Windows**, a **This Windows user / All Windows users** scope, and **Launch closed to the system tray** directly below. Use **Apply Windows startup** to save these Windows integration choices. User startup supports installed and portable copies; all-user startup requires administrator access and the protected installed copy. Sign-in launches run with normal user permissions. Existing elevated sign-in tasks for the current user are removed when applying the new setting with administrator access. Maintenance schedules are separate. Windows can independently disable a startup entry in Task Manager; reapply after moving a portable copy. Startup registrations are excluded from settings backup/restore and interface reset.
+
+A single left-click on the tray icon now opens a hidden/minimized main window; the next click hides it to the tray. Right-click > Open always opens it. The large right-hand results pane has been replaced by a compact, collapsible **Activity log** beneath the full-width tool page. It opens for output and keeps selectable text, scrolling, progress, manual run summaries and export. Sidebar mode retains its dedicated output page.
 
 ## Offline distributions v0.14.1
 
 Each release now also includes an **offline-portable ZIP** with a `Redist` folder and a separate **offline setup EXE** embedding the same prerequisites. Both carry the pinned Microsoft .NET 10 Desktop Runtime and optional PawnIO/LibreHardwareMonitor packages. The portable launcher automatically uses local installers; offline setup supplies embedded packages to its optional sensor review. Consent, publisher/hash verification, progress, upgrade and shortcut choices remain in place. Missing or changed offline packages stop setup without an automatic package-download fallback. Windows certificate/revocation checks may still need internet; no security checks are bypassed. Sensors remain optional and monitoring stays off. See [offline instructions](Bootstrap/OFFLINE-README.md).
 
-- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.1/RMPCS-Offline-Setup-0.14.1-x64.exe)
-- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.1/RMPCS-v0.14.1-win-x64-offline-portable.zip)
+- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.2/RMPCS-Offline-Setup-0.14.2-x64.exe)
+- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.2/RMPCS-v0.14.2-win-x64-offline-portable.zip)
 
 ## Settings backup and disk cleanup v0.14.0
 
@@ -145,9 +151,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.1/RMPCS-Setup-0.14.1-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.1/RMPCS-Setup-0.14.1-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.1/RMPCS-v0.14.1-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.2/RMPCS-Setup-0.14.1-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.2/RMPCS-Setup-0.14.1-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.2/RMPCS-v0.14.1-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

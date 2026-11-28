@@ -105,6 +105,7 @@ try
     Check(InstallLaunchPolicy.RequestElevation(true, false, "1"), "installed administrator preference requests elevation for standard sessions");
     Check(!InstallLaunchPolicy.RequestElevation(false, false, "1") && !InstallLaunchPolicy.RequestElevation(true, true, "1"), "portable and already-elevated sessions never auto-elevate");
     Check(!InstallLaunchPolicy.RequestElevation(true, false, "0") && !InstallLaunchPolicy.RequestElevation(true, false, null) && !InstallLaunchPolicy.RequestElevation(true, false, "yes"), "missing, disabled or malformed administrator preferences do not auto-elevate");
+    AppStartupChecks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

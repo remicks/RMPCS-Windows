@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         SetBusy(false);
         SourceInitialized += (_,_)=>{ThemeManager.ApplyTitleBar(this);if(!TestMode){var area=SystemParameters.WorkArea;MinWidth=Math.Min(MinWidth,area.Width);MinHeight=Math.Min(MinHeight,area.Height);Width=Math.Min(Width,area.Width);Height=Math.Min(Height,area.Height);}};
         InitializePreferences();
-        Activity.Text="Your results will appear here.\n\nStart with Check my PC for a read-only health snapshot. Review maintenance tasks before choosing Run selected tasks. Help explains what each tool does.";
+        Activity.Text="";
     }
     public void CheckAdministrator(bool showWarning = true)
     {
@@ -73,6 +73,7 @@ public partial class MainWindow : Window
     private void Log(string text)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => Log(text)); return; }
+        ActivityLogSection.IsExpanded = true;
         if (Activity.Text.Length > 180_000) Activity.Text = "[Earlier activity trimmed; full run is in History]\n" + Activity.Text[^120_000..];
         Activity.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
         Activity.ScrollToEnd();
@@ -235,10 +236,12 @@ public partial class MainWindow : Window
     private void MainTabs_Changed(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if(!ReferenceEquals(e.Source,MainTabs)||RunButton is null)return;
+        if (MainTabs.SelectedIndex is 5 or 6 && ActivityLogSection is not null) ActivityLogSection.IsExpanded = false;
         RunButton.Visibility=MainTabs.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
         SyncSidebarPage();
         TrackSection();
         if(MainTabs.SelectedIndex==3&&!busy&&!TestMode)RefreshStartupApps();
+        if(MainTabs.SelectedIndex==5&&!busy&&!TestMode)RefreshAppStartup();
     }
     private void Stop_Click(object sender, RoutedEventArgs e) {if(fileWorkCancel is not null){fileWorkCancel.Cancel();StopButton.IsEnabled=false;FileToolsStatus.Text=CacheStatus.Text="Stopping at the next safe boundary; completed removals remain permanent.";return;}stopRequested = true; StopButton.IsEnabled = false; Log("Stopping after current task; DHCP renewal is still attempted after release."); }
     private void Elevate_Click(object sender, RoutedEventArgs e)
@@ -256,8 +259,8 @@ public partial class MainWindow : Window
         try
         {
             automationStatusKnown=false;
-            var startup = TaskSchedulerService.Read(true);StartupStatus.Text = startup.Status;
-            autostartEnabled=startup.Status.StartsWith("Enabled",StringComparison.Ordinal);AutostartSwitch.IsChecked=autostartEnabled;AutostartSwitch.IsEnabled=admin&&!busy&&TaskSchedulerService.IsInstalled;
+            var startup = AppStartupService.Read();StartupStatus.Text = startup.Enabled ? "On. Manage Windows startup in Settings > Installation & automation." : "Off. Manage Windows startup in Settings > Installation & automation.";
+            autostartEnabled=startup.Enabled;AutostartSwitch.IsChecked=autostartEnabled;AutostartSwitch.IsEnabled=!busy;
             var state = TaskSchedulerService.Read(false); ScheduleStatus.Text = state.Status;
             automationStatusKnown=true;
             scheduleEnabled=state.Status.StartsWith("Enabled",StringComparison.Ordinal);ScheduleEnabledSwitch.IsChecked=scheduleEnabled;ScheduleEnabledSwitch.IsEnabled=admin&&!busy&&TaskSchedulerService.IsInstalled;
@@ -287,8 +290,8 @@ public partial class MainWindow : Window
         try { action(); Log("Automation settings updated."); } catch (Exception ex) { Dialogs.Show(this, ex.Message, "Automation not changed", MessageBoxButton.OK, MessageBoxImage.Information); }
         RefreshAutomation();
     }
-    private void StartupOn_Click(object sender, RoutedEventArgs e) { if (Confirm("Start RMPCS in the system tray with administrator rights at sign-in for this Windows user? No maintenance runs just because the app opens.\n\nOnly the protected installed copy supports automatic startup. This updates any existing RMPCS sign-in task.")) ChangeAutomation(() => TaskSchedulerService.Save(true)); }
-    private void StartupOff_Click(object sender, RoutedEventArgs e) => ChangeAutomation(() => TaskSchedulerService.Remove(true));
+    private void StartupOn_Click(object sender, RoutedEventArgs e) => OpenAppStartupSettings();
+    private void StartupOff_Click(object sender, RoutedEventArgs e) => OpenAppStartupSettings();
     private void SaveSchedule_Click(object sender, RoutedEventArgs e)
     {
         if (!TimeOnly.TryParseExact(ScheduleTime.Text.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) { Dialogs.Show(this, "Enter a 24-hour local time such as 19:00."); return; }

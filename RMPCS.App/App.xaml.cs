@@ -177,7 +177,7 @@ public partial class App : Application
         if(preview)window.PreviewAppearance(e.Args.Length>=4?e.Args[3]:"Light",e.Args.Length>=5?e.Args[4]:"Crimson Red",e.Args.Length>=6&&e.Args[5]=="compact",e.Args.Length>=6&&e.Args[5]=="sidebar",e.Args.Length==7?e.Args[6]:"Barlow");
         if (!smoke && !preview && !themeCheck && !sidebarCheck && !presentationCheck && !driveCheck && !monitoringCheck && !wizardCheck && !trayCheck && !fileToolsCheck)
         {
-            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray, window.BuildTrayMenuItems); window.AttachTray(tray); }
+            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray, window.BuildTrayMenuItems, window.ToggleWindowFromTray); window.AttachTray(tray); }
             catch (Exception ex) { window.TrayUnavailable(); if (traySmoke && e.Args.Length == 2) System.IO.File.WriteAllText(e.Args[1], "Tray creation failed: " + ex); }
         }
         desktop?.Listen(() => Dispatcher.BeginInvoke(window.ShowFromTray));
@@ -258,8 +258,13 @@ public partial class App : Application
                 window.WindowState = WindowState.Minimized;
                 if (window.IsVisible) { Report("Minimize did not hide window"); Shutdown(1); return; }
                 window.ShowFromTray(); tray.Status(true); tray.Status(false);
+                tray.HandleLeftButtonMessage(0x202);
+                if (window.IsVisible) { Report("Single tray click did not hide the window"); Shutdown(1); return; }
+                tray.HandleLeftButtonMessage(0x203);
+                if (window.IsVisible) { Report("Double-click down event caused an extra toggle"); Shutdown(1); return; }
+                tray.HandleLeftButtonMessage(0x202);
                 bool passed = window.IsVisible && window.WindowState == WindowState.Normal;
-                Report(passed ? "Native tray registration, close-to-tray, minimize-to-tray, restore and status checks passed. No maintenance performed." : "Window restore failed");
+                Report(passed ? "Native tray registration, close/minimize-to-tray, single-click hide/show, double-click event filtering, restore and status checks passed. No maintenance performed." : "Window restore failed");
                 Shutdown(passed ? 0 : 1);
             }
             else

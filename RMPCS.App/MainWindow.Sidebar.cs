@@ -58,11 +58,14 @@ public partial class MainWindow
             DesktopHeader.Visibility = TrayHintPanel.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
             SidebarHeader.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
             RootLayout.Margin = new Thickness(enabled ? 12 : 26);
-            ResultsHint.Text = enabled ? "Need a hand? Help explains each tool. Choose Results & activity above to review output." : "Need a hand? Help explains each tool. Results appear on the right.";
+            ResultsHint.Text = enabled ? "Help explains each tool. Choose Results & activity above to review output." : "Help explains each tool. Output opens in the activity log below.";
             MainTabs.Padding = new Thickness(enabled ? 12 : 16);
-            ResultsPanel.Padding = new Thickness(enabled ? 12 : 18);
-            Grid.SetColumn(ResultsPanel, enabled ? 0 : 2);
-            Grid.SetColumnSpan(ResultsPanel, enabled ? 3 : 1);
+            ResultsPanel.Padding = new Thickness(12);
+            ResultsPanel.Margin = enabled ? new Thickness(0) : new Thickness(206,10,0,0);
+            Grid.SetColumn(ResultsPanel, 0);
+            Grid.SetRow(ResultsPanel, enabled ? 0 : 1);
+            Grid.SetColumnSpan(ResultsPanel, 3);
+            ActivityLogSection.IsExpanded = enabled || Activity.Text.Length > 0;
             Grid.SetColumnSpan(MainTabs, enabled ? 3 : 1);
             if (enabled)
             {
@@ -113,7 +116,7 @@ public partial class MainWindow
         UpdateSidebarPane();
         TrackSection();
     }
-    private void ShowSidebarResults() { if (sidebarVisual) SidebarPageChoice.SelectedValue = "Results"; }
+    private void ShowSidebarResults() { ActivityLogSection.IsExpanded = true; if (sidebarVisual) SidebarPageChoice.SelectedValue = "Results"; }
     private void SaveSidebar(AppPreferences next)
     {
         try

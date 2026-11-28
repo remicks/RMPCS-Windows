@@ -10,6 +10,8 @@ internal sealed class TrayService : IDisposable
 {
     private readonly HwndSource source;
     private readonly Action show, exit;
+    private readonly Action toggleWindow;
+    private readonly Func<uint, bool>? notificationOverride;
     private readonly Action? toggleOverlay;
     private readonly Func<IReadOnlyList<Control>>? actions;
     private readonly Action<RMPCS.Core.CompletionNotice>? completion;
@@ -19,10 +21,12 @@ internal sealed class TrayService : IDisposable
     private const int Callback = 0x8001;
     public bool Available => added && !disposed;
     public string Diagnostic { get; private set; } = "Not initialized";
-    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null, Func<IReadOnlyList<Control>>? actions = null)
+    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null, Func<IReadOnlyList<Control>>? actions = null, Action? toggleWindow = null, Func<uint, bool>? notificationOverride = null)
     {
         this.actions = actions;
         this.show = show; this.exit = exit;
+        this.toggleWindow = toggleWindow ?? show;
+        this.notificationOverride = notificationOverride;
         this.toggleOverlay = toggleOverlay;
         this.completion = completion;
         source = new HwndSource(new HwndSourceParameters(CompletionRelay.CurrentCaption) { Width = 0, Height = 0, WindowStyle = 0 });
@@ -34,18 +38,19 @@ internal sealed class TrayService : IDisposable
     }
     private NotifyData Data() => new() { Size = (uint)Marshal.SizeOf<NotifyData>(), Window = source.Handle, Id = 1,
         Flags = 1 | 2 | 4, CallbackMessage = Callback, Icon = icon, Tip = "Rusty's PC Toolkit • Ready", Info = "", InfoTitle = "" };
-    private void Add() { var data = Data(); added = ShellNotifyIcon(0, ref data); Diagnostic = "Tray registered: " + added + "; Win32 error: " + Marshal.GetLastWin32Error(); }
+    private bool Send(uint message, ref NotifyData data) => notificationOverride?.Invoke(message) ?? ShellNotifyIcon(message, ref data);
+    private void Add() { var data = Data(); added = Send(0, ref data); Diagnostic = "Tray registered: " + added + "; Win32 error: " + Marshal.GetLastWin32Error(); }
     public void Status(bool busy)
     {
         if (!Available) return;
         var data = Data(); data.Tip = busy ? "Rusty's PC Toolkit • Task running" : "Rusty's PC Toolkit • Ready";
-        ShellNotifyIcon(1, ref data);
+        Send(1, ref data);
     }
     public void Notify(string text)
     {
         if (!Available) return;
         var data = Data(); data.Flags = 0x10; data.InfoTitle = "Rusty's PC Toolkit"; data.Info = text; data.InfoFlags = 1;
-        ShellNotifyIcon(1, ref data);
+        Send(1, ref data);
     }
     private IntPtr Message(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
@@ -59,7 +64,9 @@ internal sealed class TrayService : IDisposable
         if (message == Callback)
         {
             int mouse = unchecked((int)lParam.ToInt64());
-            if (mouse is 0x202 or 0x203) show(); // Left click / double click.
+            // Act once per button release. WM_LBUTTONDBLCLK is an additional down event,
+            // so handling it too would toggle three times for two clicks.
+            if (HandleLeftButtonMessage(mouse)) { }
             else if (mouse == 0x205)
             {
                 var menu = new ContextMenu();
@@ -82,9 +89,14 @@ internal sealed class TrayService : IDisposable
     public void Dispose()
     {
         if (disposed) return;
-        if (added) { var data = Data(); ShellNotifyIcon(2, ref data); }
+        if (added) { var data = Data(); Send(2, ref data); }
         disposed = true; added = false; source.Dispose();
         if (icon != IntPtr.Zero) { DestroyIcon(icon); icon = IntPtr.Zero; }
+    }
+    internal bool HandleLeftButtonMessage(int message)
+    {
+        if (message != 0x202) return false;
+        toggleWindow(); return true;
     }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NotifyData

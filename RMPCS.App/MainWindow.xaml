@@ -29,7 +29,8 @@
   </Grid>
   <Border x:Name="TrayHintPanel" Grid.Row="1" Padding="0,0,0,4" Margin="0,18,0,14"><DockPanel><Button x:Name="BackButton" DockPanel.Dock="Left" Content="← Back" Click="Back_Click" ToolTip="Previous section (Alt+Left)" Padding="12,8"/><StackPanel Margin="4,0,0,0"><TextBlock x:Name="SectionTitle" Text="Overview" Style="{StaticResource HeadingText}" FontSize="18"/><TextBlock x:Name="SectionSubtitle" Text="A read-only snapshot of memory, storage and recent Windows errors." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0"/></StackPanel></DockPanel></Border>
   <Grid Grid.Row="2">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <TabControl TabStripPlacement="Left" x:Name="MainTabs" Template="{StaticResource DesktopTabs}" SelectionChanged="MainTabs_Changed" Background="{DynamicResource SurfaceBrush}" BorderThickness="0" Padding="20">
     <TabItem Header="Overview"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HealthPanel">
      <TextBlock Text="A clearer picture of your PC" Style="{StaticResource HeadingText}" FontSize="23"/>
@@ -49,7 +50,7 @@
       <TextBlock Text="Review recognized startup entries. RMPCS keeps a backup when you turn one off." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
       <Button Content="Review startup apps" Click="ShowStartup_Click" Margin="0"/>
      </StackPanel></Border>
-     <TextBlock x:Name="ResultsHint" Text="Help explains each tool. Results appear on the right." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+     <TextBlock x:Name="ResultsHint" Text="Help explains each tool. Output opens in the activity log below." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,14,0,0"/>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Clean up &amp; repair"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
      <StackPanel x:Name="TaskPanel">
@@ -89,10 +90,11 @@
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Schedules"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
      <TextBlock Text="START AT SIGN-IN" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
-     <TextBlock Text="Start quietly in the system tray after sign-in, with administrator rights. Opening the app does not run maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,12"/>
+     <TextBlock Text="Choose startup scope and whether to open in the tray in Settings. Opening the app does not run maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,12"/>
      <TextBlock x:Name="StartupStatus" Text="Status not loaded" Margin="0,0,0,12"/>
+     <Button Content="Manage Windows startup" Click="StartupOn_Click"/>
      <StackPanel x:Name="AutomationPanel">
-      <CheckBox x:Name="AutostartSwitch" Style="{StaticResource SettingSwitch}" Content="Open RMPCS in the tray when I sign in" Click="AutostartToggle_Click" ToolTip="Requires the installed edition and administrator rights"/>
+      <CheckBox x:Name="AutostartSwitch" Visibility="Collapsed" Style="{StaticResource SettingSwitch}" Content="Windows startup" Click="AutostartToggle_Click"/>
       <TextBlock Text="AUTOMATIC MAINTENANCE" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}" Margin="0,24,0,10"/>
       <CheckBox x:Name="ScheduleEnabledSwitch" Style="{StaticResource SettingSwitch}" Content="Run automatic maintenance" Click="ScheduleEnabledToggle_Click"/>
       <TextBlock Text="Set a time and choose your conditions, then save to enable the schedule. Turning it off removes the saved maintenance task." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12"/>
@@ -292,6 +294,13 @@
      </StackPanel></Expander>
      <Expander x:Name="InstallationSection" Header="Installation &amp; automation"><StackPanel>
 
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="WindowsStartupChoice" Content="Start Rusty's PC Toolkit with Windows" Click="StartupOptions_Changed" Margin="0,8,0,8"/>
+     <TextBlock Text="Start for" Foreground="{DynamicResource MutedBrush}"/>
+     <ComboBox x:Name="WindowsStartupScope" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Windows startup scope"><ComboBoxItem Content="This Windows user"/><ComboBoxItem Content="All Windows users (administrator required)"/></ComboBox>
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="StartupInTrayChoice" Content="Launch closed to the system tray"/>
+     <TextBlock Text="Runs at Windows sign-in with normal user permissions. All-user startup requires the installed edition and administrator access to apply. Maintenance schedules remain separate." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
+     <Button x:Name="ApplyWindowsStartup" Content="Apply Windows startup" Click="ApplyWindowsStartup_Click"/>
+     <TextBlock x:Name="AppStartupStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
      <TextBlock x:Name="InstallModeLabel" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="InstalledAdminChoice" Content="Always request administrator access"/>
      <Button x:Name="ApplyAdminPreference" Content="Apply administrator preference" Click="ApplyAdminPreference_Click" Margin="0,0,0,10"/>
@@ -384,12 +393,14 @@
      <TextBlock x:Name="CacheStatus" Text="Nothing selected. These tools are separate from one-click and scheduled maintenance." TextWrapping="Wrap" Margin="0,0,0,12"/>
      <Expander Header="Reviewed cache targets"><TextBlock Text="Chrome / Edge standard Default and Profile folders: Cache/Cache_Data, Code Cache and GPUCache only. Firefox local profiles: cache2/entries only. Discord / Visual Studio Code: Cache/Cache_Data, Code Cache and GPUCache only. Custom profiles, portable-app caches, arbitrary app-data folders and unknown layouts are not guessed. Running apps and changed/locked/linked files are skipped. Scan limits and skipped entries can leave additional cache files untouched. No app-data reset, process termination, browser login integration or external cleanup tool is used." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
     </StackPanel></ScrollViewer></TabItem>   </TabControl>
-   <Border x:Name="ResultsPanel" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="18"><Grid>
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <TextBlock Text="RESULTS &amp; ACTIVITY" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="Status" Grid.Row="1" Text="Choose a check to get started." FontSize="19" Margin="0,12,0,15" TextWrapping="Wrap"/>
-    <TextBox x:Name="Activity" Grid.Row="2" FontSize="12" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="14"/>
-    <StackPanel Grid.Row="3" Margin="0,12,0,0"><Expander x:Name="SummaryExpander" Header="Last manual run summary" Visibility="Collapsed" Foreground="{DynamicResource MutedBrush}"><TextBox x:Name="RunSummaryText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="210" Margin="0,8,0,10"/></Expander><ProgressBar x:Name="Progress" Height="4" Foreground="{DynamicResource AccentTextBrush}" Background="{DynamicResource RaisedBrush}" Visibility="Collapsed"/><TextBlock Text="Repairs finish before the queue stops. Overlapping maintenance sessions are blocked." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/></StackPanel>
-   </Grid></Border>
+   <Border x:Name="ResultsPanel" Grid.Row="1" Grid.ColumnSpan="3" Margin="206,10,0,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="12">
+    <DockPanel LastChildFill="True"><TextBlock x:Name="Status" DockPanel.Dock="Bottom" Text="Choose a check to get started." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="4,5,0,0"/>
+    <Expander x:Name="ActivityLogSection" Header="Activity log" IsExpanded="False" HorizontalContentAlignment="Stretch"><Grid Margin="0,8,0,0">
+     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <TextBox x:Name="Activity" Height="180" FontSize="12" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="10" AutomationProperties.Name="Current session activity log"/>
+     <StackPanel Grid.Row="1" Margin="0,8,0,0"><Expander x:Name="SummaryExpander" Header="Last manual run summary" Visibility="Collapsed" Foreground="{DynamicResource MutedBrush}"><TextBox x:Name="RunSummaryText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="120" Margin="0,8,0,10"/></Expander><ProgressBar x:Name="Progress" Height="4" Foreground="{DynamicResource AccentTextBrush}" Background="{DynamicResource RaisedBrush}" Visibility="Collapsed"/></StackPanel>
+    </Grid></Expander></DockPanel>
+   </Border>
   </Grid>
   <Grid Grid.Row="3" Margin="0,12,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><WrapPanel><Button x:Name="RunButton" Visibility="Collapsed" Content="Run selected tasks" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}" Click="Run_Click" Margin="0,0,8,6"/><Button x:Name="StopButton" Content="Stop after current task" IsEnabled="False" Click="Stop_Click" Margin="0,0,8,6"/></WrapPanel><Button Grid.Row="1" Content="Quit RMPCS" Style="{StaticResource QuietButton}" Click="Exit_Click" HorizontalAlignment="Right" Padding="10,6" FontSize="12" ToolTip="Closes the app. Use Back above to return to a previous section."/></Grid>
  </Grid>

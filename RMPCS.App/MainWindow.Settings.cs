@@ -27,7 +27,7 @@ public partial class MainWindow
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, preferences.StartPage);
         InitializeNavigation();
         VersionLabel.Text = $"Rusty's PC Toolkit • RMPCS {AppVersion}";
-        RefreshInstallPreference(); RefreshHelp();
+        RefreshInstallPreference(); RefreshAppStartup(); RefreshHelp();
         SupportSummary.Text = $"Rusty's PC Toolkit / RMPCS {AppVersion}\nWindows: {Environment.OSVersion.Version}\n.NET: {Environment.Version}\nArchitecture: OS {RuntimeInformation.OSArchitecture}, process {RuntimeInformation.ProcessArchitecture}\nSession: {(admin ? "Administrator" : "Standard")}\nEdition: {(TaskSchedulerService.IsInstalled ? "Installed" : "Portable / development")}";
         Closed += (_, _) => { windowLifetime.Cancel(); windowLifetime.Dispose(); };
         PreviewKeyDown += (_, e) =>
