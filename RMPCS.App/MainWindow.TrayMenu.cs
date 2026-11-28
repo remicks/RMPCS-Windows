@@ -66,6 +66,7 @@ public partial class MainWindow
             case "app.maintenance": Page("Maintenance"); break;
             case "app.startup": Page("Startup"); break;
             case "app.drives": Page("Drives"); break;
+            case "app.filecleanup":Page("FileCleanup");break;
             case "app.diagnostics": Page("Diagnostics"); break;
             case "app.history": Page("History"); break;
             case "app.settings": Page("Settings"); break;

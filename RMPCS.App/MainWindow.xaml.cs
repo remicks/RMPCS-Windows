@@ -84,6 +84,7 @@ public partial class MainWindow : Window
         TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
         SettingsPanel.IsEnabled = !value;
+        FileCleanupPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;
         UndoAdminButton.IsEnabled = !value && admin && TaskSchedulerService.IsInstalled;
@@ -239,7 +240,7 @@ public partial class MainWindow : Window
         TrackSection();
         if(MainTabs.SelectedIndex==3&&!busy&&!TestMode)RefreshStartupApps();
     }
-    private void Stop_Click(object sender, RoutedEventArgs e) { stopRequested = true; StopButton.IsEnabled = false; Log("Stopping after current task; DHCP renewal is still attempted after release."); }
+    private void Stop_Click(object sender, RoutedEventArgs e) {if(fileWorkCancel is not null){fileWorkCancel.Cancel();StopButton.IsEnabled=false;FileToolsStatus.Text=CacheStatus.Text="Stopping at the next safe boundary; completed removals remain permanent.";return;}stopRequested = true; StopButton.IsEnabled = false; Log("Stopping after current task; DHCP renewal is still attempted after release."); }
     private void Elevate_Click(object sender, RoutedEventArgs e)
     {
         try

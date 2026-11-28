@@ -1,4 +1,10 @@
-# RMPCS 0.13.13 - Rusty's PC Toolkit
+# RMPCS 0.14.0 - Rusty's PC Toolkit
+
+## Settings backup and disk cleanup v0.14.0
+
+**Settings > Settings backup & restore** saves and restores saved preferences in installed and portable editions. Review before restoring; custom command transfers default off. Automatic monitoring, docking and update checks stay off after import. Windows startup tasks, schedules, drivers, logs and administrator settings are excluded. Backups are unencrypted; use trusted files.
+
+**PC care > Disk cleanup** adds duplicate personal-file scanning and checkboxes for reviewed Chrome, Edge, Firefox, Discord and VS Code caches. Duplicate scans select nothing: review each extra/retained path, select individual extras and confirm permanent removal. Both copies are revalidated and compared byte for byte before deletion. Matching content does not mean a path is unnecessary. App cleanup targets only cache subfolders older than seven days while the selected apps are closed; profiles and settings are excluded. Caches rebuild, and cached offline content may be lost. These manual tools are not scheduled or included in one-click maintenance. Scan limits and unsupported layouts are explained in Help and [FILE-CLEANUP-SECURITY.md](FILE-CLEANUP-SECURITY.md).
 
 ## Minimal themes, fonts and consistency v0.13.13
 
@@ -132,9 +138,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.13/RMPCS-Setup-0.13.13-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.13/RMPCS-Setup-0.13.13-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.13/RMPCS-v0.13.13-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.0/RMPCS-Setup-0.14.0-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.0/RMPCS-Setup-0.14.0-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.0/RMPCS-v0.14.0-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

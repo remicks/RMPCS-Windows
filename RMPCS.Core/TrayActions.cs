@@ -59,7 +59,7 @@ public static class TrayActions
     private static TrayActionDefinition C(string key, string label, string args) => P(key, label, "Control Panel", "System32:control.exe", args);
 
     public static IReadOnlyList<TrayActionDefinition> Catalog { get; } = Array.AsReadOnly(new[] {
-        A("app.health", "Check my PC"), A("app.maintenance", "Clean up & repair"), A("app.startup", "Startup apps"), A("app.drives", "Drive care"),
+        A("app.health", "Check my PC"), A("app.maintenance", "Clean up & repair"), A("app.startup", "Startup apps"), A("app.drives", "Drive care"),A("app.filecleanup","Disk cleanup"),
         A("app.diagnostics", "Troubleshooting"), A("app.history", "History"), A("app.settings", "RMPCS settings"), A("app.help", "RMPCS help"),
         A("app.updates", "Check for RMPCS updates"), A("app.wizard", "Run setup wizard"), A("app.logs", "Open RMPCS logs folder"),
 

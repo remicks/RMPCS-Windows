@@ -22,7 +22,7 @@ public partial class MainWindow
         preferences = TestMode ? new() : SettingsStore.Load(out warning);
         StartPageChoice.ItemsSource = PageCatalog.All;StartPageChoice.DisplayMemberPath="Label";StartPageChoice.SelectedValuePath="Key";
         ActivitySizeChoice.ItemsSource = Enumerable.Range(11, 8).ToArray();
-        InitializeAppearance(); InitializeSidebar(); InitializeOverlay(); InitializeTrayControls();
+        InitializeAppearance(); InitializeSidebar(); InitializeOverlay(); InitializeTrayControls();InitializeFileTools();
         PutPreferenceControls(); ApplyPreferences();
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, preferences.StartPage);
         InitializeNavigation();

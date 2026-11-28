@@ -27,7 +27,7 @@ public sealed record AppPreferences
     public int SidebarWidth { get; init; } = 400;
     public OverlayPreferences Overlay { get; init; } = new OverlayPreferences().Normalize();
     public TrayMenuPreferences TrayMenu { get; init; } = new TrayMenuPreferences().Normalize();
-    public static readonly string[] Pages = ["Health", "Maintenance", "Automation", "Startup", "History", "Settings", "Help", "Diagnostics", "Protection", "Drives"];
+    public static readonly string[] Pages = ["Health", "Maintenance", "Automation", "Startup", "History", "Settings", "Help", "Diagnostics", "Protection", "Drives", "FileCleanup"];
     public AppPreferences Normalize() => this with
     {
         ThemeMode = ThemeCatalog.Modes.Contains(ThemeMode, StringComparer.Ordinal) ? ThemeMode : "System",

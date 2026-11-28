@@ -7,6 +7,39 @@ namespace RMPCS.Core;
 
 internal static class WindowsFile
 {
+    internal static FileStream OpenDuplicate(string path,string root,bool delete,out string identity)
+    {
+        _=SafeFileScope.PersonalFolder(root);SafeFileScope.NoLinks(path);
+        if(!SafeFileScope.Inside(path,root))throw new IOException("File is outside the selected folder.");
+        var handle=CreateFileW(path,0x80000000u|(delete?0x10000u:0),1,IntPtr.Zero,3,0x00200000,IntPtr.Zero);
+        try
+        {
+            if(handle.IsInvalid)throw new IOException("File is in use or inaccessible.");
+            identity=DuplicateIdentity(handle,path,root);NoExtraStreams(path);return new FileStream(handle,FileAccess.Read);
+        }
+        catch{handle.Dispose();throw;}
+    }
+    private static string DuplicateIdentity(SafeFileHandle handle,string path,string root)
+    {
+        var final=new StringBuilder(32768);uint length=GetFinalPathNameByHandleW(handle,final,(uint)final.Capacity,0);string resolved=final.ToString();if(resolved.StartsWith(@"\\?\",StringComparison.Ordinal))resolved=resolved[4..];
+        const uint excluded=(uint)(FileAttributes.Directory|FileAttributes.ReparsePoint|FileAttributes.ReadOnly|FileAttributes.Hidden|FileAttributes.System|FileAttributes.Offline|FileAttributes.Encrypted)|0x440000;
+        if(length==0||length>=final.Capacity||!resolved.Equals(Path.GetFullPath(path),StringComparison.OrdinalIgnoreCase)||!SafeFileScope.Inside(resolved,root)||!GetFileInformationByHandle(handle,out var info)||info.Links!=1||(info.Attributes&excluded)!=0)throw new IOException("Linked, protected, cloud or changed file was skipped.");
+        return $"{info.Volume:X8}:{info.IndexHigh:X8}{info.IndexLow:X8}:{info.SizeHigh:X8}{info.SizeLow:X8}:{info.Created.dwHighDateTime:X8}{info.Created.dwLowDateTime:X8}:{info.Written.dwHighDateTime:X8}{info.Written.dwLowDateTime:X8}";
+    }
+    internal static void RemoveDuplicate(FileStream file,string path,string root,string identity)
+    {
+        SafeFileScope.NoLinks(path);if(DuplicateIdentity(file.SafeFileHandle,path,root)!=identity)throw new IOException("File changed during comparison.");NoExtraStreams(path);
+        var disposition=new Disposition{Delete=true};if(!SetFileInformationByHandle(file.SafeFileHandle,4,ref disposition,(uint)Marshal.SizeOf<Disposition>()))throw new IOException("Windows refused removal.");
+    }
+    private static void NoExtraStreams(string path)
+    {
+        IntPtr find=FindFirstStreamW(path,0,out var data,0);if(find==new IntPtr(-1))throw new IOException("Cannot verify file data streams.");
+        try{if(data.Name!="::$DATA"||FindNextStreamW(find,out _)||Marshal.GetLastWin32Error()!=38)throw new IOException("Files with extra data streams are excluded.");}finally{FindClose(find);}
+    }
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] private struct StreamData{public long Size;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=296)]public string Name;}
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]private static extern IntPtr FindFirstStreamW(string path,int level,out StreamData data,uint flags);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)][return:MarshalAs(UnmanagedType.Bool)]private static extern bool FindNextStreamW(IntPtr find,out StreamData data);
+    [DllImport("kernel32.dll",ExactSpelling=true)][return:MarshalAs(UnmanagedType.Bool)]private static extern bool FindClose(IntPtr find);
     internal static void ValidateArchiveDestination(FileStream file, string path)
     {
         var final = new StringBuilder(32768);

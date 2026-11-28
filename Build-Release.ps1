@@ -37,6 +37,7 @@ Check-Exe (Join-Path $app 'RMPCS.exe') @('--sidebar-ui-check',('"'+(Join-Path $r
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--presentation-ui-check',('"'+(Join-Path $release 'presentation-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--setup-wizard-ui-check',('"'+(Join-Path $release 'setup-wizard-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--tray-menu-ui-check',('"'+(Join-Path $release 'tray-menu-ui-check.txt')+'"'))
+Check-Exe (Join-Path $app 'RMPCS.exe') @('--file-tools-ui-check',('"'+(Join-Path $release 'file-tools-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--drive-ui-check',('"'+(Join-Path $release 'drive-ui-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--drive-read-check',('"'+(Join-Path $release 'drive-read-check.txt')+'"'))
 Check-Exe (Join-Path $app 'RMPCS.exe') @('--monitor-ui-check',('"'+(Join-Path $release 'monitor-ui-check.txt')+'"'))
@@ -66,7 +67,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $source 'Assets\Fonts') | O
 Get-ChildItem Assets\Fonts -File | Copy-Item -Destination (Join-Path $source 'Assets\Fonts') -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $source 'Assets\SensorLicenses') | Out-Null
 Get-ChildItem Assets\SensorLicenses -File | Copy-Item -Destination (Join-Path $source 'Assets\SensorLicenses') -Force
-Copy-Item Build-Release.ps1,NuGet.Config,.gitignore,README.md,RUNTIMES.md,ROADMAP.md,RELEASE-NOTES.md,release-version.txt,THIRD-PARTY-NOTICES.md,SENSOR-SECURITY.md -Destination $source -Force
+Copy-Item Build-Release.ps1,NuGet.Config,.gitignore,README.md,RUNTIMES.md,ROADMAP.md,RELEASE-NOTES.md,release-version.txt,THIRD-PARTY-NOTICES.md,SENSOR-SECURITY.md,FILE-CLEANUP-SECURITY.md -Destination $source -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $source '.github\workflows') | Out-Null
 Get-ChildItem .github\workflows -File | Copy-Item -Destination (Join-Path $source '.github\workflows') -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $source '.github\scripts') | Out-Null

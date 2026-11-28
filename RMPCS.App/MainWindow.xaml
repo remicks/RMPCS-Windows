@@ -229,7 +229,13 @@
      <Button Content="Apply sidebar settings" Click="ApplySidebar_Click" Margin="0,0,0,10"/>
      <TextBlock x:Name="SidebarStatus" Text="Sidebar is off. These choices do not start maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,18"/>
      </StackPanel></Expander>
-     <Expander x:Name="WindowSection" Header="Window, notifications &amp; defaults"><StackPanel>
+     <Expander Header="Settings backup &amp; restore"><StackPanel>
+      <TextBlock Text="Save or restore RMPCS preferences in a local JSON file. Works in installed and portable editions, including on another PC. This backs up saved preferences only, not unsaved edits, logs, startup tasks, schedules, drivers or administrator settings." TextWrapping="Wrap" Margin="0,8,0,10"/>
+      <CheckBox x:Name="BackupCustomCommands" Style="{StaticResource SettingSwitch}" Content="Include custom tray commands (export / restore)"/>
+      <TextBlock Text="Off by default. Commands can contain private paths and arguments. Backups are not encrypted; keep them private. Restore checks the format and accidental-corruption checksum, then shows a review. Automatic monitoring, hotkeys, network update checks and docking stay off after restore; power confirmations stay on." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
+      <WrapPanel><Button Content="Save settings backup" Click="ExportSettings_Click"/><Button Content="Restore settings backup" Click="ImportSettings_Click"/></WrapPanel>
+      <TextBlock x:Name="BackupStatus" Text="No settings backup or restore requested." TextWrapping="Wrap" Margin="0,8,0,10"/>
+     </StackPanel></Expander>     <Expander x:Name="WindowSection" Header="Window, notifications &amp; defaults"><StackPanel>
 
      <TextBlock Text="Use Save preferences below to apply these settings." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,8"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="CloseToTrayChoice" Content="Close the window to the system tray"/>
@@ -356,7 +362,28 @@
       <TextBlock Text="Windows normally optimizes drives on its own schedule. This is an optional on-demand tool; RMPCS does not change that schedule or add disk work to automatic maintenance. Avoid repeated manual runs. Keep the PC powered on and wait for the active operation to finish. Output and exit status are saved in History; no repair or fallback operation is attempted on failure." TextWrapping="Wrap" Margin="0,0,0,12"/>
      </StackPanel></Expander>
     </StackPanel></ScrollViewer></TabItem>
-   </TabControl>
+    <TabItem Header="Disk cleanup"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="FileCleanupPanel">
+     <TextBlock Text="DUPLICATE PERSONAL FILES" Style="{StaticResource HeadingText}"/>
+     <TextBlock Text="Choose a folder on a local drive, scan, then select individual extra copies. Matching content can still be needed in both locations. Keep backups; removal is permanent and bypasses the Recycle Bin. No automatic selection or cleanup." TextWrapping="Wrap" Margin="0,8,0,12"/>
+     <Button Content="Choose personal-data folder" Click="DuplicateFolder_Click"/><TextBox x:Name="DuplicateFolder" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="Folder to scan for duplicate personal files"/>
+     <Button Content="Scan for duplicates" Click="DuplicateScan_Click"/>
+     <DataGrid x:Name="DuplicateFiles" Height="240" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" RowHeight="56"><DataGrid.Columns>
+      <DataGridTemplateColumn Header="Remove" Width="70"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Select this extra copy for permanent removal"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+      <DataGridTextColumn Header="Extra copy" Binding="{Binding File}" IsReadOnly="True" Width="*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="ToolTip" Value="{Binding File}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn Header="Keep this copy" Binding="{Binding Keep}" IsReadOnly="True" Width="*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="ToolTip" Value="{Binding Keep}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn Header="Size" Binding="{Binding Size}" IsReadOnly="True" Width="90"/>
+     </DataGrid.Columns></DataGrid>
+     <Button Content="Remove selected extra copies permanently" Click="DuplicateRemove_Click" Margin="0,12,0,8"/>
+     <TextBlock x:Name="FileToolsStatus" Text="No scan has run. Select a personal folder; system and app-data folders are excluded." TextWrapping="Wrap" Margin="0,0,0,12"/>
+     <Expander Header="Scope, safeguards and scan limits"><TextBlock Text="First release: common document, image, audio, video and archive formats. Program/system/app-data folders, hidden/protected files, links, cloud placeholders, hard links and files with extra data streams are excluded. One retained copy per group is fixed in the Keep column. Before removal both copies are locked against ordinary writers/renames, checked against the scan, hashed again and compared byte for byte. Changed files are skipped. Up to 20,000 candidate files / 50,000 entries, 256 MiB per file, 2 GiB hashed data and 2,000 extra copies per scan. Partial scans are identified. Future updates can add type/size filters. Cancel stops between files/read blocks; completed removals cannot be undone. Full paths are shown in the grid and confirmation; widen or scroll columns to review them." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
+     <TextBlock Text="APP CACHE CLEANUP" Style="{StaticResource HeadingText}" Margin="0,20,0,8"/>
+     <TextBlock Text="Select apps to preview reviewed cache files older than seven days. Close their windows and background processes first. Settings, logins, cookies, browsing history, profiles, extensions, saved work and downloads are excluded. Caches rebuild; first loads may be slower and cached offline content can be lost. Files bypass the Recycle Bin; no folders are deleted." TextWrapping="Wrap" Margin="0,0,0,12"/>
+     <DataGrid x:Name="CacheApps" Height="240" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" RowHeight="56"><DataGrid.Columns>
+      <DataGridTemplateColumn Header="Clean" Width="65"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Select this app's reviewed cache"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+      <DataGridTextColumn Header="App" Binding="{Binding Name}" IsReadOnly="True" Width="*"/><DataGridTextColumn Header="Preview / result" Binding="{Binding Result}" IsReadOnly="True" Width="2*"/>
+     </DataGrid.Columns></DataGrid>
+     <WrapPanel Margin="0,10,0,8"><Button Content="Preview selected app caches" Click="CacheScan_Click"/><Button Content="Clean previewed caches" Click="CacheClean_Click"/></WrapPanel>
+     <TextBlock x:Name="CacheStatus" Text="Nothing selected. These tools are separate from one-click and scheduled maintenance." TextWrapping="Wrap" Margin="0,0,0,12"/>
+     <Expander Header="Reviewed cache targets"><TextBlock Text="Chrome / Edge standard Default and Profile folders: Cache/Cache_Data, Code Cache and GPUCache only. Firefox local profiles: cache2/entries only. Discord / Visual Studio Code: Cache/Cache_Data, Code Cache and GPUCache only. Custom profiles, portable-app caches, arbitrary app-data folders and unknown layouts are not guessed. Running apps and changed/locked/linked files are skipped. Scan limits and skipped entries can leave additional cache files untouched. No app-data reset, process termination, browser login integration or external cleanup tool is used." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
+    </StackPanel></ScrollViewer></TabItem>   </TabControl>
    <Border x:Name="ResultsPanel" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="18"><Grid>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <TextBlock Text="RESULTS &amp; ACTIVITY" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock x:Name="Status" Grid.Row="1" Text="Choose a check to get started." FontSize="19" Margin="0,12,0,15" TextWrapping="Wrap"/>
