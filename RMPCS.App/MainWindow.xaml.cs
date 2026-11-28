@@ -22,11 +22,13 @@ public partial class MainWindow : Window
     private void RefreshTrayHint()
     {
         if (tray is null) return;
-        if (!tray.Available) { TrayStatus.Text = "Tray unavailable. Closing exits RMPCS when no task is active."; return; }
-        TrayStatus.Text = (preferences.CloseToTray ? "Close hides to tray. " : "Close exits when idle. ") +
-            (preferences.MinimizeToTray ? "Minimize hides to tray. " : "Minimize keeps the taskbar window. ") + "Use Settings to change window behavior.";
+        if (!tray.Available) { TrayHint("Tray unavailable. Closing exits RMPCS when no task is active."); return; }
+        TrayHint((preferences.CloseToTray ? "Close hides to tray. " : "Close exits when idle. ") +
+            (preferences.MinimizeToTray ? "Minimize hides to tray. " : "Minimize keeps the taskbar window. ") + "Use Settings to change window behavior.");
     }
-    internal void TrayUnavailable() => TrayStatus.Text = "Tray unavailable. Closing will exit RMPCS.";
+    internal void TrayUnavailable() => TrayHint("Tray unavailable. Closing will exit RMPCS.");
+    // Tray behavior is explained where it applies: on the Hide to tray buttons.
+    private void TrayHint(string text) { HideToTrayButton.ToolTip = SidebarTrayButton.ToolTip = text; }
     internal void ShowFromTray()
     {
         Show(); WindowState = WindowState.Normal; Activate();

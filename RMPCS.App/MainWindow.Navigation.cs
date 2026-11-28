@@ -57,6 +57,7 @@ public partial class MainWindow
         BackButton.IsEnabled = SidebarBackButton.IsEnabled = sectionHistory?.CanGoBack == true;
         string key = sectionHistory?.Current ?? "Health";
         SectionTitle.Text = key == "Results" ? "Results & activity" : PageCatalog.All.FirstOrDefault(p => p.Key == key)?.Label ?? "Overview";
+        SectionSubtitle.Text = PageCatalog.Description(key);
         RefreshFunctionTree();
     }
     private void Back_Click(object sender, RoutedEventArgs e)

@@ -50,8 +50,13 @@ public partial class MainWindow
             "Hind" => "Calm, clear letterforms for comfortable interface reading. Bundled with RMPCS; no Windows font installation needed.",
             "PT Sans" => "A practical, familiar sans serif with distinct letterforms. Bundled with RMPCS; no Windows font installation needed.",
             "Oxygen" => "A crisp desktop-oriented font with a compact footprint. Bundled with RMPCS; no Windows font installation needed.",
+            "Outfit" => "Minimal geometric shapes with generous spacing. Bundled with RMPCS; no Windows font installation needed.",
+            "Sora" => "Wide, minimal letterforms with a calm, technical feel. Bundled with RMPCS; no Windows font installation needed.",
+            "IBM Plex Sans" => "Neutral, precise letterforms with clear digits for data. Bundled with RMPCS; no Windows font installation needed.",
+            "Source Sans 3" => "Quiet, highly readable letterforms for long text. Bundled with RMPCS; no Windows font installation needed.",
+            "Montserrat" => "Clean geometric letterforms with a crisp, modern look. Bundled with RMPCS; no Windows font installation needed.",
             "Windows system" => "Uses the Segoe UI family supplied by Windows.",
-            _ => "Modern, balanced letterforms. Bundled with RMPCS; no Windows font installation needed."
+            "Barlow" or _ => "Slightly rounded, compact letterforms; the RMPCS default. Bundled with RMPCS; no Windows font installation needed."
         };
     }
     private void CustomHex_Changed(object sender,TextChangedEventArgs e)

@@ -6,6 +6,14 @@ All eight families are distributed under the SIL Open Font License 1.1. Copyrigh
 
 Source: https://github.com/google/fonts/tree/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl
 
+Since v0.13.13 RMPCS also includes unmodified static Regular and SemiBold faces of five minimal families, each under the SIL Open Font License 1.1, with full terms preserved in the named license file:
+
+- Outfit (OFL-outfit.txt): https://github.com/Outfitio/Outfit-Fonts/tree/902773808eb372f70fb34e8946dd1ffe604efc79
+- Sora (OFL-sora.txt): https://github.com/sora-xor/sora-font/tree/7f9a9c5d0ccd1c099cfac420aa27133df1c5fdc4
+- IBM Plex Sans (OFL-ibmplexsans.txt, from packages/plex-sans/LICENSE.txt): https://github.com/IBM/plex/tree/2e90fe366fdc27c12682db13e5aa20ded3d90908
+- Source Sans 3 (OFL-sourcesans3.txt, from LICENSE.md): https://github.com/adobe-fonts/source-sans/tree/87b37a2daaed80fcb8e8ccb0085c4d72ddade12e
+- Montserrat (OFL-montserrat.txt): https://github.com/JulietaUla/Montserrat/tree/555facfb2a18c72c3c0380f0d9c0f060453a9058
+
 The source bundle includes the original font files and licenses under Assets/Fonts. SOURCES.json records the pinned upstream paths and integrity hashes. The fonts are not sold separately; their designers do not endorse RMPCS. The Windows system font option uses fonts provided by Windows, which are not redistributed by RMPCS.
 
 # Optional sensor components

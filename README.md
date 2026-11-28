@@ -1,4 +1,10 @@
-# RMPCS 0.13.12 - Rusty's PC Toolkit
+# RMPCS 0.13.13 - Rusty's PC Toolkit
+
+## Minimal themes, fonts and consistency v0.13.13
+
+Five minimal theme palettes, **Mono**, **Ink & Paper**, **Sage**, **Clay** and **Lilac Haze**, join the existing 14 (19 in total). Each is a low-saturation neutral palette with one restrained accent and matching Light/Dark surfaces, and meets the same contrast rules as the coordinated palettes. Five clean bundled fonts, **Outfit**, **Sora**, **IBM Plex Sans**, **Source Sans 3** and **Montserrat**, join the existing eight (13 plus Windows system). They are unmodified static Regular/SemiBold files from their official repositories at pinned revisions, with OFL licenses, recorded in Assets/Fonts/SOURCES.json and THIRD-PARTY-NOTICES.md.
+
+Every page now shows its own one-line description under the title; the tray behavior hint moved to the Hide to tray buttons' tooltip. Standalone buttons share the same width, spacing and padding across pages and Settings. Help topics were checked against the current interface and corrected where labels, page names, counts or features had changed.
 
 ## Tray menu actions v0.13.12
 
@@ -126,9 +132,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.12/RMPCS-Setup-0.13.12-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.12/RMPCS-Setup-0.13.12-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.12/RMPCS-v0.13.12-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.13/RMPCS-Setup-0.13.13-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.13/RMPCS-Setup-0.13.13-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.13.13/RMPCS-v0.13.13-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

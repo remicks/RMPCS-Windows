@@ -6,4 +6,20 @@ public sealed record PageOption(string Key,string Label)
 public static class PageCatalog
 {
     public static IReadOnlyList<PageOption> All { get; }=Array.AsReadOnly(new[]{new PageOption("Health","Overview"),new("Maintenance","Clean up & repair"),new("Automation","Schedules"),new("Startup","Startup apps"),new("History","History"),new("Settings","Settings"),new("Help","Help"),new("Diagnostics","Troubleshooting"),new("Protection","Recovery"),new("Drives","Drive care")});
+    // One-line description shown under each page title, so every page explains itself consistently.
+    public static string Description(string key) => key switch
+    {
+        "Health" => "A read-only snapshot of memory, storage and recent Windows errors.",
+        "Maintenance" => "Choose cleanup and repair tasks, preview them, then run only what you select.",
+        "Automation" => "Start RMPCS when you sign in and schedule automatic maintenance.",
+        "Startup" => "Turn common Windows startup entries off or back on, with protected backups.",
+        "History" => "Saved run logs, log archives and the current activity text.",
+        "Settings" => "Appearance, overlay, tray menu, updates and other preferences.",
+        "Help" => "Offline guidance for every tool, troubleshooting and support links.",
+        "Diagnostics" => "Recent crash and error summaries, and connection checks.",
+        "Protection" => "Restore points and undo for RMPCS preference changes.",
+        "Drives" => "Check drives and run Windows' safe optimization for hard drives and SSDs.",
+        "Results" => "Output from checks, cleanup and maintenance.",
+        _ => ""
+    };
 }

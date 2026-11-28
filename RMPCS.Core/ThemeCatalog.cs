@@ -10,7 +10,9 @@ public static class ThemeCatalog
         new AccentPreset("Midnight Purple", "#D58AFF"), new("Electric Blue", "#629BFF"), new("Neon Cyan", "#45DDEB"), new("Emerald Green", "#64E6BA"),
         new("Crimson Red", "#BE2B4E"), new("Sunset Orange", "#FFB66B"), new("Hot Pink", "#F07DBB"), new("Gold", "#EAC75F"),
         new("Ocean Slate", "#4EA5C7"), new("Nordic Frost", "#88A9D8"), new("Forest Mist", "#57A68A"),
-        new("Warm Sand", "#B58B50"), new("Rose Quartz", "#C982A2"), new("Graphite", "#8E99A8") });
+        new("Warm Sand", "#B58B50"), new("Rose Quartz", "#C982A2"), new("Graphite", "#8E99A8"),
+        // v0.13.13 minimal palettes: low-saturation neutrals with one restrained accent.
+        new("Mono", "#71717A"), new("Ink & Paper", "#3F6FA8"), new("Sage", "#6E9179"), new("Clay", "#B07560"), new("Lilac Haze", "#8A80C0") });
     public static ThemePalette Surfaces(string name, bool dark) => (name, dark) switch
     {
         ("Ocean Slate", true) => new("#101B24", "#15232C", "#20323F", "#F2F9FC", "#A9BBC5", "#647986", "#2C4655", "#294556", "#2D4654", "#405766"),
@@ -25,6 +27,16 @@ public static class ThemeCatalog
         ("Rose Quartz", false) => new("#FBF4F8", "#FFFBFE", "#F6EAF1", "#4A3041", "#705368", "#9C8193", "#EFDFE9", "#EEDCE7", "#E8D4E1", "#7D5E74"),
         ("Graphite", true) => new("#171A1E", "#22262C", "#2E343C", "#F4F6F9", "#BEC7D2", "#818E9E", "#3A424D", "#3C4755", "#414A56", "#596575"),
         ("Graphite", false) => new("#F3F5F7", "#FDFEFE", "#EBEFF3", "#2D3641", "#546172", "#84909E", "#E0E6ED", "#DDE4EC", "#D8DFE7", "#627184"),
+        ("Mono", true) => new("#111113", "#18181B", "#222226", "#F4F4F5", "#A8A8B0", "#6B6B74", "#2C2C31", "#303036", "#2E2E33", "#5E5E66"),
+        ("Mono", false) => new("#F6F6F7", "#FFFFFF", "#EFEFF1", "#18181B", "#52525B", "#8A8A93", "#EAEAEC", "#E4E4E7", "#E1E1E4", "#6B6B74"),
+        ("Ink & Paper", true) => new("#10141A", "#161B22", "#1F2630", "#EEF2F7", "#A9B4C2", "#687586", "#28313D", "#2A3442", "#2A323D", "#556273"),
+        ("Ink & Paper", false) => new("#F7F6F2", "#FFFEFB", "#F0EEE8", "#1E2A38", "#4F5B69", "#8B8F94", "#EAE8E1", "#E5E3DC", "#E2DFD7", "#67707B"),
+        ("Sage", true) => new("#121614", "#181E1B", "#212A25", "#EEF3EF", "#A9B7AE", "#6A7B70", "#2A352F", "#2C3931", "#2C362F", "#55645A"),
+        ("Sage", false) => new("#F5F7F4", "#FFFFFF", "#EEF2EE", "#1F2B23", "#4F5E54", "#87958B", "#E7ECE7", "#E2E9E3", "#DEE5DF", "#627266"),
+        ("Clay", true) => new("#171312", "#1F1917", "#2A2220", "#F6EFEC", "#BDACA6", "#7F6D67", "#352B28", "#3A2E2A", "#362C29", "#6A5852"),
+        ("Clay", false) => new("#F8F5F3", "#FFFFFF", "#F1ECE9", "#2E2421", "#5F504B", "#95867F", "#EBE4E0", "#E7DED9", "#E3DAD5", "#76655F"),
+        ("Lilac Haze", true) => new("#141319", "#1B1A22", "#25232E", "#F2F0F8", "#B2ADC4", "#716C85", "#2E2B39", "#322E40", "#2F2C39", "#5C5770"),
+        ("Lilac Haze", false) => new("#F7F6FA", "#FFFFFF", "#F0EEF6", "#26233A", "#575270", "#8F8AA5", "#E9E6F2", "#E4E0F0", "#E1DEEB", "#6C6785"),
         (_, true) => new("#111019", "#171522", "#211E2D", "#F4F0FF", "#AEA6BD", "#655871", "#393047", "#352844", "#393141", "#51495F"),
         _ => new("#F5F7FA", "#FFFFFF", "#EDF1F6", "#202938", "#526174", "#8492A6", "#E7ECF3", "#E5EAF3", "#DCE2EB", "#637083")
     };

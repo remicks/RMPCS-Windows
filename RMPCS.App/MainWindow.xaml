@@ -18,16 +18,16 @@
   <Grid>
    <Grid x:Name="DesktopHeader">
    <StackPanel Orientation="Horizontal"><Image Source="Assets/RMPCS.png" Width="46" Height="46" Margin="0,0,14,0"/><StackPanel><TextBlock Text="RMPCS" FontSize="26" FontWeight="SemiBold"/><TextBlock Text="Rusty's PC Toolkit" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/></StackPanel></StackPanel>
-   <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="AdminStatus" HorizontalAlignment="Right" Margin="0,0,10,8" Foreground="{DynamicResource MutedBrush}"/><StackPanel Orientation="Horizontal"><Button Content="Sidebar" Click="EnterSidebar_Click" Padding="12,8"/><Button Content="Updates" Click="ShowUpdates_Click" Padding="12,8"/><Button Content="Hide to tray" Click="Tray_Click" Padding="12,8"/><Button x:Name="ElevateButton" Content="Run as administrator" Click="Elevate_Click" Padding="12,8"/></StackPanel></StackPanel>
+   <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="AdminStatus" HorizontalAlignment="Right" Margin="0,0,10,8" Foreground="{DynamicResource MutedBrush}"/><StackPanel Orientation="Horizontal"><Button Content="Sidebar" Click="EnterSidebar_Click" Padding="12,8"/><Button Content="Updates" Click="ShowUpdates_Click" Padding="12,8"/><Button x:Name="HideToTrayButton" Content="Hide to tray" Click="Tray_Click" Padding="12,8"/><Button x:Name="ElevateButton" Content="Run as administrator" Click="Elevate_Click" Padding="12,8"/></StackPanel></StackPanel>
    </Grid>
    <StackPanel x:Name="SidebarHeader" Visibility="Collapsed">
-    <DockPanel LastChildFill="True"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="Full window" Click="LeaveSidebar_Click" Padding="9,7"/><Button Content="Tray" Click="Tray_Click" Padding="9,7"/></StackPanel><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="Assets/RMPCS.png" Width="24" Height="24" Margin="0,0,8,0"/><TextBlock Text="RMPCS" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/></StackPanel></DockPanel>
+    <DockPanel LastChildFill="True"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="Full window" Click="LeaveSidebar_Click" Padding="9,7"/><Button x:Name="SidebarTrayButton" Content="Tray" Click="Tray_Click" Padding="9,7"/></StackPanel><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Image Source="Assets/RMPCS.png" Width="24" Height="24" Margin="0,0,8,0"/><TextBlock Text="RMPCS" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/></StackPanel></DockPanel>
     <DockPanel Margin="0,12,0,8"><Button x:Name="SidebarBackButton" DockPanel.Dock="Left" Content="← Back" Click="Back_Click" ToolTip="Previous section (Alt+Left)" Padding="9,7"/><ComboBox x:Name="SidebarPageChoice" DisplayMemberPath="Label" SelectedValuePath="Key" SelectionChanged="SidebarPage_Changed" AutomationProperties.Name="Sidebar page" Margin="0"/></DockPanel>
     <TextBlock Text="{Binding Text, ElementName=Status}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
-    <Button x:Name="SidebarElevateButton" Content="Run as administrator" Click="Elevate_Click" Visibility="Collapsed" Padding="10,7" Margin="0,0,0,8"/>
+    <Button x:Name="SidebarElevateButton" Content="Run as administrator" Click="Elevate_Click" Visibility="Collapsed" Padding="9,7" Margin="0,0,0,8"/>
    </StackPanel>
   </Grid>
-  <Border x:Name="TrayHintPanel" Grid.Row="1" Padding="0,0,0,4" Margin="0,18,0,14"><DockPanel><Button x:Name="BackButton" DockPanel.Dock="Left" Content="← Back" Click="Back_Click" ToolTip="Previous section (Alt+Left)" Padding="12,8"/><StackPanel Margin="4,0,0,0"><TextBlock x:Name="SectionTitle" Text="Overview" Style="{StaticResource HeadingText}" FontSize="18"/><TextBlock x:Name="TrayStatus" Text="Check health, review cleanup, and run only the tasks you choose." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0"/></StackPanel></DockPanel></Border>
+  <Border x:Name="TrayHintPanel" Grid.Row="1" Padding="0,0,0,4" Margin="0,18,0,14"><DockPanel><Button x:Name="BackButton" DockPanel.Dock="Left" Content="← Back" Click="Back_Click" ToolTip="Previous section (Alt+Left)" Padding="12,8"/><StackPanel Margin="4,0,0,0"><TextBlock x:Name="SectionTitle" Text="Overview" Style="{StaticResource HeadingText}" FontSize="18"/><TextBlock x:Name="SectionSubtitle" Text="A read-only snapshot of memory, storage and recent Windows errors." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,3,0,0"/></StackPanel></DockPanel></Border>
   <Grid Grid.Row="2">
    <Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <TabControl TabStripPlacement="Left" x:Name="MainTabs" Template="{StaticResource DesktopTabs}" SelectionChanged="MainTabs_Changed" Background="{DynamicResource SurfaceBrush}" BorderThickness="0" Padding="20">
@@ -53,7 +53,7 @@
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Clean up &amp; repair"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
      <StackPanel x:Name="TaskPanel">
-      <WrapPanel Margin="0,0,0,12"><Button Content="Recommended care" Click="SelectCare_Click" Padding="12,9"/><Button Content="Select all tools (includes restart)" Click="SelectBatch_Click" Padding="12,9"/></WrapPanel>
+      <WrapPanel Margin="0,0,0,12"><Button Content="Recommended care" Click="SelectCare_Click" Padding="12,8"/><Button Content="Select all tools (includes restart)" Click="SelectBatch_Click" Padding="12,8"/></WrapPanel>
       <CheckBox x:Name="UserTemp" Content="Clean my temporary files" IsChecked="True"/>
       <CheckBox x:Name="SystemTemp" Content="Clean Windows temporary files (all users)"/>
       <TextBlock Text="Cleanup age (applies to selected file cleanup tasks)" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
@@ -105,7 +105,7 @@
       <TextBlock Text="Optional waiting rules postpone a start while the PC is busy. Unavailable signals also postpone it. Running repairs are allowed to finish." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="ScheduleDetails" Header="Technical details"><TextBlock Text="Checks full-screen/presentation, active microphone sessions, CPU, RAM and network traffic. Unknown signals defer. These guards only decide when to start; active repairs finish normally." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/></Expander>
       <CheckBox Style="{StaticResource SettingSwitch}" x:Name="IdleOnly" Content="Start only when idle for 10 minutes" IsChecked="True"/><CheckBox Style="{StaticResource SettingSwitch}" x:Name="AcOnly" Content="Start only on AC power" IsChecked="True"/>
       <TextBlock Text="Runs while this Windows user is signed in. Missed runs may start later. Does not wake the PC. An active repair is allowed to finish if you resume work or unplug power." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,14"/>
-      <WrapPanel><Button Content="Save &amp; enable schedule" Click="SaveSchedule_Click" Padding="12,10"/></WrapPanel>
+      <WrapPanel><Button Content="Save &amp; enable schedule" Click="SaveSchedule_Click"/></WrapPanel>
      </StackPanel>
      <TextBlock x:Name="ScheduleStatus" Text="Status not loaded" TextWrapping="Wrap" Margin="0,14,0,12"/>
      <Button Content="Refresh status" Click="Refresh_Click" Margin="0,0,0,12"/>
@@ -190,7 +190,7 @@
      <TextBlock Text="Drag a visible header to move each widget; its Lock button controls only that widget. Transparent locked widgets hide their headers. Remember positions &amp; locks, then Apply to save. Settings, tray and shortcut remain available to recover hidden/click-through widgets. High Contrast retains a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
      <Button Content="Unlock widgets for repositioning" Click="UnlockWidgets_Click"/>
      <TextBlock Text="Monitor"/><ComboBox x:Name="OverlayMonitorChoice" DisplayMemberPath="Label" SelectedValuePath="Key" AutomationProperties.Name="Overlay monitor"/>
-     <Button Content="Refresh overlay displays" Click="OverlayDisplays_Click" HorizontalAlignment="Left"/>
+     <Button Content="Refresh overlay displays" Click="OverlayDisplays_Click" Margin="0,0,0,10"/>
      <TextBlock Text="Position"/><ComboBox x:Name="OverlayPositionChoice" AutomationProperties.Name="Overlay position"/>
      <CheckBox x:Name="OverlayTopmostChoice" Style="{StaticResource SettingSwitch}" Content="Keep above ordinary windows"/>
      <CheckBox x:Name="OverlayLockedChoice" Style="{StaticResource SettingSwitch}" Content="Lock position (disable dragging)"/>
@@ -215,18 +215,18 @@
      </StackPanel></Expander>
      <Expander Header="Setup wizard"><StackPanel>
       <TextBlock Text="Walk through appearance, window and tray behavior, updates and safety choices, then review them before saving. Nothing is saved until you choose Save and finish. The wizard never runs maintenance or changes startup, schedules, administrator mode or monitoring." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
-      <Button Content="Run setup wizard" Click="RunSetupWizard_Click" HorizontalAlignment="Left"/>
+      <Button Content="Run setup wizard" Click="RunSetupWizard_Click" Margin="0,0,0,10"/>
      </StackPanel></Expander>
      <Expander x:Name="SidebarSection" Header="Sidebar &amp; displays"><StackPanel>
 
      <CheckBox x:Name="SidebarEnabledChoice" Style="{StaticResource SettingSwitch}" Content="Use the compact sidebar layout"/>
      <TextBlock Text="Monitor"/><ComboBox x:Name="SidebarMonitorChoice" DisplayMemberPath="Label" SelectedValuePath="Key" AutomationProperties.Name="Sidebar monitor"/>
-     <Button Content="Refresh displays" Click="RefreshDisplays_Click" Padding="10,7" Margin="0,0,0,10"/>
+     <Button Content="Refresh displays" Click="RefreshDisplays_Click" Margin="0,0,0,10"/>
      <TextBlock Text="Screen edge"/><ComboBox x:Name="SidebarEdgeChoice" AutomationProperties.Name="Sidebar edge"/>
      <TextBlock Text="Sidebar width (scaled with Windows)"/><ComboBox x:Name="SidebarWidthChoice" AutomationProperties.Name="Sidebar width"/>
      <CheckBox x:Name="SidebarReserveChoice" Style="{StaticResource SettingSwitch}" Content="Reserve desktop space while visible"/>
      <TextBlock Text="Keeps the sidebar above ordinary windows. Reserving space lets maximized apps leave room for it. Full-screen apps and other always-on-top windows can overlap. Hiding, minimizing or exiting releases the space." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
-     <Button Content="Apply sidebar settings" Click="ApplySidebar_Click" Padding="10,8" Margin="0,0,0,8"/>
+     <Button Content="Apply sidebar settings" Click="ApplySidebar_Click" Margin="0,0,0,10"/>
      <TextBlock x:Name="SidebarStatus" Text="Sidebar is off. These choices do not start maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,18"/>
      </StackPanel></Expander>
      <Expander x:Name="WindowSection" Header="Window, notifications &amp; defaults"><StackPanel>
@@ -262,14 +262,14 @@
       <TextBlock Text="Add into submenu (optional)" Margin="0,10,0,0"/>
       <DockPanel Margin="0,6,0,6"><Button DockPanel.Dock="Right" Content="Add selected" Click="TrayAdd_Click" Margin="8,0,0,0"/><TextBox x:Name="TrayAddSubmenuText" MaxLength="32" AutomationProperties.Name="Add into submenu"/></DockPanel>
       <CheckBox x:Name="TrayUseCategoryChoice" Content="Use each action's category as its submenu"/>
-      <Button x:Name="TrayDeleteCustomButton" Content="Delete selected custom commands" Click="TrayDeleteCustom_Click" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+      <Button x:Name="TrayDeleteCustomButton" Content="Delete selected custom commands" Click="TrayDeleteCustom_Click" Visibility="Collapsed" Margin="0,0,0,10"/>
       <Expander x:Name="TrayCustomSection" Header="Add a custom command" Margin="0,8,0,12"><StackPanel>
        <TextBlock Text="Name" Margin="0,8,0,0"/><TextBox x:Name="TrayCustomName" MaxLength="48" Margin="0,6,0,10" AutomationProperties.Name="Custom command name"/>
        <TextBlock Text="Program, file, folder or https:// link"/>
        <DockPanel Margin="0,6,0,10"><Button DockPanel.Dock="Right" Content="Browse…" Click="TrayBrowse_Click" Margin="8,0,0,0"/><TextBox x:Name="TrayCustomPath" MaxLength="260" AutomationProperties.Name="Custom command program, file, folder or link"/></DockPanel>
        <TextBlock Text="Arguments (optional)"/><TextBox x:Name="TrayCustomArguments" MaxLength="512" Margin="0,6,0,10" AutomationProperties.Name="Custom command arguments"/>
        <TextBlock Text="Use a full local path (C:\...) or an https:// link. Network paths are not supported. Custom commands run as your normal Windows account and never receive RMPCS's administrator rights; programs that need them show Windows' own prompt." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,10"/>
-       <Button Content="Add custom command" Click="TrayAddCustom_Click" HorizontalAlignment="Left"/>
+       <Button Content="Add custom command" Click="TrayAddCustom_Click" Margin="0,0,0,10"/>
       </StackPanel></Expander>
       <WrapPanel><Button Content="Apply tray menu" Style="{StaticResource PrimaryButton}" Click="TrayApply_Click"/><Button Content="Discard changes" Click="TrayDiscard_Click"/><Button Content="Restore recommended menu" Click="TrayRecommended_Click"/></WrapPanel>
       <TextBlock x:Name="TrayMenuStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,6"/>
@@ -331,19 +331,19 @@
     <TabItem Header="Recovery"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ProtectionPanel">
      <TextBlock Text="RESTORE POINTS" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold"/>
      <TextBlock Text="Ask Windows to create a restore point and verify that a new matching entry exists. Administrator access and available System Protection are required." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,12"/>
-     <Button x:Name="CreateRestoreButton" Content="Create a restore point" Click="CreateRestore_Click"/>
+     <Button x:Name="CreateRestoreButton" Content="Create a restore point" Click="CreateRestore_Click" Margin="0,0,0,10"/>
      <TextBlock Text="Windows may limit creation frequency. RMPCS reports a skipped/unavailable request and never enables protection, changes its frequency or restores Windows automatically. Restore points do not recover permanently deleted personal files. You can opt in to pre-repair creation in Settings." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,18"/>
      <TextBlock Text="UNDO RMPCS PREFERENCES" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
      <TextBlock Text="Undo the most recent saved interface/tray/update/repair preference change for this Windows identity. Later conflicting changes prevent undo. This does not undo file deletion, repairs, schedules or third-party settings." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,12"/>
-     <Button Content="Undo last interface preference change" Click="UndoInterface_Click"/>
-     <Button x:Name="UndoAdminButton" Content="Undo last administrator preference change" Click="UndoAdmin_Click"/>
+     <Button Content="Undo last interface preference change" Click="UndoInterface_Click" Margin="0,0,0,10"/>
+     <Button x:Name="UndoAdminButton" Content="Undo last administrator preference change" Click="UndoAdmin_Click" Margin="0,0,0,10"/>
      <TextBlock Text="Administrator-preference undo requires the installed copy, administrator rights and the same Windows identity that made the change. Startup entries disabled by RMPCS have their own Restore action in Startup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,14"/>
      <TextBlock x:Name="ProtectionStatus" Text="No protection action requested this session." TextWrapping="Wrap"/>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Drive care"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel>
      <TextBlock Text="DRIVE CARE" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
      <TextBlock Text="Check a hard drive before deciding whether to optimize it. SSDs use their own safe space-refresh operation. Windows does the work; nothing runs automatically." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,14"/>
-     <Button x:Name="DriveRefreshButton" Content="Refresh drives" Click="DriveRefresh_Click" HorizontalAlignment="Left"/>
+     <Button x:Name="DriveRefreshButton" Content="Refresh drives" Click="DriveRefresh_Click" Margin="0,0,0,10"/>
      <TextBlock Text="Choose a drive" Margin="0,12,0,6"/>
      <ComboBox x:Name="DriveChoice" DisplayMemberPath="Display" SelectionChanged="DriveSelection_Changed" AutomationProperties.Name="Drive to check or optimize"/>
      <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,10,0,14"><TextBlock x:Name="DriveDetails" TextWrapping="Wrap"/></Border>
