@@ -42,13 +42,16 @@ function prepareRelease(release, tag) {
   const legacyRelease = major === 0 && (minor < 13 || minor === 13 && patch <= 8);
   const setupName = legacyRelease && !release.assets?.some(a => a.name === versionedSetup) ? 'RMPCS.Setup.exe' : versionedSetup;
   const names = [setupName, `RMPCS-Setup-${version}-x64.msi`, `RMPCS-v${version}-win-x64-portable.zip`, `RMPCS-v${version}-icons.zip`, `RMPCS-v${version}.zip`, 'RUNTIMES.md', 'SHA256SUMS.txt'];
+  const offline = major > 0 || minor > 14 || minor === 14 && patch >= 1;
+  if (offline) names.push(`RMPCS-Offline-Setup-${version}-x64.exe`, `RMPCS-v${version}-win-x64-offline-portable.zip`);
   if (!Array.isArray(release.assets) || !names.every(name => release.assets.filter(a => a.name === name && a.state === 'uploaded' && Number.isSafeInteger(a.size) && a.size > 0 && a.browser_download_url === `${BASE}/releases/download/${tag}/${name}`).length === 1)) throw new Error('Release files are missing or still uploading. No announcement prepared.');
   const download = `${BASE}/releases/download/${tag}`;
   const notes = summarizeNotes(release.body);
+  const offlineLinks = offline ? `\n[Offline setup](${download}/RMPCS-Offline-Setup-${version}-x64.exe) | [Offline portable](${download}/RMPCS-v${version}-win-x64-offline-portable.zip)` : '';
   return {
     name: `RMPCS ${tag} - Rusty's PC Toolkit${release.prerelease ? ' (Preview)' : ''}`,
     url: release.html_url,
-    body: `${release.prerelease ? '**Preview release**' : '**New release**'}\n\n[Install RMPCS](${download}/${setupName}) | [Portable ZIP](${download}/RMPCS-v${version}-win-x64-portable.zip)\n[Runtime requirements](${download}/RUNTIMES.md) | [Checksums](${download}/SHA256SUMS.txt)\n\n${notes}\n\n[Full release notes and all downloads](${release.html_url})`
+    body: `${release.prerelease ? '**Preview release**' : '**New release**'}\n\n[Install RMPCS](${download}/${setupName}) | [Portable ZIP](${download}/RMPCS-v${version}-win-x64-portable.zip)${offlineLinks}\n[Runtime requirements](${download}/RUNTIMES.md) | [Checksums](${download}/SHA256SUMS.txt)\n\n${notes}\n\n[Full release notes and all downloads](${release.html_url})`
   };
 }
 function testMessage(prepared, enabled) {

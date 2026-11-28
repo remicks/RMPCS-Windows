@@ -9,13 +9,13 @@ namespace RMPCS.App;
 // Shared interactive entry point: installer and Settings use the same pinned verifier.
 internal sealed class SensorSetupWindow : Window
 {
-    private readonly Button install=new(){Content="Download & open official setup",MinWidth=240},close=new(){Content="Close",MinWidth=90,IsCancel=true,IsDefault=true};
+    private readonly Button install=new(){Content="Prepare & open official setup",MinWidth=240},close=new(){Content="Close",MinWidth=90,IsCancel=true,IsDefault=true};
     private readonly TextBlock status=new(){Text="Optional setup has not started. You can close this window without making changes.",TextWrapping=TextWrapping.Wrap,Margin=new(0,16,0,12)};
     private readonly ProgressBar progress=new(){Height=7,IsIndeterminate=true,Visibility=Visibility.Collapsed,Margin=new(0,0,0,16)};
     private bool busy;
     internal int ResultCode {get;private set;}=2;
     internal static bool IsAdmin=>new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-    internal const string Review="This optional package adds privileged hardware access for CPU/GPU/motherboard temperature sensors. Basic monitoring does not need it.\n\nRMPCS downloads fixed official LibreHardwareMonitor 0.9.6 libraries and PawnIO 2.2.0 setup. Hashes, protected storage, Windows signature trust/revocation and the pinned namazso.eu publisher must pass before vendor setup opens. Internet access is required.\n\nSigned kernel code may still have defects or firmware/anti-cheat conflicts. A restart may be required. Keep the vendor's administrator-only access defaults. Secure Boot, Memory Integrity and the vulnerable-driver blocklist are never weakened. If Windows blocks the driver, use another provider.\n\nNothing installs silently. Monitoring remains off until you enable in-app reads, discover/select sensors and Apply overlay settings. Cancelling this optional setup leaves RMPCS installed. Shared PawnIO and library files are retained when RMPCS is removed.\n\nLicenses/source: LibreHardwareMonitor MPL-2.0 (github.com/LibreHardwareMonitor/LibreHardwareMonitor); PawnIO GPL-2.0-or-later with device-IO-control exception (github.com/namazso/PawnIO). Full notices accompany RMPCS.";
+    internal const string Review="This optional package adds privileged hardware access for CPU/GPU/motherboard temperature sensors. Basic monitoring does not need it.\n\nRMPCS uses bundled Redist files when provided; otherwise it downloads fixed official LibreHardwareMonitor 0.9.6 libraries and PawnIO 2.2.0 setup. Hashes, protected storage, Windows signature trust/revocation and the pinned namazso.eu publisher must pass before vendor setup opens. Windows certificate/revocation checks may require internet even with bundled installers. Checks are never bypassed.\n\nSigned kernel code may still have defects or firmware/anti-cheat conflicts. A restart may be required. Keep the vendor's administrator-only access defaults. Secure Boot, Memory Integrity and the vulnerable-driver blocklist are never weakened. If Windows blocks the driver, use another provider.\n\nNothing installs silently. Monitoring remains off until you enable in-app reads, discover/select sensors and Apply overlay settings. Cancelling this optional setup leaves RMPCS installed. Shared PawnIO and library files are retained when RMPCS is removed.\n\nLicenses/source: LibreHardwareMonitor MPL-2.0 (github.com/LibreHardwareMonitor/LibreHardwareMonitor); PawnIO GPL-2.0-or-later with device-IO-control exception (github.com/namazso/PawnIO). Full notices accompany RMPCS.";
     internal SensorSetupWindow(Window? owner=null)
     {
         Title="RMPCS · Optional temperature sensor setup";Width=640;Height=670;MinWidth=480;MinHeight=480;WindowStartupLocation=owner?.IsVisible==true?WindowStartupLocation.CenterOwner:WindowStartupLocation.CenterScreen;
@@ -36,6 +36,7 @@ internal sealed class SensorSetupWindow : Window
         try
         {
             var start=new ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,Verb="runas",WorkingDirectory=AppContext.BaseDirectory};start.ArgumentList.Add("--sensor-setup");
+            if(SensorComponents.OfflineRedist is not null){start.ArgumentList.Add("--redist");start.ArgumentList.Add(SensorComponents.OfflineRedist);}
             using var child=Process.Start(start)??throw new InvalidOperationException("Sensor setup did not start.");await child.WaitForExitAsync();return child.ExitCode;
         }
         catch(Win32Exception ex)when(ex.NativeErrorCode==1223){return 2;}

@@ -50,6 +50,20 @@ if($DesktopChecks) {
 Copy-Item README.md,RUNTIMES.md,ROADMAP.md -Destination $portable -Force
 $portableZip=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version+'-win-x64-portable.zip')
 Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $portableZip -Force
+& (Join-Path $PSScriptRoot 'Bootstrap\Build-Redist.ps1') -OutputPath (Join-Path $release 'Redist')
+& (Join-Path $PSScriptRoot 'Bootstrap\Build.ps1') -AppPath $app -MsiPath $msi -OutputPath (Join-Path $release 'Bootstrap') -ExpectedVersion $version -OfflineRedistPath (Join-Path $release 'Redist')
+$offlineSetup=Join-Path $release ('Bootstrap\RMPCS-Offline-Setup-'+$version+'-x64.exe')
+$offlinePortable=Join-Path $release 'Bootstrap\OfflinePortable'
+foreach($launcher in @($offlineSetup,(Join-Path $offlinePortable 'Launch-RMPCS.exe'))){$info=[Diagnostics.FileVersionInfo]::GetVersionInfo($launcher);if($info.FileVersion -ne ($version+'.0') -or $info.ProductVersion -ne $version){throw 'Offline launcher/release version mismatch'}}
+Check-Exe $offlineSetup @('--self-test',('"'+(Join-Path $release 'offline-installer-check.txt')+'"'))
+Check-Exe (Join-Path $offlinePortable 'Launch-RMPCS.exe') @('--self-test',('"'+(Join-Path $release 'offline-portable-check.txt')+'"'))
+Check-Exe $offlineSetup @('--progress-ui-check',('"'+(Join-Path $release 'offline-setup-progress-check.txt')+'"'))
+Check-Exe (Join-Path $offlinePortable 'Launch-RMPCS.exe') @('--progress-ui-check',('"'+(Join-Path $release 'offline-portable-progress-check.txt')+'"'))
+Check-Exe (Join-Path $app 'RMPCS.exe') @('--sensor-package-check',('"'+(Join-Path $release 'Redist\PawnIO_setup.exe')+'"'),('"'+(Join-Path $release 'offline-sensor-package-check.txt')+'"'))
+Check-Exe $offlineSetup @('--runtime-package-check',('"'+(Join-Path $release 'Redist\windowsdesktop-runtime-10.0.15-win-x64.exe')+'"'),('"'+(Join-Path $release 'offline-runtime-check.txt')+'"'))
+Check-Exe (Join-Path $app 'RMPCS.exe') @('--offline-redist-check',('"'+(Join-Path $release 'Redist')+'"'),('"'+(Join-Path $release 'offline-redist-check.txt')+'"'))
+$offlineZip=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version+'-win-x64-offline-portable.zip')
+Compress-Archive -Path (Join-Path $offlinePortable '*') -DestinationPath $offlineZip -Force
 $iconsZip=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version+'-icons.zip')
 Compress-Archive -Path Assets\RMPCS.ico,Assets\RMPCS.png,Assets\README.md -DestinationPath $iconsZip -Force
 $bundle=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version)
@@ -74,6 +88,6 @@ New-Item -ItemType Directory -Force -Path (Join-Path $source '.github\scripts') 
 Get-ChildItem .github\scripts -File | Copy-Item -Destination (Join-Path $source '.github\scripts') -Force
 $fullZip=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version+'.zip')
 Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $fullZip -Force
-$files=@($setup,$msi,$portableZip,$iconsZip,$fullZip,(Join-Path $PSScriptRoot 'RUNTIMES.md'))
+$files=@($setup,$offlineSetup,$msi,$portableZip,$offlineZip,$iconsZip,$fullZip,(Join-Path $PSScriptRoot 'RUNTIMES.md'))
 $files | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_) } | Set-Content -LiteralPath (Join-Path $release 'SHA256SUMS.txt') -Encoding ascii
 Write-Output ('Packaged RMPCS '+$version+'. No runtime installation, startup registration or maintenance performed.')

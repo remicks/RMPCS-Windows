@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory=$true)][string]$AppPath,
     [Parameter(Mandatory=$true)][string]$MsiPath,
     [Parameter(Mandatory=$true)][string]$OutputPath,
-    [Parameter(Mandatory=$true)][string]$ExpectedVersion
+    [Parameter(Mandatory=$true)][string]$ExpectedVersion,
+    [string]$OfflineRedistPath
 )
 $ErrorActionPreference='Stop'
 $appRoot=(Resolve-Path -LiteralPath $AppPath).Path
@@ -42,12 +43,37 @@ $payloadFiles=@(Get-ChildItem -LiteralPath $appRoot -File | Where-Object Extensi
 $payloadFiles | Copy-Item -Destination $portableRoot -Force
 $portableManifest=Join-Path $outputRoot 'portable-manifest.txt'
 $payloadFiles | ForEach-Object { $_.Name+'|'+(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } | Set-Content -LiteralPath $portableManifest -Encoding ascii
+if(!$OfflineRedistPath){
 & $compiler @common ('/out:'+(Join-Path $portableRoot 'Launch-RMPCS.exe')) ('/resource:'+$portableManifest+',PayloadManifest') @sources
 if ($LASTEXITCODE -ne 0) { throw 'Portable bootstrap compilation failed.' }
+}
 $installerManifest=Join-Path $outputRoot 'installer-manifest.txt'
 ('RMPCS.msi|'+(Get-FileHash -LiteralPath $msiFile -Algorithm SHA256).Hash.ToLowerInvariant()) | Set-Content -LiteralPath $installerManifest -Encoding ascii
 $setupFile=Join-Path $outputRoot ('RMPCS-Setup-'+$ExpectedVersion+'-x64.exe')
+if(!$OfflineRedistPath){
 & $compiler @common '/define:INSTALLER' ('/out:'+$setupFile) ('/resource:'+$installerManifest+',PayloadManifest') ('/resource:'+$portableManifest+',InstalledSensorManifest') ('/resource:'+$msiFile+',InstallerPayload') @sources
 if ($LASTEXITCODE -ne 0) { throw 'Installer bootstrap compilation failed.' }
 Write-Output ('Created '+$setupFile)
 Write-Output ('Created '+(Join-Path $portableRoot 'Launch-RMPCS.exe'))
+}else{
+    $redist=(Resolve-Path -LiteralPath $OfflineRedistPath).Path
+    $offlineRoot=Join-Path $outputRoot 'OfflinePortable';New-Item -ItemType Directory -Force -Path $offlineRoot | Out-Null
+    Get-ChildItem -LiteralPath $portableRoot -File | Copy-Item -Destination $offlineRoot -Force
+    Copy-Item -LiteralPath $redist -Destination $offlineRoot -Recurse -Force
+    'Offline RMPCS portable: keep the complete Redist folder. See Redist/README.md.' | Set-Content -LiteralPath (Join-Path $offlineRoot 'OFFLINE-PORTABLE.txt')
+    $runtimeName=[regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'BootstrapPolicy.cs') -Raw),'const string RuntimeFileName = "([^"]+)";').Groups[1].Value
+    if(!$runtimeName){throw 'Runtime filename pin missing'}
+    $names=@($runtimeName,'PawnIO_setup.exe','LibreHardwareMonitor.NET.10.zip')
+    $redistManifest=Join-Path $outputRoot 'redist-manifest.txt'
+    $names|ForEach-Object {$_+'|'+(Get-FileHash -LiteralPath (Join-Path $redist $_) -Algorithm SHA256).Hash.ToLowerInvariant()}|Set-Content -LiteralPath $redistManifest -Encoding ascii
+    & $compiler @common '/define:OFFLINEPORTABLE' ('/out:'+(Join-Path $offlineRoot 'Launch-RMPCS.exe')) ('/resource:'+$portableManifest+',PayloadManifest') ('/resource:'+$redistManifest+',RedistManifest') @sources
+    if($LASTEXITCODE -ne 0){throw 'Offline portable compilation failed'}
+    $sourceZip=Join-Path $outputRoot 'redist-sources.zip'
+    Compress-Archive -Path (Join-Path $redist 'Sources'),(Join-Path $redist '*.txt'),(Join-Path $redist '*.md'),(Join-Path $redist 'PROVENANCE.json') -DestinationPath $sourceZip -Force
+    $offlineExe=Join-Path $outputRoot ('RMPCS-Offline-Setup-'+$ExpectedVersion+'-x64.exe')
+    $resources=@(('/resource:'+$redistManifest+',RedistManifest'),('/resource:'+$sourceZip+',RedistSources'))
+    foreach($name in $names){$resources+=('/resource:'+(Join-Path $redist $name)+','+$name)}
+    & $compiler @common '/define:INSTALLER,OFFLINE' ('/out:'+$offlineExe) ('/resource:'+$installerManifest+',PayloadManifest') ('/resource:'+$portableManifest+',InstalledSensorManifest') ('/resource:'+$msiFile+',InstallerPayload') @resources @sources
+    if($LASTEXITCODE -ne 0){throw 'Offline setup compilation failed'}
+    Write-Output ('Created '+$offlineExe);Write-Output ('Created offline portable with Redist: '+$offlineRoot)
+}

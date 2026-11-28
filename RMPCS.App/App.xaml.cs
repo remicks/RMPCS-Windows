@@ -14,11 +14,17 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        if(e.Args.Length==1 && e.Args[0] is "--sensor-setup" or "--sensor-setup-and-open")
+        if(e.Args.Length==3&&e.Args[0]=="--offline-redist-check")
+        {
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            try{await SensorComponents.VerifyOfflinePackagesAsync(e.Args[1],e.Args[2]);Shutdown(0);}catch(Exception ex){System.IO.File.WriteAllText(e.Args[2],"Offline package checks failed: "+ex.Message);Shutdown(1);}return;
+        }
+        if((e.Args.Length==1 && e.Args[0] is "--sensor-setup" or "--sensor-setup-and-open")||(e.Args.Length==3&&e.Args[0]=="--sensor-setup"&&e.Args[1]=="--redist"))
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;ThemeManager.Initialize();ThemeManager.Apply(new());int code=1;
             try
             {
+                if(e.Args.Length==3){string path=System.IO.Path.GetFullPath(e.Args[2]);_=SafeFileScope.LocalFolder(path);SensorComponents.AssertPath(path);SensorComponents.OfflineRedist=path;}
                 code=await SensorSetupWindow.OpenAsync();
                 if(e.Args[0]=="--sensor-setup-and-open" && code!=3010)
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,WorkingDirectory=AppContext.BaseDirectory});

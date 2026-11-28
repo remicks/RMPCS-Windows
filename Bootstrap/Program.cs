@@ -24,6 +24,30 @@ namespace RMPCS.Bootstrap
 {
     internal static class Program
     {
+        internal static bool OfflinePortable { get {
+#if OFFLINEPORTABLE
+            return true;
+#else
+            return false;
+#endif
+        } }
+        internal static bool OfflineInstaller { get {
+#if OFFLINE
+            return true;
+#else
+            return false;
+#endif
+        } }
+        internal static async Task ExtractRedist(string root)
+        {
+            Directory.CreateDirectory(root);
+            foreach(string name in new[]{BootstrapPolicy.RuntimeFileName,"PawnIO_setup.exe","LibreHardwareMonitor.NET.10.zip"})
+            {
+                using(var source=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+                using(var output=new FileStream(Path.Combine(root,name),FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {if(source==null||source.Length<=0||source.Length>200L*1024*1024)throw new InvalidDataException("Missing or oversized embedded prerequisite.");await source.CopyToAsync(output);}
+            }
+        }
         internal static string VersionLabel { get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(3); } }
         internal static bool SameProductInstalled() { return BootstrapPolicy.RequiresRepair(MsiQueryProductStateW(PackageIdentity.ProductCode)); }
         [DllImport("msi.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] private static extern int MsiQueryProductStateW(string productCode);
@@ -107,6 +131,11 @@ namespace RMPCS.Bootstrap
         [STAThread]
         private static int Main(string[] args)
         {
+            if(args.Length==3&&args[0]=="--runtime-package-check")
+            {
+                try{using(var file=new FileStream(args[1],FileMode.Open,FileAccess.Read,FileShare.Read)){if(file.Length<=0||file.Length>200L*1024*1024||BootstrapPolicy.Hash(file,true)!=BootstrapPolicy.RuntimeSha512)throw new InvalidDataException("Runtime checksum mismatch.");Signature.VerifyMicrosoft(args[1],file.SafeFileHandle.DangerousGetHandle());}File.WriteAllText(args[2],"Pinned Microsoft Desktop Runtime checksum and Authenticode trust/revocation checks passed. No installation or execution performed.");return 0;}
+                catch(Exception ex){File.WriteAllText(args[2],"Runtime verification failed: "+ex.Message);return 1;}
+            }
             if (Array.IndexOf(args, "--self-test") >= 0)
             {
                 try
@@ -183,6 +212,14 @@ namespace RMPCS.Bootstrap
                 var helper=Manifest("InstalledSensorManifest");check(helper.ContainsKey("RMPCS.exe")&&helper.ContainsKey("RMPCS.dll")&&helper.ContainsKey("RMPCS.Core.dll")&&helper.ContainsKey("RMPCS.runtimeconfig.json"));
             }
             else { using (var held = new HeldPayload(OpenVerifiedPayload())) check(held.Count >= 5); }
+            if(OfflineInstaller||OfflinePortable)
+            {
+                foreach(var entry in Manifest("RedistManifest"))
+                    using(var file=OfflineInstaller?Assembly.GetExecutingAssembly().GetManifestResourceStream(entry.Key):(Stream)new FileStream(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Redist",entry.Key),FileMode.Open,FileAccess.Read,FileShare.Read))
+                        check(file!=null&&BootstrapPolicy.Hash(file,false)==entry.Value);
+                check(Manifest("RedistManifest").Count==3);
+                if(OfflineInstaller)using(var file=Assembly.GetExecutingAssembly().GetManifestResourceStream("RedistSources"))check(file!=null&&file.Length>0);
+            }
             return count;
         }
         internal sealed class HeldPayload : IDisposable
@@ -209,6 +246,7 @@ namespace RMPCS.Bootstrap
             try
             {
                 temp = PrivateDirectory();
+                if(Program.OfflineInstaller){string redist=Path.Combine(temp,"Redist");await Program.ExtractRedist(redist);offlinePath=Path.Combine(redist,BootstrapPolicy.RuntimeFileName);}
                 if (!Program.RuntimePresent())
                 {
                     string runtime = Path.Combine(temp, "MicrosoftDesktopRuntime.exe");
@@ -251,7 +289,8 @@ namespace RMPCS.Bootstrap
                                 {
                                     using(var helper=Program.OpenInstalledSensorPayload(Path.GetDirectoryName(InstalledExe())))
                                     {
-                                        int sensors=await ExecuteAsync(InstalledExe(),"--sensor-setup",true,true);
+                                        string sensorArgs=Program.OfflineInstaller?"--sensor-setup --redist \""+Path.Combine(temp,"Redist")+"\"":"--sensor-setup";
+                                        int sensors=await ExecuteAsync(InstalledExe(),sensorArgs,true,true);
                                         if(sensors==3010)restartRequired=true;
                                         sensorSummary=sensors==0?"Optional sensors: components verified; enable reads in app Settings.":sensors==3010?"Optional sensors: restart required; monitoring stays off.":"Optional sensors: skipped/unfinished; retry from app Settings.";
                                     }
@@ -281,7 +320,7 @@ namespace RMPCS.Bootstrap
                 if(completed){progress.Style=ProgressBarStyle.Blocks;progress.Value=100;}else if(sessionCompleted)PortableSessionFinished();else OperationDidNotComplete();
                 proceed.Enabled = !cancellation.IsCancellationRequested; offline.Enabled = !Program.RuntimePresent() && !cancellation.IsCancellationRequested;
                 prerequisite.Enabled = !Program.RuntimePresent(); progress.Style = ProgressBarStyle.Blocks;
-                if (temp != null) { foreach (string name in new[] { "MicrosoftDesktopRuntime.exe", "RMPCS.msi" }) try { File.Delete(Path.Combine(temp, name)); } catch (IOException) { } catch (UnauthorizedAccessException) { } try { Directory.Delete(temp, false); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+                if (temp != null) { foreach(string name in new[]{BootstrapPolicy.RuntimeFileName,"PawnIO_setup.exe","LibreHardwareMonitor.NET.10.zip"})try{File.Delete(Path.Combine(temp,"Redist",name));}catch(IOException){}catch(UnauthorizedAccessException){}try{Directory.Delete(Path.Combine(temp,"Redist"),false);}catch(IOException){}catch(UnauthorizedAccessException){}foreach (string name in new[] { "MicrosoftDesktopRuntime.exe", "RMPCS.msi" }) try { File.Delete(Path.Combine(temp, name)); } catch (IOException) { } catch (UnauthorizedAccessException) { } try { Directory.Delete(temp, false); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             }
         }
         private async Task DownloadAsync(string path)
@@ -345,12 +384,29 @@ namespace RMPCS.Bootstrap
             {
                 int result = WinVerifyTrust(new IntPtr(-1), ref action, ref trust);
                 if (result != 0) throw new InvalidDataException("Microsoft installer signature/trust check failed (0x" + result.ToString("X8") + "). No installer was executed.");
-                using (var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path))) if (cert.GetNameInfo(X509NameType.SimpleName, false) != "Microsoft Corporation") throw new InvalidDataException("The installer is not signed by Microsoft Corporation.");
+                IntPtr data=WTHelperProvDataFromStateData(trust.State);
+                if(data==IntPtr.Zero)throw new InvalidDataException("Missing verified runtime signer data.");
+                IntPtr signer=WTHelperGetProvSignerFromChain(data,0,false,0);
+                if(signer==IntPtr.Zero)throw new InvalidDataException("Missing verified runtime signer.");
+                var chain=(SignerHeader)Marshal.PtrToStructure(signer,typeof(SignerHeader));
+                if(chain.Count==0||chain.Count>64||chain.Certificates==IntPtr.Zero)throw new InvalidDataException("Invalid runtime signer chain.");
+                var leaf=(ProviderCertificate)Marshal.PtrToStructure(chain.Certificates,typeof(ProviderCertificate));
+                if(leaf.Certificate==IntPtr.Zero)throw new InvalidDataException("Missing runtime signer certificate.");
+                var encoded=(CertificateContext)Marshal.PtrToStructure(leaf.Certificate,typeof(CertificateContext));
+                if(encoded.Length==0||encoded.Length>1000000||encoded.Bytes==IntPtr.Zero)throw new InvalidDataException("Invalid runtime signer certificate.");
+                byte[] bytes=new byte[encoded.Length];Marshal.Copy(encoded.Bytes,bytes,0,bytes.Length);
+                using(var cert=new X509Certificate2(bytes))if(cert.Thumbprint!=BootstrapPolicy.RuntimeSigner||cert.GetNameInfo(X509NameType.SimpleName,false)!=".NET")throw new InvalidDataException("Unexpected Microsoft runtime signer certificate.");
             }
             finally { trust.StateAction=2; WinVerifyTrust(new IntPtr(-1), ref action, ref trust); Marshal.DestroyStructure(pointer, typeof(TrustFile)); Marshal.FreeHGlobal(pointer); }
         }
         [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] private struct TrustFile { public uint Size; [MarshalAs(UnmanagedType.LPWStr)] public string Path; public IntPtr Handle, Subject; }
+        [StructLayout(LayoutKind.Sequential)] private struct VerifiedFileTime {public uint Low,High;}
+        [StructLayout(LayoutKind.Sequential)] private struct SignerHeader {public uint Size;public VerifiedFileTime VerifiedAt;public uint Count;public IntPtr Certificates;}
+        [StructLayout(LayoutKind.Sequential)] private struct ProviderCertificate {public uint Size;public IntPtr Certificate;}
+        [StructLayout(LayoutKind.Sequential)] private struct CertificateContext {public uint Encoding;public IntPtr Bytes;public uint Length;public IntPtr Info,Store;}
         [StructLayout(LayoutKind.Sequential)] private struct TrustData { public uint Size; public IntPtr Policy, Sip; public uint Ui, Revocation, Union; public IntPtr File; public uint StateAction; public IntPtr State, Url; public uint Flags, Context; public IntPtr Settings; }
         [DllImport("wintrust.dll", ExactSpelling=true)] private static extern int WinVerifyTrust(IntPtr window, ref Guid action, ref TrustData data);
+        [DllImport("wintrust.dll",ExactSpelling=true)] private static extern IntPtr WTHelperProvDataFromStateData(IntPtr state);
+        [DllImport("wintrust.dll",ExactSpelling=true)] private static extern IntPtr WTHelperGetProvSignerFromChain(IntPtr data,uint index,[MarshalAs(UnmanagedType.Bool)]bool counter,uint counterIndex);
     }
 }

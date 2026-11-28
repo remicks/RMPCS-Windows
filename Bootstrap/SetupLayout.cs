@@ -65,6 +65,10 @@ namespace RMPCS.Bootstrap
             status.SetBounds(22,67,546,84); status.ForeColor=Muted;
             status.Text=Program.RuntimePresent()?"Microsoft .NET 10 Desktop Runtime is ready.\nContinue to choose how RMPCS is installed.":"Microsoft .NET 10 Desktop Runtime is required.\nSetup can install the verified Microsoft runtime for you.";
             requirementsPage.Controls.Add(status);
+            offlinePath=BootstrapPolicy.BundledRuntime(AppDomain.CurrentDomain.BaseDirectory);
+            if(Program.OfflinePortable)offlinePath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Redist",BootstrapPolicy.RuntimeFileName);
+            if(offlinePath!=null)status.Text+="\nBundled Redist runtime selected. Missing or damaged files stop setup; no download fallback.";
+            if(Program.OfflineInstaller){offline.Enabled=false;status.Text+="\nOffline setup: prerequisite installers are embedded; no package downloads.";}
             prerequisite.SetBounds(22,160,546,48); prerequisite.Text="Install the missing Microsoft Desktop Runtime"; prerequisite.Checked=true; prerequisite.Visible=!Program.RuntimePresent();
             requirementsPage.Controls.Add(prerequisite);
             offline.SetBounds(22,215,265,36); offline.Text="Use offline runtime installer"; offline.Visible=!Program.RuntimePresent();

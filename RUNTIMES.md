@@ -1,4 +1,4 @@
-# RMPCS v0.9 runtime setup
+# RMPCS v0.14.1 runtime setup
 
 ## Easiest path
 
@@ -26,3 +26,8 @@ They also require valid Windows Authenticode trust and a Microsoft Corporation s
 You can cancel and install a compatible newer .NET 10 Desktop Runtime manually using Microsoft's download page, then reopen the launcher. A compatible installed runtime is reused rather than unnecessarily reinstalling the pinned version. Reported restart requirements are displayed; RMPCS's prerequisite flow does not schedule an automatic restart.
 
 Native Microsoft runtime installation and full elevated install/uninstall have not been exercised in this managed development environment. Treat v0.9 as a development prerelease pending supervised validation on a suitable PC.
+
+## Offline downloads (v0.14.1 and later)
+
+The separate `RMPCS-v<version>-win-x64-offline-portable.zip` includes `Redist` alongside `Launch-RMPCS.exe`. Extract everything and keep that layout. The launcher uses its bundled runtime when needed; optional sensor setup uses the bundled PawnIO and LibreHardwareMonitor packages. `RMPCS-Offline-Setup-<version>-x64.exe` embeds those same installers plus the normal RMPCS MSI. Both retain all consent, hash and publisher checks. Windows may require internet for certificate/revocation data; unavailable trust data stops setup. Missing/corrupt bundled packages do not trigger an automatic download fallback. Runtime installation still changes the system; sensors remain optional and are not enabled automatically. See Redist/README.md in the offline portable download. Corresponding sensor sources and license notices accompany that download; retain them when redistributing. The standard installer, MSI and portable formats remain available every release.
+The pinned runtime installer uses Microsoft's .NET signing certificate (thumbprint BB793DB742624269BB5F4515BBE9A3DF418F588D). v0.14.1 validates this exact certificate from the Windows-verified signer chain, in addition to the pinned SHA-512. This corrects the earlier display-name mismatch without bypassing trust/revocation verification.

@@ -40,6 +40,17 @@ test('published v0.13.8 download links remain compatible with the original filen
   assert.ok(prepareRelease(value,'v0.13.8').body.includes('/RMPCS.Setup.exe)'));
 });
 
+test('v0.14.1 and later require both offline distributions before announcing', () => {
+  for (const version of ['0.14.1','0.15.0','1.0.0']) {
+    const value=JSON.parse(JSON.stringify(release()).replaceAll('0.9.2',version));
+    value.assets[0].name=`RMPCS-Setup-${version}-x64.exe`;value.assets[0].browser_download_url=`${base}/releases/download/v${version}/${value.assets[0].name}`;
+    assert.throws(()=>prepareRelease(value,`v${version}`));
+    for(const name of [`RMPCS-Offline-Setup-${version}-x64.exe`,`RMPCS-v${version}-win-x64-offline-portable.zip`]) value.assets.push({name,size:100,state:'uploaded',browser_download_url:`${base}/releases/download/v${version}/${name}`});
+    const prepared=prepareRelease(value,`v${version}`);assert.match(prepared.body,/Offline setup/);assert.match(prepared.body,/Offline portable/);
+    value.assets.at(-1).state='new';assert.throws(()=>prepareRelease(value,`v${version}`));
+  }
+});
+
 test('changelog summary keeps three short highlights and omits later details', () => {
   const notes = '# Changes\n- Fixed installer upgrades. Additional implementation details.\n- Improved runtime checks. More details.\n- Restart handling ' + 'improved '.repeat(100) + '\n- Fourth change should remain on GitHub.';
   const summary = summarizeNotes(notes);

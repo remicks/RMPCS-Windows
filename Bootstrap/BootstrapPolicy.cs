@@ -8,6 +8,10 @@ namespace RMPCS.Bootstrap
     public static class BootstrapPolicy
     {
         public const string RuntimeUrl = "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.15/windowsdesktop-runtime-10.0.15-win-x64.exe";
+        public const string RuntimeFileName = "windowsdesktop-runtime-10.0.15-win-x64.exe";
+        public const string RuntimeSigner = "BB793DB742624269BB5F4515BBE9A3DF418F588D";
+        public static string BundledRuntime(string root)
+        { return Directory.Exists(Path.Combine(root,"Redist")) ? Path.Combine(root,"Redist",RuntimeFileName) : null; }
         public const string RuntimeSha512 = "f838960962172f1a769c49fa600e6f60f56f8d08a28e3cb878890ffc2e3a7a2e1b65697588e23efa767b8b8e8523ec01f55e875120507dde16d9a0869102dab3";
         public static bool CompatibleVersion(string value)
         { Version version; return Version.TryParse(value, out version) && version.Major == 10 && version.Minor == 0; }
