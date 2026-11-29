@@ -69,6 +69,8 @@ public partial class MainWindow
             SaveSidebar(original with { SidebarEnabled = true, SidebarReserveSpace = true });
             Check(sidebarDock.Reserved == shellAvailable, "Final disposal fixture follows shell availability");
             sidebarDock.Dispose();
+            // Explorer applies work-area changes asynchronously after the appbar is removed; allow it to settle.
+            for (int wait = 0; wait < 30 && !SidebarDock.Screens().SequenceEqual(before); wait++) await Task.Delay(100);
             Check(!sidebarDock.Reserved && SidebarDock.Screens().SequenceEqual(before), "Disposal releases all owned screen space");
             VerifyIsolatedAppbar(Check);
             File.WriteAllText(output, $"{checks} sidebar UI/native placement and isolated shell lifecycle checks passed across {before.Count} display(s). Live shell reservation: {(shellAvailable ? "verified" : "unavailable in this session; overlay fallback verified")}. No preferences saved, maintenance run, or network requests made.\n");
