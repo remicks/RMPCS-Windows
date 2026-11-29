@@ -122,6 +122,8 @@ public partial class MainWindow
             {
                 monitoringOverlay = new MonitoringOverlay(this, false);
                 monitoringOverlay.Issue += message => OverlayStatus.Text = message;
+                monitoringOverlay.ChangeRequested += ApplyOverlayFromMenu;
+                monitoringOverlay.SettingsRequested += OpenOverlaySettings;
                 monitoringOverlay.SessionVisibilityChanged += () => { if (monitoringOverlay?.SessionVisible == false) OverlayStatus.Text = "Overlay/widgets hidden; sampling stopped. Reopen from Settings, tray or shortcut."; };
             }
             monitoringOverlay.Configure(options); monitoringOverlay.ShowSession();
@@ -135,6 +137,25 @@ public partial class MainWindow
             monitoringOverlay?.Dispose(); monitoringOverlay = null; SetOverlayHotkey(false);
             OverlayStatus.Text = "Overlay unavailable in this session. No maintenance was started.";
         }
+    }
+    // Overlay right-click menu: apply immediately and save like "Apply overlay settings". Automatic
+    // display on launch is left as saved. Unsaved overlay edits in the Settings form are replaced.
+    private void ApplyOverlayFromMenu(OverlayPreferences choice)
+    {
+        var next = preferences with { Overlay = (choice with { Enabled = preferences.Overlay.Enabled }).Normalize() };
+        bool saved = true;
+        try { if (!TestMode) SettingsStore.Save(next); }
+        catch { saved = false; }
+        preferences = next.Normalize(); PutOverlayControls();
+        if (!TestMode) ShowOverlay(preferences.Overlay);
+        OverlayStatus.Text = saved ? "Overlay updated from its right-click menu and saved." : "Overlay updated for this session only; the change could not be saved. Previous saved choices remain on disk.";
+    }
+    private void OpenOverlaySettings()
+    {
+        ShowFromTray();
+        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Settings");
+        OverlaySection.IsExpanded = true;
+        UpdateLayout(); OverlaySection.BringIntoView();
     }
     internal void ToggleOverlayFromTray()
     {

@@ -31,6 +31,44 @@ public partial class MainWindow
                 overlay.Configure(new()); overlay.Show(); await Task.Delay(150);
                 Check(overlay.IsVisible && overlay.Error is null && !overlay.Sampling, "synthetic overlay is visible with sampling disabled");
                 Check((overlay.StyleForChecks & 0x08000080L) == 0x08000080L && !overlay.ShowActivated && !overlay.ShowInTaskbar, "native tool window does not activate or add a taskbar entry");
+                {
+                    OverlayPreferences? requested = null; overlay.ChangeRequested += next => requested = next;
+                    var menu = overlay.BuildMenu();
+                    System.Windows.Controls.MenuItem? Find(System.Windows.Controls.ItemsControl parent, string header) => parent.Items.OfType<System.Windows.Controls.MenuItem>().FirstOrDefault(m => m.Header as string == header);
+                    void Click(System.Windows.Controls.MenuItem item) => item.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+                    var groups = new[] { "Metrics", "Display style", "Update interval", "Text size", "Width", "Opacity", "Font", "Network scale", "Position", "Display" };
+                    Check(groups.All(g => Find(menu, g) is { HasItems: true }) && new[] { "Lock position", "Always on top", "Transparent background", "Separate widgets", "Click-through", "Overlay settings…", "Hide overlay" }.All(h => Find(menu, h) is not null), "overlay right-click menu offers every overlay setting group and toggle");
+                    var all = menu.Items.OfType<System.Windows.Controls.MenuItem>().SelectMany(m => m.Items.OfType<System.Windows.Controls.MenuItem>().Prepend(m)).ToArray();
+                    Check(all.All(m => m.HasItems ? !m.IsCheckable && m.Role == System.Windows.Controls.MenuItemRole.SubmenuHeader && m.Padding.Left == 34 : m.IsCheckable), "overlay menu labels align: rows reserve the check column and group headers stay real submenus");
+                    menu.PlacementTarget = overlay; menu.IsOpen = true; await Task.Delay(120);
+                    var textSize = Find(menu, "Text size")!; textSize.IsSubmenuOpen = true; await Task.Delay(120);
+                    void Shot(FrameworkElement element, string suffix)
+                    {
+                        element.UpdateLayout();
+                        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(Math.Max(1, (int)Math.Ceiling(element.ActualWidth)), Math.Max(1, (int)Math.Ceiling(element.ActualHeight)), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                        bitmap.Render(element); var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                        using var stream = File.Create(Path.ChangeExtension(output, suffix)); encoder.Save(stream);
+                    }
+                    Check(menu.ActualHeight > 0 && textSize.Template.FindName("PART_Popup", textSize) is System.Windows.Controls.Primitives.Popup { IsOpen: true, Child: FrameworkElement sub } && sub.ActualHeight > 0, "the themed menu and its submenus open from the overlay");
+                    Shot(menu, ".menu.png");
+                    if (textSize.Template.FindName("PART_Popup", textSize) is System.Windows.Controls.Primitives.Popup { Child: FrameworkElement subShot }) Shot(subShot, ".submenu.png");
+                    textSize.IsSubmenuOpen = false; menu.IsOpen = false;
+                    Check(groups.Skip(2).Take(6).All(g => Find(menu, g)!.Items.OfType<System.Windows.Controls.MenuItem>().Count(m => m.IsChecked) == 1), "single-choice submenus mark exactly the current value");
+                    Click(Find(Find(menu, "Text size")!, "Large")!);
+                    Check(requested is { TextSize: 16 } r && r with { TextSize = 14 } == new OverlayPreferences().Normalize(), "a menu choice changes only that setting");
+                    requested = null; Click(Find(Find(menu, "Display style")!, "Graph")!);
+                    Check(requested is { } g2 && g2.CpuView!.Graph && g2.MemoryView!.Graph && g2.UptimeView!.Graph && g2.CpuView.Numbers, "a display style applies to every visible metric and keeps the others");
+                    requested = null; Click(Find(Find(menu, "Display style")!, "Numbers")!);
+                    Check(requested is { } n2 && !n2.CpuView!.Numbers && n2.CpuView.Graph && n2.DiskView!.Numbers, "turning off the only display style never leaves a metric empty");
+                    overlay.Configure(new() { Widgets = true });
+                    var widgetMenu = overlay.BuildMenu();
+                    Check(Find(widgetMenu, "Position") is null && Find(widgetMenu, "Display") is null && Find(widgetMenu, "Separate widgets")!.IsChecked, "widget mode omits single-overlay placement choices");
+                    overlay.Configure(new());
+                    var before = preferences;
+                    ApplyOverlayFromMenu(new OverlayPreferences { TextSize = 18, OpacityPercent = 70 });
+                    Check(preferences.Overlay.TextSize == 18 && OverlayTextChoice.SelectedItem is 18 && OverlayOpacityChoice.SelectedItem is 70 && preferences.Overlay.Enabled == before.Overlay.Enabled && preferences.ThemeMode == before.ThemeMode, "menu changes reach Settings controls and keep automatic display and unrelated preferences");
+                    preferences = before; PutOverlayControls();
+                }
                 for (int i = 0; i < 200; i++) overlay.Render(new(i % 100, 40, 4, 10, 1000, 500, 1000, 10000));
                 Check(overlay.HistoryCount == 60, "graph history remains bounded after extended sampling fixtures");
                 overlay.Hide(); Check(overlay.HistoryCount == 0 && !overlay.Sampling, "hiding clears in-memory history and stops sampling");

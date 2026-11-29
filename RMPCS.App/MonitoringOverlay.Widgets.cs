@@ -39,7 +39,7 @@ internal partial class MonitoringOverlay
                 for(int i=0;i<desired.Length;i++)
                 {
                     string key=desired[i]; var child=widgets.FirstOrDefault(w=>w.widgetKey==key);
-                    if(child is null){child=new(main,testMode,key);child.Issue+=text=>Issue?.Invoke(text);child.IsVisibleChanged+=WidgetVisibilityChanged;widgets.Add(child);}
+                    if(child is null){child=new(main,testMode,key){host=this};child.Issue+=text=>Issue?.Invoke(text);child.IsVisibleChanged+=WidgetVisibilityChanged;widgets.Add(child);}
                     var saved=WidgetLayout.Parse(options.WidgetLayoutJson).FirstOrDefault(p=>p.Key==key);
                     child.Configure(options with { Widgets=false, Position="Custom", Monitor=saved?.Monitor??options.Monitor, X=saved?.X??(.04+(i%3)*.32),Y=saved?.Y??(.04+(i/3)*.2),Locked=saved?.Locked??options.Locked });
                     child.Show();if(child.Error is not null)throw new InvalidOperationException(child.Error);
