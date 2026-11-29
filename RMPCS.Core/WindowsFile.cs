@@ -37,6 +37,10 @@ internal static class WindowsFile
         try{if(data.Name!="::$DATA"||FindNextStreamW(find,out _)||Marshal.GetLastWin32Error()!=38)throw new IOException("Files with extra data streams are excluded.");}finally{FindClose(find);}
     }
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] private struct StreamData{public long Size;[MarshalAs(UnmanagedType.ByValTStr,SizeConst=296)]public string Name;}
+    // One GetFileAttributesW call: null when the item is missing or unreadable (callers treat that exactly
+    // as they did File.Exists=false / a failed File.GetAttributes), without exceptions or extra existence probes.
+    internal static FileAttributes? Attributes(string path){uint a=GetFileAttributesW(path);return a==uint.MaxValue?null:(FileAttributes)a;}
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]private static extern uint GetFileAttributesW(string path);
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]private static extern IntPtr FindFirstStreamW(string path,int level,out StreamData data,uint flags);
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)][return:MarshalAs(UnmanagedType.Bool)]private static extern bool FindNextStreamW(IntPtr find,out StreamData data);
     [DllImport("kernel32.dll",ExactSpelling=true)][return:MarshalAs(UnmanagedType.Bool)]private static extern bool FindClose(IntPtr find);

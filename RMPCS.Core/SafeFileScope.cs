@@ -4,7 +4,8 @@ public static class SafeFileScope
     public static bool Inside(string path,string root)=>Path.GetFullPath(path).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(root))+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
     public static void NoLinks(string path)
     {
-        for(string? p=Path.GetFullPath(path);p is not null;p=Path.GetDirectoryName(p))if((File.Exists(p)||Directory.Exists(p))&&(File.GetAttributes(p)&FileAttributes.ReparsePoint)!=0)throw new IOException("Linked folders, files and cloud placeholders are not supported.");
+        // Same rule as before (missing ancestors are skipped, any existing reparse point rejects), using one attribute read per ancestor.
+        for(string? p=Path.GetFullPath(path);p is not null;p=Path.GetDirectoryName(p))if(WindowsFile.Attributes(p) is FileAttributes a&&(a&FileAttributes.ReparsePoint)!=0)throw new IOException("Linked folders, files and cloud placeholders are not supported.");
     }
     public static string LocalFolder(string path)
     {

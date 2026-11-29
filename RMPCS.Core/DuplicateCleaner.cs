@@ -52,9 +52,12 @@ public static class DuplicateCleaner
     {
         string root=SafeFileScope.PersonalFolder(folder);var inventory=FileInventory.Scan(root,true,cancel);int skipped=inventory.Skipped;bool limited=inventory.Limited;long budget=0;
         var sizes=new Dictionary<long,List<string>>();
-        foreach(string path in inventory.Files)
+        // Sizes come from the inventory's directory listing; each candidate is reopened and its
+        // length re-checked before hashing, and again (with a byte comparison) before any removal.
+        foreach(var entry in inventory.Entries??[])
         {
-            cancel.ThrowIfCancellationRequested();try{if(!Extensions.Contains(Path.GetExtension(path)))continue;long length=new FileInfo(path).Length;if(length<=0||length>MaximumFileBytes){skipped++;continue;}if(!sizes.TryGetValue(length,out var list))sizes[length]=list=[];list.Add(path);}catch(Exception ex)when(SafeFileScope.FileError(ex)){skipped++;}
+            string path=entry.Path;
+            cancel.ThrowIfCancellationRequested();try{if(!Extensions.Contains(Path.GetExtension(path)))continue;long length=entry.Length;if(length<=0||length>MaximumFileBytes){skipped++;continue;}if(!sizes.TryGetValue(length,out var list))sizes[length]=list=[];list.Add(path);}catch(Exception ex)when(SafeFileScope.FileError(ex)){skipped++;}
         }
         var matches=new List<(DuplicateScan.Snapshot File,DuplicateScan.Snapshot Keep)>();var hashes=new Dictionary<string,DuplicateScan.Snapshot>(StringComparer.Ordinal);
         foreach(var size in sizes.Where(s=>s.Value.Count>1).OrderBy(s=>s.Key))foreach(string path in size.Value.OrderBy(p=>p,StringComparer.OrdinalIgnoreCase))

@@ -1,8 +1,10 @@
 # RMPCS 0.14.5 - Rusty's PC Toolkit
 
-## Overlay sensor stutter fix v0.14.5
+## Overlay sensor stutter fix and faster scans v0.14.5
 
 Changing overlay appearance or layout (opacity, text size, font, transparency, position, display styles, widgets and similar) no longer closes and reopens the in-app hardware temperature sensors. Reopening re-probes the CPU, GPU and motherboard through the sensor driver, which could stutter the whole PC when several settings were changed in a row. Sensors now restart only when temperature sources, in-app reads or temperature display are switched. While polling, only the hardware that hosts your selected sensors is read; unselected GPU, motherboard and CPU devices are no longer re-read every five seconds. Discovery still reads everything. Gauges also skip redrawing when a value has not changed.
+Faster file scans with unchanged safety checks: file listings now take sizes, dates and attributes from the directory read itself instead of asking Windows again for each file, and folder-link checks read each parent folder once instead of two or three times. On a 15,600-file test set the temporary-file preview went from 720 ms to 24 ms, the personal-file listing from 420 ms to 45 ms, and the duplicate scan from 8.1 s to 4.3 s with identical results. App-cache cleanup now confirms the app is still closed every 250 ms instead of listing every running process before each file (about 1.5 ms per check, up to 10,000 files). Every deletion still reopens the file and re-verifies its location, links, age and, for duplicates, its full hash and bytes.
+
 
 ## Transparent overlay right-click fix v0.14.4
 

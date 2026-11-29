@@ -20,6 +20,10 @@ internal static class FileToolsChecks
         {
             SettingsBackup.SaveFile(backup,json);check(SettingsBackup.Import(SettingsBackup.ReadFile(backup)).UiFont==prefs.UiFont,"settings backup files round-trip through local verified handles");bool noOverwrite=false;try{SettingsBackup.SaveFile(backup,"bad");}catch(IOException){noOverwrite=true;}check(noOverwrite&&File.ReadAllText(backup)==json,"backup export never overwrites an existing file");
             File.WriteAllText(a,"same fixture bytes");File.WriteAllText(b,"same fixture bytes");File.WriteAllText(c,"same fixture bytes");File.WriteAllText(other,"different fixture");
+            string hidden=Path.Combine(root,"hidden.txt");File.WriteAllText(hidden,"same fixture bytes");File.SetAttributes(hidden,FileAttributes.Hidden);
+            var inv=FileInventory.Scan(root,true,default);
+            check(inv.Entries is {} listed&&listed.Select(e=>e.Path).SequenceEqual(inv.Files)&&listed.All(e=>e.Length==new FileInfo(e.Path).Length&&e.LastWriteUtc==File.GetLastWriteTimeUtc(e.Path)&&e.CreationUtc==File.GetCreationTimeUtc(e.Path))&&!inv.Files.Contains(hidden),"inventory sizes and times from the directory listing match the files and hidden files stay excluded");
+            File.SetAttributes(hidden,FileAttributes.Normal);File.Delete(hidden);
             var scan=DuplicateCleaner.Scan(root,default);check(scan.Entries.Count==2&&File.Exists(a)&&File.Exists(b)&&File.Exists(c),"duplicate preview finds extra copies without selecting or deleting any file");
             var removed=scan.Remove([scan.Entries[0].Id],default);check(removed.Deleted==1&&File.Exists(scan.Entries[0].KeepPath)&&File.Exists(other),"explicit extra-copy removal retains the comparison copy and unrelated files");
             File.WriteAllText(b,"same fixture bytes");File.WriteAllText(c,"same fixture bytes");scan=DuplicateCleaner.Scan(root,default);File.WriteAllText(a,"changed keeper bytes");removed=scan.Remove(scan.Entries.Select(e=>e.Id),default);check(removed.Deleted==0&&File.Exists(b)&&File.Exists(c),"changed retained copy blocks deletion of every extra copy in its group");

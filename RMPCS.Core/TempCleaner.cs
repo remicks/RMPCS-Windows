@@ -40,15 +40,17 @@ public sealed class TempCleaner
                     // per file (the preview's dominant cost in large temp folders). Clean() still re-runs the
                     // full ancestor walk and handle-based final-path verification before any deletion.
                     if (!IsSafe(directory, root)) { skipped++; continue; }
-                    foreach (var path in Directory.GetFileSystemEntries(directory))
+                    // Attributes, times and size come from the directory read itself (no extra call per entry).
+                    foreach (var entry in new DirectoryInfo(directory).GetFileSystemInfos())
                     {
                         try
                         {
+                            var path = entry.FullName;
                             if (!IsInside(path, root)) { skipped++; continue; }
-                            var attributes = File.GetAttributes(path);
+                            var attributes = entry.Attributes;
                             if ((attributes & FileAttributes.ReparsePoint) != 0) { skipped++; continue; }
                             if ((attributes & FileAttributes.Directory) != 0) { pending.Push(path); continue; }
-                            var info = new FileInfo(path);
+                            if (entry is not FileInfo info) { skipped++; continue; }
                             if (!include(path)) continue;
                             if (info.LastWriteTimeUtc >= cutoff || info.CreationTimeUtc >= cutoff) continue;
                             files.Add(path);
@@ -89,8 +91,9 @@ public sealed class TempCleaner
         var full = Path.GetFullPath(path);
         if (!string.Equals(full, root, StringComparison.OrdinalIgnoreCase) && !IsInside(full, root)) return false;
         // Inspect all ancestors too, including a root redirected by a junction.
+        // An unreadable or missing ancestor is unsafe, as before (File.GetAttributes threw and the item was skipped).
         for (string? current = full; current is not null; current = Path.GetDirectoryName(current))
-            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) return false;
+            if (WindowsFile.Attributes(current) is not FileAttributes attributes || (attributes & FileAttributes.ReparsePoint) != 0) return false;
         return true;
     }
     private static bool IsFileError(Exception ex) => ex is IOException or UnauthorizedAccessException or System.Security.SecurityException;

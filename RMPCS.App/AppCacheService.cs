@@ -40,17 +40,21 @@ internal static class AppCacheService
         {
             cancel.ThrowIfCancellationRequested();if(clock.Elapsed>TimeSpan.FromMinutes(2)){limited=true;break;}if(!Directory.Exists(root))continue;var inventory=FileInventory.Scan(root,false,cancel,Math.Max(1,10000-total));skipped+=inventory.Skipped;limited|=inventory.Limited;
             var files=new List<string>();long countBytes=0;
-            foreach(string path in inventory.Files){cancel.ThrowIfCancellationRequested();try{var info=new FileInfo(path);if(info.CreationTimeUtc>=cutoff||info.LastWriteTimeUtc>=cutoff)continue;files.Add(path);countBytes=checked(countBytes+info.Length);}catch(Exception ex)when(SafeFileScope.FileError(ex)){skipped++;}}
+            // Times and sizes come from the inventory listing; Clean() re-verifies age and path per file before deleting.
+            foreach(var info in inventory.Entries??[]){cancel.ThrowIfCancellationRequested();if(info.CreationUtc>=cutoff||info.LastWriteUtc>=cutoff)continue;files.Add(info.Path);countBytes=checked(countBytes+info.Length);}
             parts.Add((new TempCleaner([root]),new CleanupPreview(files,countBytes,0,cutoff)));total+=files.Count;bytes+=countBytes;if(total>=10000){limited=true;break;}
         }
         if(!Closed(app))throw new IOException("The app started during scanning. Close it and scan again.");return new(app,parts,total,bytes,skipped,limited);
     }
     internal static CleanupResult Clean(CachePreview preview,CancellationToken cancel)
     {
-        int deleted=0,skipped=0;long bytes=0;
+        int deleted=0,skipped=0;long bytes=0;var lastCheck=Stopwatch.StartNew();bool first=true;
         foreach(var part in preview.Parts)foreach(string path in part.Preview.Files)
         {
-            if(cancel.IsCancellationRequested||!Closed(preview.App))return new(deleted,bytes,skipped+preview.Files-deleted-skipped);
+            // Listing every process costs ~1-2 ms, so re-check that the app is still closed before the
+            // first file and then at most every 250 ms instead of before each of up to 10,000 files.
+            bool check=first||lastCheck.ElapsedMilliseconds>=250;first=false;if(check)lastCheck.Restart();
+            if(cancel.IsCancellationRequested||check&&!Closed(preview.App))return new(deleted,bytes,skipped+preview.Files-deleted-skipped);
             var result=part.Cleaner.Clean(new CleanupPreview([path],0,0,part.Preview.CutoffUtc));deleted+=result.Deleted;bytes+=result.Bytes;skipped+=result.Skipped;
         }
         return new(deleted,bytes,skipped);
