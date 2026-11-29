@@ -14,7 +14,7 @@ internal partial class MonitoringOverlay
     internal int WidgetCountForChecks => widgets.Count(w=>w.IsVisible);
     internal bool ChildSamplingForChecks => widgets.Any(w=>w.Sampling);
     internal MonitoringOverlay[] WidgetsForChecks => widgets.ToArray();
-    internal bool TransparentForChecks => OverlayFrame.Background is System.Windows.Media.SolidColorBrush brush && brush.Color.A==0;
+    internal bool TransparentForChecks => OverlayFrame.Background is System.Windows.Media.SolidColorBrush brush && brush.Color.A<=3;
     internal bool HeaderVisibleForChecks => OverlayHeader.Visibility==Visibility.Visible;
     private IEnumerable<string> DesiredWidgets()
     {

@@ -1,4 +1,8 @@
-# RMPCS 0.14.3 - Rusty's PC Toolkit
+# RMPCS 0.14.4 - Rusty's PC Toolkit
+
+## Transparent overlay right-click fix v0.14.4
+
+With **Fully transparent background** on, the overlay and widgets can again be right-clicked (and dragged when unlocked) anywhere on their area, not only on the metric text. Windows passes clicks through fully transparent pixels of layered windows, so the background now keeps an invisible trace of opacity that still receives clicks. Click-through remains the only setting that lets clicks reach windows underneath.
 
 ## Overlay right-click options and layout fixes v0.14.3
 
@@ -16,8 +20,8 @@ A single left-click on the tray icon now opens a hidden/minimized main window; t
 
 Each release now also includes an **offline-portable ZIP** with a `Redist` folder and a separate **offline setup EXE** embedding the same prerequisites. Both carry the pinned Microsoft .NET 10 Desktop Runtime and optional PawnIO/LibreHardwareMonitor packages. The portable launcher automatically uses local installers; offline setup supplies embedded packages to its optional sensor review. Consent, publisher/hash verification, progress, upgrade and shortcut choices remain in place. Missing or changed offline packages stop setup without an automatic package-download fallback. Windows certificate/revocation checks may still need internet; no security checks are bypassed. Sensors remain optional and monitoring stays off. See [offline instructions](Bootstrap/OFFLINE-README.md).
 
-- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.3/RMPCS-Offline-Setup-0.14.3-x64.exe)
-- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.3/RMPCS-v0.14.3-win-x64-offline-portable.zip)
+- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-Offline-Setup-0.14.4-x64.exe)
+- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-v0.14.4-win-x64-offline-portable.zip)
 
 ## Settings backup and disk cleanup v0.14.0
 
@@ -157,9 +161,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.3/RMPCS-Setup-0.14.3-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.3/RMPCS-Setup-0.14.3-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.3/RMPCS-v0.14.3-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-Setup-0.14.4-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-Setup-0.14.4-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-v0.14.4-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

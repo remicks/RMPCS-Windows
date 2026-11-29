@@ -110,6 +110,11 @@ public partial class MainWindow
                 Check(overlay.TransparentForChecks==!SystemParameters.HighContrast && overlay.HeaderVisibleForChecks==SystemParameters.HighContrast,"fully transparent background hides chrome while High Contrast retains readable surfaces");
                 overlay.Configure(new(){TransparentBackground=true,Locked=false});
                 Check(overlay.HeaderVisibleForChecks,"unlocked transparent overlay retains drag and lock controls");
+                foreach (bool locked in new[] { false, true })
+                {
+                    overlay.Configure(new(){TransparentBackground=true,Locked=locked,OpacityPercent=50}); await Task.Delay(200);
+                    Check(overlay.CatchesClicksForChecks(),"transparent background still receives clicks between metrics (right-click menu and drag stay available)");
+                }
                 overlay.HideSession();
                 var sensor=new TemperatureSource("Windows firmware","Firmware",TemperaturePolicy.Key("Windows firmware","test-zone"),"Test thermal zone");
                 var sensors=new TemperaturePreferences{Enabled=true,SelectionJson=System.Text.Json.JsonSerializer.Serialize(new[]{sensor}),Views=new(){CircleWithValue=true}};

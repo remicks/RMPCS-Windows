@@ -66,6 +66,17 @@ internal partial class MonitoringOverlay : Window, IDisposable
         ApplyVisuals(); QueuePosition();
         SyncSampling();
     }
+    // A layered (AllowsTransparency) window passes clicks through pixels with zero alpha, so a fully
+    // transparent background would leave only the text clickable. Alpha 3 stays invisible yet remains
+    // hit-testable at the lowest 50% overlay opacity, keeping drag and the right-click menu available.
+    private static readonly SolidColorBrush HitBackground = CreateHitBackground();
+    private static SolidColorBrush CreateHitBackground() { var brush = new SolidColorBrush(Color.FromArgb(3, 0, 0, 0)); brush.Freeze(); return brush; }
+    internal bool CatchesClicksForChecks()
+    {
+        var rect = Rectangle(this); var hwnd = new WindowInteropHelper(this).Handle;
+        var hit = WindowFromPoint(new NativePoint { X = (rect.Left + rect.Right) / 2, Y = rect.Bottom - 5 });
+        return hwnd != IntPtr.Zero && GetAncestor(hit, 2) == hwnd;
+    }
     private void ApplyVisuals()
     {
         if (disposed) return;
@@ -74,7 +85,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
         if (options.Font == "App font") SetResourceReference(FontFamilyProperty, "UiFontFamily"); else FontFamily = FontManager.Family(options.Font);
         Topmost = options.Topmost; Width = options.Width;
         bool transparent=options.TransparentBackground && !SystemParameters.HighContrast;
-        if(transparent){OverlayFrame.Background=Brushes.Transparent;OverlayFrame.BorderBrush=Brushes.Transparent;OverlayFrame.BorderThickness=new(0);}
+        if(transparent){OverlayFrame.Background=HitBackground;OverlayFrame.BorderBrush=Brushes.Transparent;OverlayFrame.BorderThickness=new(0);}
         else{OverlayFrame.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty,"SurfaceBrush");OverlayFrame.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty,"BorderBrush");OverlayFrame.BorderThickness=new(1);}
         OverlayHeader.Visibility=transparent&&options.Locked?Visibility.Collapsed:Visibility.Visible;
         WidgetLockButton.Content=options.Locked?"Unlock":"Lock";
@@ -215,6 +226,9 @@ internal partial class MonitoringOverlay : Window, IDisposable
         ThemeManager.Applied -= ApplyVisuals; source?.RemoveHook(Hook); Close(); previous = null; foreach (var display in Displays) display.Clear();
     }
     [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct NativePoint { public int X, Y; }
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern IntPtr WindowFromPoint(NativePoint point);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
     [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
     [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", ExactSpelling = true)] private static extern IntPtr GetWindowLongPtrW(IntPtr window, int index);
