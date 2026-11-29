@@ -110,6 +110,19 @@ public partial class MainWindow
                 Check(overlay.TransparentForChecks==!SystemParameters.HighContrast && overlay.HeaderVisibleForChecks==SystemParameters.HighContrast,"fully transparent background hides chrome while High Contrast retains readable surfaces");
                 overlay.Configure(new(){TransparentBackground=true,Locked=false});
                 Check(overlay.HeaderVisibleForChecks,"unlocked transparent overlay retains drag and lock controls");
+                {
+                    var source = new TemperatureSource("Windows firmware", "Firmware", TemperaturePolicy.Key("Windows firmware", "restart-check"), "Restart check zone");
+                    var temps = new TemperaturePreferences { Enabled = true, SelectionJson = System.Text.Json.JsonSerializer.Serialize(new[] { source }) };
+                    overlay.Configure(new() { Temperatures = temps }); int restarts = overlay.SensorRestartsForChecks;
+                    overlay.Configure(new() { Temperatures = temps, OpacityPercent = 60, TextSize = 18, TransparentBackground = true, Width = 340, Font = "Sora", Position = "Bottom left", CpuView = new() { Graph = true } });
+                    overlay.Configure(new() { Temperatures = temps with { Views = new() { Numbers = true, Bar = true } }, Locked = true, Topmost = false });
+                    Check(overlay.SensorRestartsForChecks == restarts, "appearance, layout and display-style changes keep temperature sensors open (no driver re-probe)");
+                    overlay.Configure(new() { Temperatures = temps with { Onboard = true } });
+                    overlay.Configure(new() { Temperatures = temps with { SelectionJson = "[]" } });
+                    overlay.Configure(new() { Temperatures = temps with { Enabled = false } });
+                    Check(overlay.SensorRestartsForChecks == restarts + 3, "changing temperature sources, in-app reads or enablement restarts the sensors");
+                    overlay.Configure(new());
+                }
                 foreach (bool locked in new[] { false, true })
                 {
                     overlay.Configure(new(){TransparentBackground=true,Locked=locked,OpacityPercent=50}); await Task.Delay(200);

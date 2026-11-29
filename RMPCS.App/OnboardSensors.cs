@@ -14,6 +14,7 @@ internal static class OnboardSensors
     private static volatile object? computer;
     private static SensorContext? context;
     private static int closeRequested;
+    private static bool primed;
     internal static bool IsOpen => computer is not null;
     internal static void RequestClose() => Volatile.Write(ref closeRequested,1);
     internal static void CloseIfRequested()
@@ -22,7 +23,10 @@ internal static class OnboardSensors
         var old=computer; computer=null;
         if(old is not null) old.GetType().GetMethod("Close")!.Invoke(old,null);
     }
-    internal static IReadOnlyList<TemperatureValue> Read()
+    // only: keys of the selected sensors. After one full pass (some sensors appear only after a first
+    // Update), polling updates just the hardware hosting them, so unselected GPU/motherboard/CPU
+    // devices are not re-read through the driver every few seconds.
+    internal static IReadOnlyList<TemperatureValue> Read(IReadOnlySet<string>? only = null)
     {
         if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator) || !SensorComponents.DriverReady()) throw new InvalidOperationException("In-app sensors require an administrator session and PawnIO 2.2.0 or newer. No driver was installed.");
         if(computer is null)
@@ -35,13 +39,16 @@ internal static class OnboardSensors
             {
                 foreach(string property in new[]{"IsCpuEnabled","IsGpuEnabled","IsMotherboardEnabled"}) instance.GetType().GetProperty(property)!.SetValue(instance,true);
                 // Storage uses Windows counters; memory/controllers/network/PSU/battery stay disabled.
-                instance.GetType().GetMethod("Open")!.Invoke(instance,null); computer=instance;
+                instance.GetType().GetMethod("Open")!.Invoke(instance,null); computer=instance; primed=false;
             }
             catch { instance.GetType().GetMethod("Close")!.Invoke(instance,null); throw; }
         }
+        bool full = only is null || !primed;
         var rows=new List<TemperatureValue>(); var visited=new HashSet<string>(); int hardwareCount=0,sensorCount=0;
         Visit(Get(computer,"Hardware") as IEnumerable,0);
+        primed=true;
         return rows;
+        bool Hosts(object item) => Get(item,"Sensors") is IEnumerable list && list.Cast<object>().Any(s => Convert.ToString(Get(s,"SensorType"))=="Temperature" && only!.Contains(TemperaturePolicy.Key("In-app hardware",Convert.ToString(Get(s,"Identifier")) ?? "")));
         void Visit(IEnumerable? hardware,int depth)
         {
             if(hardware is null || depth>8) return;
@@ -49,14 +56,15 @@ internal static class OnboardSensors
             {
                 if(++hardwareCount>64 || rows.Count>=128) return;
                 string id=Convert.ToString(Get(item,"Identifier")) ?? ""; if(!visited.Add(id)) continue;
-                item.GetType().GetMethod("Update")!.Invoke(item,null);
+                if(full || Hosts(item)) item.GetType().GetMethod("Update")!.Invoke(item,null);
                 string category=TemperaturePolicy.Category(Convert.ToString(Get(item,"HardwareType")) ?? "");
                 if(Get(item,"Sensors") is IEnumerable sensors) foreach(object sensor in sensors)
                 {
                     if(++sensorCount>1024 || rows.Count>=128) break;
                     if(Convert.ToString(Get(sensor,"SensorType"))!="Temperature") continue;
                     string sensorId=Convert.ToString(Get(sensor,"Identifier")) ?? "";
-                    rows.Add(new(new("In-app hardware",category,TemperaturePolicy.Key("In-app hardware",sensorId),TemperaturePolicy.Clean(Convert.ToString(Get(item,"Name"))+" / "+Convert.ToString(Get(sensor,"Name")))),TemperaturePolicy.Celsius("In-app hardware",Get(sensor,"Value"))));
+                    string key=TemperaturePolicy.Key("In-app hardware",sensorId); if(!full && !only!.Contains(key)) continue;
+                    rows.Add(new(new("In-app hardware",category,key,TemperaturePolicy.Clean(Convert.ToString(Get(item,"Name"))+" / "+Convert.ToString(Get(sensor,"Name")))),TemperaturePolicy.Celsius("In-app hardware",Get(sensor,"Value"))));
                 }
                 Visit(Get(item,"SubHardware") as IEnumerable,depth+1);
             }

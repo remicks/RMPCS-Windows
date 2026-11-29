@@ -1,4 +1,8 @@
-# RMPCS 0.14.4 - Rusty's PC Toolkit
+# RMPCS 0.14.5 - Rusty's PC Toolkit
+
+## Overlay sensor stutter fix v0.14.5
+
+Changing overlay appearance or layout (opacity, text size, font, transparency, position, display styles, widgets and similar) no longer closes and reopens the in-app hardware temperature sensors. Reopening re-probes the CPU, GPU and motherboard through the sensor driver, which could stutter the whole PC when several settings were changed in a row. Sensors now restart only when temperature sources, in-app reads or temperature display are switched. While polling, only the hardware that hosts your selected sensors is read; unselected GPU, motherboard and CPU devices are no longer re-read every five seconds. Discovery still reads everything. Gauges also skip redrawing when a value has not changed.
 
 ## Transparent overlay right-click fix v0.14.4
 
@@ -20,8 +24,8 @@ A single left-click on the tray icon now opens a hidden/minimized main window; t
 
 Each release now also includes an **offline-portable ZIP** with a `Redist` folder and a separate **offline setup EXE** embedding the same prerequisites. Both carry the pinned Microsoft .NET 10 Desktop Runtime and optional PawnIO/LibreHardwareMonitor packages. The portable launcher automatically uses local installers; offline setup supplies embedded packages to its optional sensor review. Consent, publisher/hash verification, progress, upgrade and shortcut choices remain in place. Missing or changed offline packages stop setup without an automatic package-download fallback. Windows certificate/revocation checks may still need internet; no security checks are bypassed. Sensors remain optional and monitoring stays off. See [offline instructions](Bootstrap/OFFLINE-README.md).
 
-- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-Offline-Setup-0.14.4-x64.exe)
-- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-v0.14.4-win-x64-offline-portable.zip)
+- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-Offline-Setup-0.14.5-x64.exe)
+- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-v0.14.5-win-x64-offline-portable.zip)
 
 ## Settings backup and disk cleanup v0.14.0
 
@@ -161,9 +165,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-Setup-0.14.4-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-Setup-0.14.4-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.4/RMPCS-v0.14.4-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-Setup-0.14.5-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-Setup-0.14.5-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-v0.14.5-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

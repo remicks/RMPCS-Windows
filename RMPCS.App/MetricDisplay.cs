@@ -71,7 +71,7 @@ internal sealed class MetricRing : Control
     private string text = "—";
     internal double? Level { get; private set; }
     internal MetricRing(bool showValue) { this.showValue = showValue; Width = Height = 76; Margin = new(0, 2, 6, 4); IsHitTestVisible = false; }
-    internal void Update(double? value, string label) { Level = value; text = label; InvalidateVisual(); }
+    internal void Update(double? value, string label) { if (Level == value && text == label) return; Level = value; text = label; InvalidateVisual(); }
     protected override void OnRender(DrawingContext drawing)
     {
         base.OnRender(drawing);
@@ -107,7 +107,7 @@ internal sealed class MetricBar : Control
 {
     internal double? Level { get; private set; }
     internal MetricBar() { Height = 10; Margin = new(0, 3, 0, 4); IsHitTestVisible = false; }
-    internal void Update(double? value) { Level = value; InvalidateVisual(); }
+    internal void Update(double? value) { if (Level == value) return; Level = value; InvalidateVisual(); }
     protected override void OnRender(DrawingContext drawing)
     {
         base.OnRender(drawing);

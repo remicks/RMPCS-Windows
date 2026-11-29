@@ -5,11 +5,11 @@ namespace RMPCS.App;
 internal static class TemperatureProbe
 {
     private static int active;
-    internal static Task<IReadOnlyList<TemperatureValue>> QueryAsync(string provider, bool onboard)
+    internal static Task<IReadOnlyList<TemperatureValue>> QueryAsync(string provider, bool onboard, IReadOnlySet<string>? only = null)
     {
         if (!TemperaturePolicy.Providers.Contains(provider)) throw new ArgumentException("Unknown sensor provider.");
         if (Interlocked.CompareExchange(ref active, 1, 0) != 0) throw new InvalidOperationException("A sensor query is still busy. No additional worker was started.");
-        var task = Task.Run<IReadOnlyList<TemperatureValue>>(() => { try { return provider == "In-app hardware" ? onboard ? OnboardSensors.Read() : [] : ReadWmi(provider); } finally { try { OnboardSensors.CloseIfRequested(); } finally { Volatile.Write(ref active, 0); } } });
+        var task = Task.Run<IReadOnlyList<TemperatureValue>>(() => { try { return provider == "In-app hardware" ? onboard ? OnboardSensors.Read(only) : [] : ReadWmi(provider); } finally { try { OnboardSensors.CloseIfRequested(); } finally { Volatile.Write(ref active, 0); } } });
         // Timeout never releases the worker gate early: hung providers cannot accumulate threads.
         return task.WaitAsync(TimeSpan.FromSeconds(10));
     }
@@ -89,7 +89,7 @@ internal sealed class TemperaturePoller
             {
                 if(ticket != generation) break;
                 long started=System.Diagnostics.Stopwatch.GetTimestamp();
-                try { foreach (var row in await TemperatureProbe.QueryAsync(provider, options.Onboard)) if (selected.Any(s => s.Key == row.Source.Key && s.Category == row.Source.Category)) fresh[row.Source.Key] = (row.Celsius,started); }
+                try { foreach (var row in await TemperatureProbe.QueryAsync(provider, options.Onboard, selected.Where(s => s.Provider == provider).Select(s => s.Key).ToHashSet(StringComparer.Ordinal))) if (selected.Any(s => s.Key == row.Source.Key && s.Category == row.Source.Category)) fresh[row.Source.Key] = (row.Celsius,started); }
                 catch (Exception ex) when (ex is COMException or InvalidOperationException or TimeoutException or System.IO.IOException or System.Security.SecurityException or System.Reflection.TargetInvocationException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or UnauthorizedAccessException or DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or TypeLoadException or MemberAccessException or NotSupportedException or System.ComponentModel.Win32Exception) { }
             }
             if (ticket == generation) values = fresh;

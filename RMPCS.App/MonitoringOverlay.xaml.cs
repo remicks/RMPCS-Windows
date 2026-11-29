@@ -29,6 +29,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
     internal int HistoryCount => Displays.Max(d => d.HistoryCount);
     internal MetricDisplay[] DisplaysForChecks => Displays;
     internal string? Error { get; private set; }
+    internal int SensorRestartsForChecks { get; private set; }
     internal event Action<string>? Issue;
     internal ScreenArea BoundsForChecks => Rectangle(this);
     internal long StyleForChecks => GetWindowLongPtrW(new WindowInteropHelper(this).Handle, -20).ToInt64();
@@ -61,7 +62,11 @@ internal partial class MonitoringOverlay : Window, IDisposable
     }
     internal void Configure(OverlayPreferences next)
     {
-        options = next.Normalize(); generation++; previous = null; if(widgetKey is null)temperaturePoller.Reset(); ClearReadings();
+        var before = options; options = next.Normalize(); generation++; previous = null;
+        // Reopening hardware sensors re-probes CPU/GPU/motherboard through the driver and can stutter the
+        // whole PC, so only a change of temperature sources (not appearance or layout) restarts them.
+        if(widgetKey is null && SensorSourcesChanged(before.Temperatures, options.Temperatures)){temperaturePoller.Reset();SensorRestartsForChecks++;}
+        ClearReadings();
         timer.Interval = TimeSpan.FromSeconds(options.IntervalSeconds);
         ApplyVisuals(); QueuePosition();
         SyncSampling();
@@ -69,6 +74,8 @@ internal partial class MonitoringOverlay : Window, IDisposable
     // A layered (AllowsTransparency) window passes clicks through pixels with zero alpha, so a fully
     // transparent background would leave only the text clickable. Alpha 3 stays invisible yet remains
     // hit-testable at the lowest 50% overlay opacity, keeping drag and the right-click menu available.
+    internal static bool SensorSourcesChanged(TemperaturePreferences a, TemperaturePreferences b) =>
+        a.Enabled != b.Enabled || a.Onboard != b.Onboard || a.Views.Any() != b.Views.Any() || !string.Equals(a.SelectionJson, b.SelectionJson, StringComparison.Ordinal);
     private static readonly SolidColorBrush HitBackground = CreateHitBackground();
     private static SolidColorBrush CreateHitBackground() { var brush = new SolidColorBrush(Color.FromArgb(3, 0, 0, 0)); brush.Freeze(); return brush; }
     internal bool CatchesClicksForChecks()
