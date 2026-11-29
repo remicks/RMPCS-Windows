@@ -61,12 +61,15 @@ public partial class MainWindow
             ResultsHint.Text = enabled ? "Help explains each tool. Choose Results & activity above to review output." : "Help explains each tool. Output opens in the activity log below.";
             MainTabs.Padding = new Thickness(enabled ? 12 : 16);
             ResultsPanel.Padding = new Thickness(12);
-            ResultsPanel.Margin = enabled ? new Thickness(0) : new Thickness(206,10,0,0);
+            ResultsPanel.Margin = enabled ? new Thickness(0) : new Thickness(190,10,0,0);
             Grid.SetColumn(ResultsPanel, 0);
             Grid.SetRow(ResultsPanel, enabled ? 0 : 1);
             Grid.SetColumnSpan(ResultsPanel, 3);
             ActivityLogSection.IsExpanded = enabled || Activity.Text.Length > 0;
             Grid.SetColumnSpan(MainTabs, enabled ? 3 : 1);
+            // Desktop: the navigation runs full height; only the page content makes room for the log.
+            Grid.SetRowSpan(MainTabs, enabled ? 1 : 2);
+            ReserveResultsSpace();
             if (enabled)
             {
                 // SelectedContent is the original page: no duplicate controls or execution paths.
@@ -88,6 +91,12 @@ public partial class MainWindow
         UpdateSidebarPane();
         TrackSection();
         if (enabled && busy) ShowSidebarResults();
+    }
+    private void ResultsPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReserveResultsSpace();
+    private void ReserveResultsSpace()
+    {
+        if (MainTabs is null || ResultsPanel is null) return;
+        MainTabs.Tag = sidebarVisual ? new Thickness(0) : new Thickness(0, 0, 0, ResultsPanel.ActualHeight + ResultsPanel.Margin.Top);
     }
     private void SyncSidebarPage()
     {

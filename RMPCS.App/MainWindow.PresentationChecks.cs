@@ -83,6 +83,13 @@ public partial class MainWindow
         Activity.Text = string.Join('\n', Enumerable.Range(1, 200).Select(i => $"Read-only fixture line {i}: Aa 0123456789"));
         Activity.Select(0, 9); Check(Activity.SelectedText == "Read-only" && Activity.IsReadOnly, "Styled read-only output remains selectable");
         Activity.ScrollToEnd(); UpdateLayout(); Check(Activity.VerticalOffset > 0, "Styled output supports long-report scrolling");
+        if (MainTabs.Template.FindName("FunctionNavigation", MainTabs) is FrameworkElement nav && MainTabs.Template.FindName("PageFrame", MainTabs) is FrameworkElement frame)
+        {
+            var log = ResultsPanel.TranslatePoint(new Point(), this);
+            double navBottom = nav.TranslatePoint(new Point(0, nav.ActualHeight), this).Y, frameBottom = frame.TranslatePoint(new Point(0, frame.ActualHeight), this).Y, frameLeft = frame.TranslatePoint(new Point(), this).X;
+            Check(navBottom > log.Y + 20 && frameBottom <= log.Y && Math.Abs(frameLeft - log.X) < 1.5, $"Expanded log sits under the page only: navigation runs full height and the log aligns with the page (nav {navBottom:0}, page {frameBottom:0}, log {log.Y:0}, left {frameLeft:0}/{log.X:0})");
+        }
+        else Check(false, "Desktop navigation and page frame are present");
         Check(SelectedPlan() == plan && !busy && IsVisible, "Navigation and typography checks neither authorize maintenance nor exit the app");
         void Snapshot(string suffix)
         {

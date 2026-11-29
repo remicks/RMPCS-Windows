@@ -19,6 +19,9 @@ internal static class TaskSchedulerService
         return true;
     }
 
+    // Late-bound (dynamic) COM calls surface a missing task as FileNotFoundException, not COMException.
+    private static bool TaskMissing(Exception ex) => ex is COMException or FileNotFoundException or DirectoryNotFoundException && ((uint)ex.HResult is 0x80070002 or 0x80070003);
+
     private static T WithFolder<T>(Func<dynamic, T> action)
     {
         dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true)!)!;
@@ -41,7 +44,7 @@ internal static class TaskSchedulerService
     public static void Remove(bool startup) => WithFolder(folder =>
     {
         try { folder.DeleteTask(Name(startup), 0); }
-        catch (COMException ex) when ((uint)ex.HResult == 0x80070002) { }
+        catch (Exception ex) when (TaskMissing(ex)) { }
         return true;
     });
     public static (string Status, string? Xml) Read(bool startup) => WithFolder(folder =>
@@ -56,7 +59,7 @@ internal static class TaskSchedulerService
             string status = startup ? state + " at sign-in" : state + (next.Year > 2000 ? $" · Next: {next:g}" : " · Next run depends on logon/idle conditions");
             return (status, (string?)registered.Xml);
         }
-        catch (COMException ex) when ((uint)ex.HResult == 0x80070002) { return ("Off", (string?)null); }
+        catch (Exception ex) when (TaskMissing(ex)) { return ("Off", (string?)null); }
         finally { if (task is not null) Marshal.FinalReleaseComObject(task); }
     });
 

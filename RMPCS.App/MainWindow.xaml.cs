@@ -73,7 +73,8 @@ public partial class MainWindow : Window
     private void Log(string text)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => Log(text)); return; }
-        ActivityLogSection.IsExpanded = true;
+        // Settings and Help keep the log compact (as navigation does) so messages there never squeeze the page.
+        if (sidebarVisual || MainTabs.SelectedIndex is not (5 or 6)) ActivityLogSection.IsExpanded = true;
         if (Activity.Text.Length > 180_000) Activity.Text = "[Earlier activity trimmed; full run is in History]\n" + Activity.Text[^120_000..];
         Activity.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
         Activity.ScrollToEnd();
