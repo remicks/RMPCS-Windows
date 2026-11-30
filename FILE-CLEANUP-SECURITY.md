@@ -43,3 +43,7 @@ Primary references for cache boundaries:
 - [VS Code FAQ](https://code.visualstudio.com/docs/supporting/faq) discusses rebuilding GPUCache.
 
 Validation uses isolated local fixtures and synthetic UI state. It does not reset real app profiles, clean real user files, install drivers or prove every third-party version/layout. Supervised disposable-profile, upgrade, accessibility and hardware testing remains necessary.
+
+## v0.14.10 cache review additions
+
+Fixed stable Brave Browser profiles and standard Code Insiders use the same narrow Chromium/Electron subfolder allowlists. No whole-profile, Local Storage, IndexedDB, Service Worker, extension, session or settings cleanup is introduced. Both timestamps must be older than seven days and the app must be closed. The path preview shows up to 500 eligible paths and explicitly identifies truncation, skipped entries and partial scans. Preview totals are logical sizes, not a promise of recovered disk space. Category descriptions explain rebuilding cost and possible offline-cache loss. Nothing is selected automatically.

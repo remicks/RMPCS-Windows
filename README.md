@@ -1,4 +1,14 @@
-# RMPCS 0.14.9 - Rusty's PC Toolkit
+# RMPCS 0.14.10 - Rusty's PC Toolkit
+
+## App inventory and clearer maintenance previews v0.14.10
+
+- **System > Installed apps:** searchable, sortable desktop and current-user packaged-app inventory. Review versions, reported publishers, scope, size estimates, install dates and recorded locations without running uninstallers or MSI repair queries.
+- **Disk cleanup > Disk space breakdown:** sortable numeric size tables, folder drill-down, parent navigation and path copying. Partial results and skipped coverage stay explicit; this tool never deletes anything.
+- **Startup apps:** select an inventory entry to explain its trigger, state and command. Inspect a direct local EXE's reported company and Windows signature status without launching it. Unknown entries are not automatically disabled.
+- **Cache previews:** category effects and eligible file paths (first 500 with a truncation notice), plus fixed Brave stable and VS Code Insiders cache layouts. The existing age, closed-app, path and deletion safeguards remain in force.
+- **Available app updates:** explicit report-only WinGet check with an embedded result and cancellation. No installers run or agreements get accepted automatically. RMPCS self-updates remain separate.
+
+Versioning: future updates increment only the third number (0.14.10 -> 0.14.11) unless explicitly requested otherwise.
 
 ## System overlay page, restart and crash insight, disk breakdown and file check v0.14.9
 

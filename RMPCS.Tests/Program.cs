@@ -107,6 +107,7 @@ try
     AppStartupChecks.Run(Check);
     Version0148Checks.Run(Check);
     Version0149Checks.Run(Check, fixture);
+    Version01410Checks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

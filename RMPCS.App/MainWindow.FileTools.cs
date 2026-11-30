@@ -11,6 +11,23 @@ public partial class MainWindow
     private sealed class DuplicateRow(DuplicateEntry entry){public bool Selected{get;set;}public DuplicateEntry Entry{get;}=entry;public string File=>Entry.Path;public string Keep=>Entry.KeepPath;public string Size=>$"{Entry.Bytes/1048576d:N2} MiB";}
     private sealed class CacheRow(CacheApp app){public bool Selected{get;set;}public CacheApp App{get;}=app;public string Name=>App.Name;public string Result{get;set;}="Not scanned";public CachePreview? Preview{get;set;}}
     private List<CacheRow> cacheRows=[];
+    private void CacheReview_Click(object sender,RoutedEventArgs e)
+    {
+        if(CacheApps.SelectedItem is not CacheRow row){CacheReviewText.Text="Select an app row first.";return;}
+        var text=new System.Text.StringBuilder(row.Name+"\n\n"+AppCacheLayout.Explanation(row.App.Kind)+"\n\n");
+        if(row.Preview is not CachePreview preview){CacheReviewText.Text=text+"No current preview. Select this app's checkbox and run Preview selected app caches.";return;}
+        text.AppendLine($"{preview.Files:N0} eligible files; {DiskUsage.Size(preview.Bytes)} logical size. Skipped: {preview.Skipped:N0}. "+(preview.Limited?"PARTIAL scan. ":""));
+        text.AppendLine("Only files whose creation and write times are both older than seven days qualify. Actual freed space may differ. Cleanup permanently removes these previewed files after rechecking age, path, locks and whether the app is closed. Changed or unsafe files are skipped.\n");
+        int shown=0;
+        foreach(var part in preview.Parts)
+        {
+            text.AppendLine("Eligible preview paths:");
+            foreach(string path in part.Preview.Files){if(shown++>=500)break;text.AppendLine(path);}
+            if(shown>=500)break;
+        }
+        if(preview.Files>500)text.AppendLine($"Showing the first 500 paths of {preview.Files:N0}; the preview includes additional eligible files. Do not clean this app if you need to review every path individually.");
+        CacheReviewText.Text=text.ToString();
+    }
     private void InitializeFileTools(){cacheRows=AppCacheService.Catalog().Select(a=>new CacheRow(a)).ToList();CacheApps.ItemsSource=cacheRows;}
     private void DuplicateFolder_Click(object sender,RoutedEventArgs e)
     {
@@ -33,13 +50,14 @@ public partial class MainWindow
     private async void CacheScan_Click(object sender,RoutedEventArgs e)
     {
         if(busy||TestMode)return;CacheApps.CommitEdit();CacheApps.CommitEdit(DataGridEditingUnit.Row,true);var selected=cacheRows.Where(r=>r.Selected).ToArray();if(selected.Length==0){CacheStatus.Text="Select the apps whose older caches you want to review.";return;}
+        CacheReviewText.Text="Scanning. Review a fresh preview after scanning completes.";
         await FileWork(async token=>{foreach(var row in cacheRows){row.Preview=null;row.Result="Not scanned";}foreach(var row in selected){token.ThrowIfCancellationRequested();try{row.Preview=await Task.Run(()=>AppCacheService.Scan(row.App,token));row.Result=$"{row.Preview.Files:N0} files · {row.Preview.Bytes/1048576d:N2} MiB"+(row.Preview.Limited?" (partial)":"");}catch(Exception ex)when(SafeFileScope.FileError(ex)){row.Result=ex.Message;}CacheApps.Items.Refresh();}CacheStatus.Text="Preview complete. Only reviewed cache files older than seven days are eligible. Close all selected apps before cleaning; profiles, settings, passwords and personal files are excluded.";});
     }
     private async void CacheClean_Click(object sender,RoutedEventArgs e)
     {
         if(busy||TestMode)return;CacheApps.CommitEdit();CacheApps.CommitEdit(DataGridEditingUnit.Row,true);var selected=cacheRows.Where(r=>r.Selected&&r.Preview is not null).ToArray();if(selected.Length==0){CacheStatus.Text="Scan selected apps before cleaning.";return;}
         if(!Confirm("Permanently remove the previewed older cache files for:\n"+string.Join('\n',selected.Select(r=>r.Name))+"\n\nClose these apps and background processes first. Only reviewed cache subfolders are included; settings, cookies, passwords, history and app profiles stay untouched. Caches rebuild and first loads may be slower; cached offline content can be lost. Files bypass the Recycle Bin. No folders are deleted."))return;
-        await FileWork(async token=>{using var lease=RunLease.Acquire();if(lease is null)throw new IOException("Another RMPCS maintenance operation is active.");foreach(var row in selected){if(token.IsCancellationRequested)break;var preview=row.Preview!;row.Preview=null;var result=await Task.Run(()=>AppCacheService.Clean(preview,token));row.Result=$"Removed {result.Deleted}; skipped {result.Skipped} · {result.Bytes/1048576d:N2} MiB";CacheApps.Items.Refresh();}foreach(var row in cacheRows)row.Preview=null;CacheStatus.Text="Cache cleanup finished or stopped. Running apps and changed/locked files are skipped. Rescan before cleaning again. No app settings were reset.";});
+        await FileWork(async token=>{using var lease=RunLease.Acquire();if(lease is null)throw new IOException("Another RMPCS maintenance operation is active.");foreach(var row in selected){if(token.IsCancellationRequested)break;var preview=row.Preview!;row.Preview=null;CacheReviewText.Text="Preview consumed. Rescan before reviewing or cleaning again.";var result=await Task.Run(()=>AppCacheService.Clean(preview,token));row.Result=$"Removed {result.Deleted}; skipped {result.Skipped} · {result.Bytes/1048576d:N2} MiB";CacheApps.Items.Refresh();}foreach(var row in cacheRows)row.Preview=null;CacheStatus.Text="Cache cleanup finished or stopped. Running apps and changed/locked files are skipped. Rescan before cleaning again. No app settings were reset.";});
     }
     private async Task FileWork(Func<CancellationToken,Task> action)
     {

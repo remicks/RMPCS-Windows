@@ -5,7 +5,7 @@ public sealed record PageOption(string Key,string Label)
 }
 public static class PageCatalog
 {
-    public static IReadOnlyList<PageOption> All { get; }=Array.AsReadOnly(new[]{new PageOption("Health","Overview"),new("Maintenance","Clean up & repair"),new("Automation","Schedules"),new("Startup","Startup apps"),new("History","History"),new("Settings","Settings"),new("Help","Help"),new("Diagnostics","Troubleshooting"),new("Protection","Recovery"),new("Drives","Drive care"),new("FileCleanup","Disk cleanup"),new("Overlay","System overlay")});
+    public static IReadOnlyList<PageOption> All { get; }=Array.AsReadOnly(new[]{new PageOption("Health","Overview"),new("Maintenance","Clean up & repair"),new("Automation","Schedules"),new("Startup","Startup apps"),new("History","History"),new("Settings","Settings"),new("Help","Help"),new("Diagnostics","Troubleshooting"),new("Protection","Recovery"),new("Drives","Drive care"),new("FileCleanup","Disk cleanup"),new("Overlay","System overlay"),new("Apps","Installed apps")});
     // One-line description shown under each page title, so every page explains itself consistently.
     public static string Description(string key) => key switch
     {
@@ -21,6 +21,7 @@ public static class PageCatalog
         "Drives" => "Check drives and run Windows' safe optimization for hard drives and SSDs.",
         "FileCleanup" => "Review personal-file duplicates and selected app caches before removing anything.",
         "Overlay" => "Live CPU, memory, network, drive and temperature readouts on screen, and how they look.",
+        "Apps" => "Review registered apps and request a report of available third-party updates.",
         "Results" => "Output from checks, cleanup and maintenance.",
         _ => ""
     };

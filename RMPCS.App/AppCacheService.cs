@@ -13,7 +13,9 @@ internal static class AppCacheService
         new("edge","Microsoft Edge",["msedge"],Path.Combine(Local,@"Microsoft\Edge\User Data"),"chromium"),
         new("firefox","Mozilla Firefox",["firefox"],Path.Combine(Local,@"Mozilla\Firefox\Profiles"),"firefox"),
         new("discord","Discord",["Discord"],Path.Combine(Roaming,"discord"),"electron"),
-        new("vscode","Visual Studio Code",["Code"],Path.Combine(Roaming,"Code"),"electron")];
+        new("vscode","Visual Studio Code",["Code"],Path.Combine(Roaming,"Code"),"electron"),
+        new("brave","Brave Browser",["brave"],Path.Combine(Local,@"BraveSoftware\Brave-Browser\User Data"),"chromium"),
+        new("vscode-insiders","Visual Studio Code - Insiders",["Code - Insiders"],Path.Combine(Roaming,"Code - Insiders"),"electron")];
     internal static bool Closed(CacheApp app)
     {
         try{foreach(string name in app.Processes){var processes=Process.GetProcessesByName(name);try{if(processes.Length>0)return false;}finally{foreach(var process in processes)process.Dispose();}}return true;}catch{return false;}

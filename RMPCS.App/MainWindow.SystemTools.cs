@@ -53,7 +53,7 @@ public partial class MainWindow
         if (busy || TestMode || usageScan is not null) return;
         var dialog = new OpenFolderDialog { Title = "Choose a folder or drive on a local disk" };
         if (dialog.ShowDialog(this) != true) return;
-        try { UsageFolder.Text = DiskUsage.Folder(dialog.FolderName); UsageResults.Text = "Ready. Choose Analyze disk space."; }
+        try { UsageFolder.Text = DiskUsage.Folder(dialog.FolderName); UsageTable.ItemsSource = null; usageResultRoot = null; UsageUpButton.IsEnabled = false; UsageResults.Text = "Ready. Choose Analyze disk space."; }
         catch (IOException ex) { UsageFolder.Text = ""; UsageResults.Text = ex.Message; }
     }
     private async void UsageScan_Click(object sender, RoutedEventArgs e)
@@ -63,14 +63,14 @@ public partial class MainWindow
         if (busy || UsageFolder.Text.Length == 0) { UsageResults.Text = "Choose a folder or drive first."; return; }
         string folder = UsageFolder.Text;
         usageScan = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token);
-        UsageScanButton.Content = "Stop analysis"; UsageResults.Text = "Analyzing…";
+        UsageScanButton.Content = "Stop analysis"; UsageTable.ItemsSource = null; UsageUpButton.IsEnabled = false; UsageResults.Text = "Analyzing…";
         var progress = new Progress<long>(n => UsageResults.Text = $"Analyzing… {n:N0} entries so far.");
         var clock = Stopwatch.StartNew();
         try
         {
             var token = usageScan.Token;
             var result = await Task.Run(() => DiskUsage.Scan(folder, token, progress), token);
-            UsageResults.Text = DiskUsage.Format(result, clock.Elapsed);
+            ShowUsage(result, clock.Elapsed);
             Log($"Disk space breakdown: {result.Root} {DiskUsage.Size(result.TotalBytes)} in {result.Files:N0} files{(result.Limited ? " (partial)" : "")}.");
         }
         catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested) UsageResults.Text = "Analysis stopped. Nothing was changed."; }

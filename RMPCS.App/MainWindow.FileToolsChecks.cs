@@ -8,9 +8,10 @@ public partial class MainWindow
     {
         if(!TestMode)throw new InvalidOperationException("Isolated UI checks only.");int checks=0;void Check(bool ok,string what){if(!ok)throw new InvalidDataException(what);checks++;}
         var initial=preferences;var plan=SelectedPlan();int tab=MainTabs.SelectedIndex;
+        checks+=VerifyVersion01410Ui();
         MainTabs.SelectedIndex=Array.IndexOf(AppPreferences.Pages,"FileCleanup");UpdateLayout();
         Check(MainTabs.SelectedIndex==10&&FileCleanupPanel.IsVisible,"Disk cleanup appears in its own page");
-        Check(duplicateScan is null&&DuplicateFiles.Items.Count==0&&cacheRows.Count==5&&cacheRows.All(r=>!r.Selected&&r.Preview is null),"file cleanup starts without a scan or preselected files/apps");
+        Check(duplicateScan is null&&DuplicateFiles.Items.Count==0&&cacheRows.Count==7&&cacheRows.All(r=>!r.Selected&&r.Preview is null),"file cleanup starts without a scan or preselected files/apps");
         DuplicateScan_Click(this,new RoutedEventArgs());DuplicateRemove_Click(this,new RoutedEventArgs());CacheScan_Click(this,new RoutedEventArgs());CacheClean_Click(this,new RoutedEventArgs());ExportSettings_Click(this,new RoutedEventArgs());ImportSettings_Click(this,new RoutedEventArgs());
         Check(!busy&&fileWorkCancel is null&&preferences==initial&&SelectedPlan()==plan,"test mode cannot scan, delete, launch dialogs or save preferences through file-tool handlers");
         SetBusy(true);Check(!FileCleanupPanel.IsEnabled&&StopButton.IsEnabled,"shared operation gate disables cleanup controls while retaining cancellation");SetBusy(false);

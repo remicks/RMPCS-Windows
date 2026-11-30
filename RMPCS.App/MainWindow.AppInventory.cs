@@ -1,0 +1,47 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using RMPCS.Core;
+
+namespace RMPCS.App;
+
+public partial class MainWindow
+{
+    private IReadOnlyList<InstalledApp> installedApps = [];
+    private CancellationTokenSource? appInventoryRead, thirdPartyRead;
+    private async void AppsRead_Click(object sender, RoutedEventArgs e)
+    {
+        if (TestMode || appInventoryRead is not null) return;
+        appInventoryRead = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token);
+        AppsReadButton.IsEnabled = false; AppsStatus.Text = "Reading registered apps. No apps are launched or changed.";
+        try
+        {
+            var result = await InstalledAppsReader.Read(appInventoryRead.Token);
+            installedApps = result.Apps; FilterApps();
+            AppsStatus.Text = $"{result.Apps.Count:N0} entries; {result.Skipped} unreadable entries skipped. " + (result.UnreadableLocations > 0 ? $"PARTIAL: {result.UnreadableLocations} registry locations could not be read. " : "") + (result.Limited ? "Partial inventory: an entry limit was reached. " : "") + result.PackageNote +
+                " Desktop sizes are registry estimates, not measured use. Portable/unregistered apps can be absent; entries can be stale or duplicated. Nothing is uploaded.";
+        }
+        catch (OperationCanceledException) { AppsStatus.Text = "App inventory stopped."; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception) { AppsStatus.Text = "Inventory unavailable: " + ex.Message; }
+        finally { appInventoryRead.Dispose(); appInventoryRead = null; AppsReadButton.IsEnabled = true; }
+    }
+    private void AppsFilter_Changed(object sender, TextChangedEventArgs e) { if (AppsList is not null) FilterApps(); }
+    private void FilterApps() => AppsList.ItemsSource = installedApps.Where(a => a.Matches(AppsFilter.Text)).ToArray();
+    private void AppsSelection_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (AppsDetails is null) return;
+        AppsDetails.Text = AppsList.SelectedItem is InstalledApp app ? $"{app.Name}\nVersion: {app.Version}\nReported publisher: {app.Publisher}\nScope: {app.Scope}\nSource: {app.Source}\nReported size: {app.Size}\nReported install date: {app.InstallDate}\nInstall location: {app.Location}\nIdentity: {app.Identity}\n\nThese values are supplied by installed software; publisher text is not a signature check." : "Select an app to review its full details.";
+    }
+    private async void ThirdPartyUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (TestMode || thirdPartyRead is not null) return;
+        if (!Confirm("Check available app updates using WinGet's configured winget source?\n\nThis contacts that package source and may refresh WinGet's metadata/logs. The provider sees your connection and package queries. RMPCS shows the report in this window and does not install app updates or accept source agreements.")) return;
+        thirdPartyRead = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token);
+        ThirdPartyButton.IsEnabled = false; ThirdPartyStatus.Text = "Asking WinGet for available updates. No installers will run.";
+        try { ThirdPartyStatus.Text = await Task.Run(() => ThirdPartyUpdates.Read(thirdPartyRead.Token)); }
+        catch (OperationCanceledException) { ThirdPartyStatus.Text = "Update report stopped."; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or System.Security.SecurityException) { ThirdPartyStatus.Text = "Report unavailable: " + ex.Message; }
+        finally { thirdPartyRead.Dispose(); thirdPartyRead = null; ThirdPartyButton.IsEnabled = true; }
+    }
+    private void AppReadsStop_Click(object sender, RoutedEventArgs e) { appInventoryRead?.Cancel(); thirdPartyRead?.Cancel(); }
+}
