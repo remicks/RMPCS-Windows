@@ -123,21 +123,21 @@ public partial class MainWindow
     {
         if (checkingUpdates || TestMode) return;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = false; OpenUpdateButton.IsEnabled = false;
-        updateOffer = null; UpdateNotes.Text = ""; UpdateStatus.Text = "Checking official GitHub releases...";
+        updateOffer = null; ResetUpdateDownload(null, false); UpdateNotes.Text = ""; UpdateStatus.Text = "Checking official GitHub releases...";
         try
         {
             using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false };
             using var client = new HttpClient(handler);
             var result = await new UpdateChecker(client).CheckAsync(AppVersion, includePreview, windowLifetime.Token);
             UpdateStatus.Text = $"{result.Message}\nChecked {DateTime.Now:g} • {(includePreview ? "Stable + preview" : "Stable only")}";
-            updateOffer = result.Latest; OpenUpdateButton.IsEnabled = updateOffer is not null;
+            updateOffer = result.Latest; OpenUpdateButton.IsEnabled = updateOffer is not null; ResetUpdateDownload(result.Latest, result.Newer);
             UpdateNotes.Text = result.Latest?.Notes ?? "No release notes available for this check.";
             if (result.Newer) Log("A newer RMPCS release is available. Open Settings to review its notes and official release page.");
         }
         catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested) UpdateStatus.Text = "GitHub check timed out. Try again or open Releases."; }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or System.IO.InvalidDataException or System.IO.IOException)
         { UpdateStatus.Text = "Update checking could not complete. Check your connection or open the official Releases page. No update status was confirmed."; }
-        finally { checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; }
+        finally { checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; DownloadUpdateButton.IsEnabled = updateNewer && !busy; }
     }
     private void OpenUpdate_Click(object sender, RoutedEventArgs e) { if (updateOffer is not null) OpenLink(updateOffer.Url); }
     private void Releases_Click(object sender, RoutedEventArgs e) => OpenLink(ProductInfo.Releases);

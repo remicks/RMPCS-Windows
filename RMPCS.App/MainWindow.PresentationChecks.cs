@@ -90,6 +90,12 @@ public partial class MainWindow
             Check(navBottom > log.Y + 20 && frameBottom <= log.Y && Math.Abs(frameLeft - log.X) < 1.5, $"Expanded log sits under the page only: navigation runs full height and the log aligns with the page (nav {navBottom:0}, page {frameBottom:0}, log {log.Y:0}, left {frameLeft:0}/{log.X:0})");
         }
         else Check(false, "Desktop navigation and page frame are present");
+        // v0.15.0 sections: present, read-only by default, and the update download stays off in test sessions.
+        Check(!DownloadUpdateButton.IsEnabled && !RunUpdateButton.IsEnabled && DriveHealthText.Text == "Not checked yet." && DriveHealthText.IsReadOnly && StartupInventoryList.IsReadOnly && StartupInventoryList.Columns.Count == 2 && StartupInventoryWindowsTasks.IsChecked != true, "new update, drive health and startup sections start idle and read-only");
+        var offer = new ReleaseOffer("v99.0.0", ProductInfo.Releases + "/tag/v99.0.0", "", new ReleaseVersion(99, 0, 0, ""), false, [new("RMPCS-Setup-99.0.0-x64.exe", UpdatePackage.AssetUrl("v99.0.0", "RMPCS-Setup-99.0.0-x64.exe"), 10)]);
+        ResetUpdateDownload(offer, true);
+        Check(!DownloadUpdateButton.IsEnabled && DownloadStatus.Text.Contains("v99.0.0"), "a newer release with a setup offers download outside test sessions only");
+        ResetUpdateDownload(null, false);
         Check(SelectedPlan() == plan && !busy && IsVisible, "Navigation and typography checks neither authorize maintenance nor exit the app");
         void Snapshot(string suffix)
         {

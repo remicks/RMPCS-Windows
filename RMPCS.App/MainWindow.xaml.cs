@@ -75,6 +75,7 @@ public partial class MainWindow : Window
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => Log(text)); return; }
         // Settings and Help keep the log compact (as navigation does) so messages there never squeeze the page.
         if (sidebarVisual || MainTabs.SelectedIndex is not (5 or 6)) ActivityLogSection.IsExpanded = true;
+        ProblemReporter.Note(text);
         if (Activity.Text.Length > 180_000) Activity.Text = "[Earlier activity trimmed; full run is in History]\n" + Activity.Text[^120_000..];
         Activity.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
         Activity.ScrollToEnd();
@@ -163,11 +164,11 @@ public partial class MainWindow : Window
                 { Status.Text = "Maintenance cancelled before any task started."; Output(Status.Text); return; }
             }
             Status.Text = "Maintenance running - follow activity below.";
-            var before = DriveSpaceSnapshot.Capture();
+            var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(windowLifetime.Token);
             var clock = Stopwatch.StartNew();
             var result = await MaintenanceRunner.RunAsync(plan, new WindowsOperations(Output), Output, () => stopRequested);
             clock.Stop();
-            RunSummaryText.Text = RunSummary.Format(result, clock.Elapsed, before, DriveSpaceSnapshot.Capture());
+            RunSummaryText.Text = RunSummary.Format(result, clock.Elapsed, before, DriveSpaceSnapshot.Capture()) + RunComparison.Format(conditionsBefore, await RunConditionsSnapshot.CaptureAsync(windowLifetime.Token));
             SummaryExpander.Visibility = Visibility.Visible; SummaryExpander.IsExpanded = true;
             Output(RunSummaryText.Text);
             Status.Text = result.Stopped ? "Queue stopped after current task." : result.Failed > 0 ? $"Finished with {result.Failed} failed/skipped tasks. Review activity." : "Tasks finished. Review repair output for findings.";

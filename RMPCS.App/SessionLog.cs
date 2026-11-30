@@ -22,7 +22,7 @@ internal sealed class SessionLog : IDisposable
         var retention = new TempCleaner([Folder], 30, p => Path.GetFileName(p).StartsWith("RMPCS-", StringComparison.Ordinal) && Path.GetExtension(p) == ".txt");
         try { retention.Clean(retention.Scan(DateTime.UtcNow)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
-    private static void CheckPath(string path)
+    internal static void CheckPath(string path)
     {
         for (string? item = path; item is not null; item = Path.GetDirectoryName(item))
             if ((File.GetAttributes(item) & FileAttributes.ReparsePoint) != 0) throw new IOException("Log location contains a folder link; logging refused.");

@@ -42,6 +42,8 @@ internal static class SensorComponents
         for (string? item = Path.GetFullPath(path); item is not null; item = Path.GetDirectoryName(item))
             if ((Directory.Exists(item) || File.Exists(item)) && (File.GetAttributes(item) & FileAttributes.ReparsePoint) != 0) throw new IOException("Linked sensor component paths are not permitted.");
     }
+    // Shared with the verified update download: a folder under Program Files that only administrators and SYSTEM can change.
+    internal static void PrepareProtectedFolder(string path) { AssertProtected(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)); ProtectDirectory(path); }
     private static void ProtectDirectory(string path)
     {
         AssertPath(path);if(Directory.Exists(path)){AssertProtected(path);return;}
@@ -50,7 +52,7 @@ internal static class SensorComponents
         security.AddAccessRule(new(Readers,FileSystemRights.ReadAndExecute,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
         new DirectoryInfo(path).Create(security); AssertProtected(path);
     }
-    private static FileStream CreateProtectedFile(string path)
+    internal static FileStream CreateProtectedFile(string path)
     {
         var security = new FileSecurity(); security.SetAccessRuleProtection(true,false); security.SetOwner(Administrators);
         foreach (var sid in new[] { Administrators, SystemSid }) security.AddAccessRule(new(sid,FileSystemRights.FullControl,AccessControlType.Allow));

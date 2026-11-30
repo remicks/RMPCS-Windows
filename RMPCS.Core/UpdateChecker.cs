@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace RMPCS.Core;
 
-public sealed record ReleaseOffer(string Tag, string Url, string Notes, ReleaseVersion Version, bool Preview);
+public sealed record ReleaseOffer(string Tag, string Url, string Notes, ReleaseVersion Version, bool Preview, IReadOnlyList<ReleaseAsset>? Assets = null);
 public sealed record UpdateResult(ReleaseOffer? Latest, bool Newer, string Message);
 
 public sealed class UpdateChecker(HttpClient client)
@@ -23,7 +23,7 @@ public sealed class UpdateChecker(HttpClient client)
         if (response.StatusCode == HttpStatusCode.NotFound) return new(null, false, "The release feed is unavailable or private. Open the official Releases page to check access.");
         if ((int)response.StatusCode is >= 300 and < 400) throw new InvalidDataException("GitHub redirected the request. Open the official Releases page instead.");
         response.EnsureSuccessStatusCode();
-        const int limit = 2 * 1024 * 1024;
+        const int limit = 6 * 1024 * 1024; // ~16 KB per release today; 100 releases with assets stay well inside this bound.
         if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException("Release response exceeds the size limit.");
         using var source = await response.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
         using var buffer = new MemoryStream(); byte[] bytes = new byte[16384]; int read;
@@ -33,6 +33,21 @@ public sealed class UpdateChecker(HttpClient client)
         if (latest is null) return new(null, false, "No compatible releases were found in the newest 100 published releases for this channel.");
         bool newer = latest.Version.CompareTo(current) > 0;
         return new(latest, newer, newer ? $"Update available: {latest.Tag}. Review the release before installing." : $"No newer version found. Newest matching release: {latest.Tag}.");
+    }
+    // Only assets whose download URL is exactly this repository's release URL for the tag are kept.
+    private static IReadOnlyList<ReleaseAsset> Assets(JsonElement release, string tag)
+    {
+        var list = new List<ReleaseAsset>();
+        if (!release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return list;
+        foreach (var asset in assets.EnumerateArray().Take(50))
+        {
+            if (asset.ValueKind != JsonValueKind.Object || !asset.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String ||
+                !asset.TryGetProperty("browser_download_url", out var url) || url.ValueKind != JsonValueKind.String ||
+                !asset.TryGetProperty("size", out var size) || !size.TryGetInt64(out long bytes) || bytes <= 0) continue;
+            string file = name.GetString()!;
+            if (url.GetString() == UpdatePackage.AssetUrl(tag, file)) list.Add(new(file, url.GetString()!, bytes));
+        }
+        return list;
     }
     public static ReleaseOffer? Select(ReadOnlyMemory<byte> json, bool includePreview)
     {
@@ -52,7 +67,7 @@ public sealed class UpdateChecker(HttpClient client)
             if (!item.TryGetProperty("html_url", out var url) || url.ValueKind != JsonValueKind.String || url.GetString() != expected) continue;
             string notes = item.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? body.GetString()! : "No release notes supplied.";
             if (notes.Length > 12000) notes = notes[..12000] + "\n[Open the release for the full notes.]";
-            var offer = new ReleaseOffer(tag, expected, notes, version, preview);
+            var offer = new ReleaseOffer(tag, expected, notes, version, preview, Assets(item, tag));
             if (best is null || offer.Version.CompareTo(best.Version) > 0) best = offer;
         }
         return best;

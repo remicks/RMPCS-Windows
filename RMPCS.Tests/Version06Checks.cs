@@ -42,7 +42,7 @@ internal static class Version06Checks
         }
         using (var client = new HttpClient(new FakeHandler(_ => new(HttpStatusCode.Redirect))))
         { invalid = false; try { await new UpdateChecker(client).CheckAsync("0.7.0", true); } catch (InvalidDataException) { invalid = true; } check(invalid, "update transport refuses redirect responses"); }
-        using (var client = new HttpClient(new FakeHandler(_ => { var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") }; response.Content.Headers.ContentLength = 2 * 1024 * 1024 + 1; return response; })))
+        using (var client = new HttpClient(new FakeHandler(_ => { var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") }; response.Content.Headers.ContentLength = 6 * 1024 * 1024 + 1; return response; })))
         { invalid = false; try { await new UpdateChecker(client).CheckAsync("0.7.0", true); } catch (InvalidDataException) { invalid = true; } check(invalid, "oversized update responses are rejected before reading"); }
         using (var client = new HttpClient(new FakeHandler(_ => throw new HttpRequestException("offline"))))
         { invalid = false; try { await new UpdateChecker(client).CheckAsync("0.7.0", true); } catch (HttpRequestException) { invalid = true; } check(invalid, "offline failures propagate without a false success"); }

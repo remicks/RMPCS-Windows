@@ -30,7 +30,7 @@ internal static class TemperatureProbe
             if (provider == "Windows firmware")
                 Rows(service, "SELECT InstanceName, CurrentTemperature FROM MSAcpi_ThermalZoneTemperature", row => Add("Firmware", Text(row,"InstanceName"), "Thermal zone " + Text(row,"InstanceName"), Get(row,"CurrentTemperature")));
             else if (provider == "Windows storage")
-                Rows(service, "SELECT DeviceId, Temperature FROM MSFT_StorageReliabilityCounter", row => Add("Storage", Text(row,"DeviceId"), "Drive " + Text(row,"DeviceId"), Get(row,"Temperature")));
+                Rows(service, "SELECT DeviceId, Temperature FROM MSFT_StorageReliabilityCounter", row => Add("Storage", Text(row,"DeviceId"), "Drive " + Text(row,"DeviceId"), Get(row,"Temperature")), 0);
             else
             {
                 var hardware = new Dictionary<string, (string Type, string Parent)>(StringComparer.Ordinal);
@@ -51,20 +51,22 @@ internal static class TemperatureProbe
             values.Add(new(new(provider, category, TemperaturePolicy.Key(provider,id), TemperaturePolicy.Clean(name)), TemperaturePolicy.Celsius(provider,value)));
         }
     }
-    private static void Rows(object service, string query, Action<object> visit)
+    // flags 48 = forward-only, return-immediately. The Storage Management provider (rootMicrosoftWindowsStorage)
+    // returns at most one row or fails with those flags, so its queries pass 0 (a complete, bounded result set).
+    internal static void Rows(object service, string query, Action<object> visit, int flags = 48)
     {
         object? results = null; int count = 0;
-        try { results = ((dynamic)service).ExecQuery(query, "WQL", 48); foreach (object row in (dynamic)results) { try { if (++count > 128) break; visit(row); } finally { Release(row); } } }
+        try { results = ((dynamic)service).ExecQuery(query, "WQL", flags); foreach (object row in (dynamic)results) { try { if (++count > 128) break; visit(row); } finally { Release(row); } } }
         finally { Release(results); }
     }
-    private static object? Get(object row, string name)
+    internal static object? Get(object row, string name)
     {
         object? properties = null, item = null;
         try { properties = ((dynamic)row).Properties_; item = ((dynamic)properties).Item(name); return ((dynamic)item).Value; }
         finally { Release(item); Release(properties); }
     }
     private static string Text(object row, string name) => TemperaturePolicy.Clean(Convert.ToString(Get(row,name)), 160);
-    private static void Release(object? value) { if (value is not null && Marshal.IsComObject(value)) Marshal.FinalReleaseComObject(value); }
+    internal static void Release(object? value) { if (value is not null && Marshal.IsComObject(value)) Marshal.FinalReleaseComObject(value); }
 }
 
 internal sealed class TemperaturePoller

@@ -7,6 +7,7 @@ public partial class App : Application
 {
     private TrayService? tray;
     private DesktopSession? desktop;
+    private readonly CancellationTokenSource watchdogStop = new();
     protected override void OnExit(ExitEventArgs e)
     { ThemeManager.Dispose(); tray?.Dispose(); desktop?.Dispose(); base.OnExit(e); }
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
@@ -131,11 +132,11 @@ public partial class App : Application
                 {
                     var plan = launch.Repair ? MaintenancePlan.Care : MaintenancePlan.Light;
                     log.Write(plan.Describe());
-                    var before = DriveSpaceSnapshot.Capture();
+                    var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(CancellationToken.None);
                     var clock = System.Diagnostics.Stopwatch.StartNew();
                     var result = await MaintenanceRunner.RunAsync(plan, new WindowsOperations(log.Write), log.Write);
                     clock.Stop();
-                    log.Write(RunSummary.Format(result, clock.Elapsed, before, DriveSpaceSnapshot.Capture()));
+                    log.Write(RunSummary.Format(result, clock.Elapsed, before, DriveSpaceSnapshot.Capture()) + RunComparison.Format(conditionsBefore, await RunConditionsSnapshot.CaptureAsync(CancellationToken.None)));
                     log.Write($"Completed: {result.Failed} failed tasks; {result.SkippedEntries} file entries skipped. Review repair command output.");
                     exit = result.Failed == 0 && log.Error is null ? 0 : 1;
                     CompletionRelay.Send(log.Error is null ? CompletionNotices.From(result) : CompletionNotice.NeedsReview);
@@ -167,6 +168,7 @@ public partial class App : Application
             catch(Exception ex){System.IO.File.WriteAllText(e.Args[1],"Startup dialog check failed: "+ex.Message);Shutdown(1);return;}
         }
         bool test = smoke || preview || traySmoke || themeCheck || sidebarCheck || presentationCheck || driveCheck || monitoringCheck || wizardCheck || trayCheck || fileToolsCheck;
+        if (!test) { ProblemReporter.Install(this); ProblemReporter.StartWatchdog(Dispatcher, watchdogStop.Token); Exit += (_, _) => watchdogStop.Cancel(); }
         if (!test)
         {
             try { AppStartupService.MigrateOwnedCommands(); }

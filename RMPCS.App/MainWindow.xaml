@@ -125,7 +125,18 @@
       </DataGrid.Columns>
      </DataGrid>
      <Expander x:Name="StartupDetails" Header="Selected app details" Margin="0,12,0,12"><TextBox x:Name="StartupCommand" IsReadOnly="True" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto"/></Expander>
-     <Expander Header="How startup switches work"><TextBlock Text="Administrator rights are required for changes. Existing live values are never overwritten on restore. Task Manager approvals, startup folders, services, scheduled tasks and packaged startup tasks are outside this manager's scope. A present Run entry may still be blocked by Windows or the app. Use Schedules for RMPCS's own sign-in startup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,14,0,0"/></Expander>
+     <TextBlock Text="OTHER STARTUP LOCATIONS (READ-ONLY)" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold" Margin="0,4,0,0"/>
+     <TextBlock Text="See what else starts with Windows: whether Windows (Task Manager) has turned each Run entry off, startup-folder shortcuts, and scheduled tasks that run at sign-in or startup. This list only reads; nothing can be changed here." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+     <CheckBox x:Name="StartupInventoryWindowsTasks" Style="{StaticResource SettingSwitch}" Content="Include Microsoft Windows tasks"/>
+     <Button x:Name="StartupInventoryButton" Content="Show other startup locations" Click="StartupInventory_Click" Margin="0,0,0,10"/>
+     <TextBlock x:Name="StartupInventoryStatus" Text="Not loaded yet." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
+     <DataGrid x:Name="StartupInventoryList" Height="260" RowHeight="64" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" Margin="0,0,0,12" AutomationProperties.Name="Other startup locations">
+      <DataGrid.Columns>
+       <DataGridTemplateColumn Header="Item / location" Width="*"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Margin="8,4" ToolTip="{Binding Target}"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Location}" FontSize="11" Margin="0,3,0,0"/><TextBlock Text="{Binding Target}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+       <DataGridTextColumn Header="State" Binding="{Binding State}" Width="170"/>
+      </DataGrid.Columns>
+     </DataGrid>
+     <Expander Header="How startup switches work"><TextBlock Text="Administrator rights are required for changes. Existing live values are never overwritten on restore. Switches cover registry Run entries only. Task Manager approvals, startup folders and sign-in or startup scheduled tasks are shown read-only in Other startup locations; services and packaged startup tasks are not listed. A present Run entry may still be blocked by Windows or the app. Use Schedules for RMPCS's own sign-in startup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,14,0,0"/></Expander>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="History"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="HistoryPanel">
      <TextBlock Text="SAVED RUNS" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock Text="Manual and scheduled runs save local activity logs. The list shows the latest 30; files older than 30 days are eligible for log retention cleanup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,10"/>
@@ -290,6 +301,8 @@
      <WrapPanel><Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="CheckUpdates_Click"/><Button Content="All releases" Click="Releases_Click"/></WrapPanel>
      <TextBlock x:Name="UpdateStatus" Text="Not checked this session." TextWrapping="Wrap" Margin="0,12,0,10"/>
      <Button x:Name="OpenUpdateButton" Content="Open matching release" IsEnabled="False" Click="OpenUpdate_Click" Margin="0,0,0,10"/>
+     <WrapPanel><Button x:Name="DownloadUpdateButton" Content="Download and verify setup" IsEnabled="False" Click="DownloadUpdate_Click"/><Button x:Name="RunUpdateButton" Content="Run verified setup" IsEnabled="False" Click="RunUpdate_Click"/></WrapPanel>
+     <TextBlock x:Name="DownloadStatus" Text="When a newer release is found, RMPCS can download its setup and check it against that release's published SHA-256 list before you run it. Nothing installs on its own." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
      <Expander Header="What changed in this release" Foreground="{DynamicResource MutedBrush}"><TextBox x:Name="UpdateNotes" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/></Expander>
      </StackPanel></Expander>
      <Expander x:Name="InstallationSection" Header="Installation &amp; automation"><StackPanel>
@@ -365,6 +378,10 @@
      <Expander x:Name="DriveTechnicalDetails" Header="Drive details &amp; technical information"><TextBox x:Name="DriveTechnicalText" IsReadOnly="True" TextWrapping="Wrap" Height="160" VerticalScrollBarVisibility="Auto" Margin="0,8,0,12"/></Expander>
      <WrapPanel><Button x:Name="DriveAnalyzeButton" Content="Check drive" Click="DriveAnalyze_Click"/><Button x:Name="DriveOptimizeButton" Content="Optimize selected drive" Style="{StaticResource PrimaryButton}" Click="DriveOptimize_Click"/></WrapPanel>
      <TextBlock x:Name="DriveStatus" Text="No drive operation has run. Administrator rights are required for analysis and optimization." TextWrapping="Wrap" Margin="0,12,0,14"/>
+     <TextBlock Text="DRIVE HEALTH" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" Margin="0,6,0,0"/>
+     <TextBlock Text="Read-only: wear, temperature, errors and powered-on hours as Windows and each drive report them. Nothing on the drive is changed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+     <Button x:Name="DriveHealthButton" Content="Check drive health" Click="DriveHealth_Click" Margin="0,0,0,10"/>
+     <TextBox x:Name="DriveHealthText" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14" Text="Not checked yet." AutomationProperties.Name="Drive health results"/>
      <Expander Header="Safety and supported drives"><StackPanel>
       <TextBlock Text="Supported: local NTFS volumes on one basic ATA/SATA/NVMe data partition with consistent native media descriptors. SSDs receive ReTRIM only. Unknown media, contradictory descriptors, RAID, USB, virtual, dynamic, recovery, read-only and dirty volumes stay disabled. Some valid drives may be unavailable under this conservative policy." TextWrapping="Wrap" Margin="0,6,0,12"/>
       <TextBlock Text="HDD defragmentation requires a successful analysis within 15 minutes and at least 15% free space. Connect AC power for optimization; unknown power status blocks it. Device identity and eligibility are checked again immediately before starting." TextWrapping="Wrap" Margin="0,0,0,12"/>

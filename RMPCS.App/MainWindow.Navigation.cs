@@ -49,7 +49,7 @@ public partial class MainWindow
     {
         if (sectionHistory is null || goingBack) return;
         string key = sidebarVisual && SidebarPageChoice.SelectedValue as string == "Results" ? "Results" : AppPreferences.Pages[Math.Max(0, MainTabs.SelectedIndex)];
-        sectionHistory.Visit(key); RefreshNavigation();
+        sectionHistory.Visit(key); RefreshNavigation(); ProblemReporter.Page(key);
     }
     private void RefreshNavigation()
     {
