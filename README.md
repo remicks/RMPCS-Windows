@@ -353,3 +353,11 @@ Release notifications use the repository Actions secret `DISCORD_WEBHOOK_URL`. T
 The requested SethCohen/github-releases-to-discord action is pinned to reviewed v1.20.0 commit `24d166886aee4646d448c8a389ff9e1ebcab3682`, with Node 24 forced. It receives the webhook secret and sanitized public release data, no repository-write permissions or persisted checkout credentials. Announcements include download links, a preview label when applicable and bounded release notes. Message content is empty and release-note @ characters are neutralized; no everyone/role/user pings are configured. A bounded preflight checks the official webhook URL format and published release metadata without contacting Discord. Upstream delivery is limited to a one-minute step; it can retry rate limits and reports delivery failures. The upstream action logs Discord's message response, which can include channel/message/webhook IDs and the public release message, but webhook credentials are masked. A code review and commit pin reduce update risk; they do not eliminate third-party dependency risk.
 
 Workflow changes on main run tests and preflight only and never post to Discord. In Actions, **Announce RMPCS releases** can validate an exact existing release tag with its Send option left off, or send/retry an announcement when explicitly selected. Network delivery has no exactly-once guarantee; inspect the channel before manually retrying a notification whose result is uncertain. Retry the announcement workflow rather than rerunning the immutable release publishing job. A notification failure leaves the published release available and visible as a failed announcement job.
+
+## License
+
+Copyright (C) 2026 remicks (Degenerates Inc.)
+
+RMPCS (Rusty's PC Toolkit) is free, open-source software licensed under the [GNU General Public License v3.0](LICENSE). You may use, study, change and share it. Anyone who distributes a modified version must also make its source available under GPL-3.0. RMPCS is provided without any warranty; see the license for details.
+
+Bundled fonts and the optional LibreHardwareMonitor and PawnIO sensor packages keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [SENSOR-SECURITY.md](SENSOR-SECURITY.md). The license covers the code, not the RMPCS, Rusty's PC Toolkit or Degenerates Inc. names and artwork.
