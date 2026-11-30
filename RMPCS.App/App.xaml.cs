@@ -132,6 +132,7 @@ public partial class App : Application
                 {
                     var plan = launch.Repair ? MaintenancePlan.Care : MaintenancePlan.Light;
                     log.Write(plan.Describe());
+                    if ((plan.RepairImage || plan.ScanFiles) && RMPCS.App.MainWindow.RepairRestartWarning() is string restartFirst) log.Write("Warning: " + restartFirst);
                     var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(CancellationToken.None);
                     var clock = System.Diagnostics.Stopwatch.StartNew();
                     var result = await MaintenanceRunner.RunAsync(plan, new WindowsOperations(log.Write), log.Write);

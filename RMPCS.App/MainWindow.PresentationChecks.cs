@@ -96,6 +96,8 @@ public partial class MainWindow
         ResetUpdateDownload(offer, true);
         Check(!DownloadUpdateButton.IsEnabled && DownloadStatus.Text.Contains("v99.0.0"), "a newer release with a setup offers download outside test sessions only");
         ResetUpdateDownload(null, false);
+        Check(CrashDetailsButton.IsEnabled && CrashDetailsText.IsReadOnly && RestartStatusText.Text == "Not checked yet." && RestartStatusText.IsReadOnly && UsageResults.Text == "Not analyzed yet." && UsageResults.IsReadOnly &&
+              IntegrityStatus.Text == "Not checked yet." && !IntegrityRepairButton.IsEnabled && MainTabs.Items.Count == AppPreferences.Pages.Length, "crash details, restart status, disk breakdown and installed-files sections start idle and read-only");
         Check(SelectedPlan() == plan && !busy && IsVisible, "Navigation and typography checks neither authorize maintenance nor exit the app");
         void Snapshot(string suffix)
         {

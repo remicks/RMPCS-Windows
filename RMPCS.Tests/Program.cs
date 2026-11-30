@@ -106,6 +106,7 @@ try
     Check(InstallLaunchPolicy.CanRun(true), "administrator sessions can run installed and portable RMPCS");
     AppStartupChecks.Run(Check);
     Version0148Checks.Run(Check);
+    Version0149Checks.Run(Check, fixture);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

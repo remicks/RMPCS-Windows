@@ -143,6 +143,7 @@ public partial class MainWindow : Window
         if (plan.WindowsLogs) notice += "\nWindows Logs cleanup removes troubleshooting history.";
         if (plan.ErrorArchives || plan.CrashDumps) notice += "\nSelected diagnostic reports/dumps will be permanently removed and may be needed to investigate crashes.";
         if (plan.RecycleBin) notice += "\nALL items currently in this Windows identity's Recycle Bins will be permanently removed, regardless of age.";
+        if ((plan.RepairImage || plan.ScanFiles) && RepairRestartWarning() is string restartFirst) notice += "\n" + restartFirst;
         if (plan.ResetSearch) notice += "\nSearch results may be incomplete during the background rebuild.";
         if (plan.RenewDhcp) notice += "\nDHCP release disconnects network/VPN/remote sessions; reconnection is not guaranteed.";
         if (plan.Restart) notice += "\nSAVE ALL WORK. Windows may force applications to close at the end of the restart countdown.";

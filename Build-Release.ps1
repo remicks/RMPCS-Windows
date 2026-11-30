@@ -13,6 +13,9 @@ function Check-Exe([string]$File,[string[]]$Arguments) {
 }
 Run-Dotnet @('run','--project','RMPCS.Tests\RMPCS.Tests.csproj','-c','Release')
 Run-Dotnet @('publish','RMPCS.App\RMPCS.App.csproj','-c','Release','--self-contained','false','-o',$app)
+# Installed-files list (Settings > Installed files): SHA-256 of every top-level published file, shipped beside RMPCS.exe.
+$fileList=Join-Path $app 'RMPCS.files.txt'; Remove-Item -LiteralPath $fileList -ErrorAction SilentlyContinue
+Get-ChildItem -LiteralPath $app -File | Where-Object { $_.Extension -ne '.pdb' -and $_.Name -ne 'RMPCS.files.txt' } | Sort-Object Name | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+$_.Name } | Set-Content -LiteralPath $fileList -Encoding ascii
 Run-Dotnet @('build','RMPCS.Packaging\RMPCS.Packaging.csproj','-c','Release')
 $builder=Join-Path $PSScriptRoot 'RMPCS.Packaging\bin\Release\net10.0\RMPCS.Packaging.dll'
 $msi=Join-Path $release ('RMPCS-Setup-'+$version+'-x64.msi')

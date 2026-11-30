@@ -1,8 +1,12 @@
 # RMPCS 0.14.9 - Rusty's PC Toolkit
 
-## System overlay page, tray order and installer sensor option v0.14.9
+## System overlay page, restart and crash insight, disk breakdown and file check v0.14.9
 
-The system overlay now has its own page: choose **Monitoring > System overlay** in the menu tree instead of going through Settings. Settings keeps a short pointer with an Open System overlay page button. In the tray icon's right-click menu, **Check for updates** now sits below **Show / hide system overlay**. During EXE setup, the optional temperature sensor package option is greyed out when PawnIO 2.2.0 or newer is already installed.
+- **Restart & Windows Update status** (Troubleshooting): pending restarts, queued servicing and the last Windows Update installation. RMPCS also warns before DISM or SFC when a restart is pending.
+- **Crash details** (Troubleshooting): blue screens with stop codes, unexpected shutdowns, crashing or frozen apps with the module involved, and crash dump files. Names and codes only.
+- **Disk space breakdown** (Disk cleanup): largest folders, file types and files under a folder or drive. Read only; links are not followed.
+- **Installed files** (Settings > Installation & automation): compare RMPCS's files with the SHA-256 list shipped in each release, and repair the installed edition through Windows Installer.
+- The **system overlay** has its own page under **Monitoring > System overlay**. In the tray menu, **Check for updates** now sits below **Show / hide system overlay**, and EXE setup greys out the sensor package option when PawnIO 2.2.0+ is already installed.
 
 ## Problem reports, verified updates, drive health and startup coverage v0.14.8
 

@@ -268,6 +268,10 @@
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="InstalledAdminChoice" Content="Administrator access is required for every launch" IsChecked="True" IsEnabled="False"/>
      <Button x:Name="ApplyAdminPreference" Content="Apply administrator preference" Click="ApplyAdminPreference_Click" Visibility="Collapsed" Margin="0,0,0,10"/>
      <TextBlock Text="Installed and portable copies always require administrator access. Approve the Windows UAC prompt to open RMPCS; cancelling stops launch." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,12"/>
+     <TextBlock Text="Installed files" FontWeight="SemiBold" Margin="0,14,0,4"/>
+     <TextBlock Text="Check RMPCS's own files against the list shipped with this version. If anything is missing or changed, Repair installation has Windows reinstall them (installed edition)." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+     <WrapPanel><Button x:Name="IntegrityCheckButton" Content="Check installed files" Click="IntegrityCheck_Click"/><Button x:Name="IntegrityRepairButton" Content="Repair installation" IsEnabled="False" Click="IntegrityRepair_Click"/></WrapPanel>
+     <TextBlock x:Name="IntegrityStatus" Text="Not checked yet." TextWrapping="Wrap" Margin="0,4,0,12"/>
      <Button Content="Manage startup &amp; maintenance schedules" Click="AutomationSettings_Click" Margin="0,0,0,18"/>
      </StackPanel></Expander>
      <WrapPanel><Button Content="Save preferences" Click="SavePreferences_Click" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"/><Button Content="Reset interface defaults" Click="ResetPreferences_Click"/></WrapPanel>
@@ -296,7 +300,12 @@
      <TextBlock Text="RECENT CRASHES &amp; ERRORS" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold"/>
      <TextBlock Text="Summarize recent crashes, unexpected shutdowns and recurring System/Application errors. Metadata only: times, sources and event IDs. No event messages are collected." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,10"/>
      <ComboBox x:Name="StabilityPeriod" SelectedIndex="1"><ComboBoxItem Content="Last 24 hours"/><ComboBoxItem Content="Last 7 days"/><ComboBoxItem Content="Last 30 days"/></ComboBox>
-     <Button Content="Check recent crashes" Click="StabilityReport_Click"/>
+     <WrapPanel><Button Content="Check recent crashes" Click="StabilityReport_Click"/><Button x:Name="CrashDetailsButton" Content="Show crash details" Click="CrashDetails_Click"/></WrapPanel>
+     <TextBox x:Name="CrashDetailsText" IsReadOnly="True" TextWrapping="Wrap" Height="220" VerticalScrollBarVisibility="Auto" Text="Show crash details lists blue screens with their stop codes, unexpected shutdowns, and which apps crashed or froze (with the module involved) for the period above." Margin="0,10,0,0" AutomationProperties.Name="Crash details"/>
+     <TextBlock Text="RESTART &amp; WINDOWS UPDATE" Foreground="{DynamicResource MutedBrush}" FontWeight="Bold" Margin="0,20,0,8"/>
+     <TextBlock Text="See whether Windows is waiting for a restart to finish updates and when updates last installed. Read only; nothing is restarted or installed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
+     <Button x:Name="RestartStatusButton" Content="Check restart and update status" Click="RestartStatus_Click"/>
+     <TextBox x:Name="RestartStatusText" IsReadOnly="True" TextWrapping="Wrap" Height="150" VerticalScrollBarVisibility="Auto" Text="Not checked yet." Margin="0,10,0,0" AutomationProperties.Name="Restart and update status"/>
      <TextBlock Text="CONNECTION CHECK" Foreground="{DynamicResource MutedBrush}" FontWeight="Bold" Margin="0,20,0,8"/>
      <TextBlock Text="Check your connection to Microsoft or GitHub when you choose Run. Your network settings are not changed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="DiagnosticDetails" Header="Technical details"><TextBlock Text="Check DNS and HTTPS to a fixed public host, plus five gateway pings for latency/loss. Contacts the selected host only when you click Run. No network settings are changed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/></Expander>
      <ComboBox x:Name="NetworkTarget" SelectedIndex="0"><ComboBoxItem Content="Microsoft (www.microsoft.com)"/><ComboBoxItem Content="GitHub (github.com)"/></ComboBox>
@@ -339,6 +348,11 @@
      </StackPanel></Expander>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Disk cleanup"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="FileCleanupPanel">
+     <TextBlock Text="DISK SPACE BREAKDOWN" Style="{StaticResource HeadingText}"/>
+     <TextBlock Text="See which folders, file types and files use the most space under a folder or drive you choose. Read only: nothing is moved or deleted, and folder links are not followed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+     <Button Content="Choose folder or drive" Click="UsageFolder_Click"/><TextBox x:Name="UsageFolder" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="Folder or drive to analyze"/>
+     <Button x:Name="UsageScanButton" Content="Analyze disk space" Click="UsageScan_Click"/>
+     <TextBox x:Name="UsageResults" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="12" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Height="300" Text="Not analyzed yet." Margin="0,0,0,18" AutomationProperties.Name="Disk space breakdown"/>
      <TextBlock Text="DUPLICATE PERSONAL FILES" Style="{StaticResource HeadingText}"/>
      <TextBlock Text="Choose a folder on a local drive, scan, then select individual extra copies. Matching content can still be needed in both locations. Keep backups; removal is permanent and bypasses the Recycle Bin. No automatic selection or cleanup." TextWrapping="Wrap" Margin="0,8,0,12"/>
      <Button Content="Choose personal-data folder" Click="DuplicateFolder_Click"/><TextBox x:Name="DuplicateFolder" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="Folder to scan for duplicate personal files"/>
