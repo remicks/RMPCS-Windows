@@ -155,7 +155,11 @@ namespace RMPCS.Bootstrap
                 if (!Installer && !smoke && !preview && !progressCheck && Array.IndexOf(args, "--setup") < 0 && RuntimePresent())
                 {
                     using (var ownership = new HeldPayload(OpenVerifiedPayload()))
-                    { using (var app = Process.Start(new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RMPCS.exe")) { UseShellExecute = true, Verb = "runas", WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory })) app.WaitForExit(); }
+                    {
+                        try { using (var app = Process.Start(new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RMPCS.exe")) { UseShellExecute = true, Verb = "runas", WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory })) app.WaitForExit(); }
+                        // Declining the Windows permission prompt is a normal choice, not a setup failure: RMPCS simply does not open.
+                        catch (System.ComponentModel.Win32Exception ex) { if (ex.NativeErrorCode == 1223) return 1223; throw; }
+                    }
                     return 0;
                 }
                 int checkExit=0;
@@ -313,6 +317,7 @@ namespace RMPCS.Bootstrap
                 }
             }
             catch (OperationCanceledException) { status.Text = "Setup was cancelled or timed out before the next launch. Any earlier completed prerequisite installation is kept. Close and reopen setup to retry."; }
+            catch (System.ComponentModel.Win32Exception ex) { if (ex.NativeErrorCode != 1223) { status.Text = ex.Message; MessageBox.Show(this, ex.Message, "Setup did not complete", MessageBoxButtons.OK, MessageBoxIcon.Warning); } else status.Text = "The Windows permission prompt was declined, so that step did not run. Anything already completed is kept. Open this launcher again and approve the prompt to continue."; }
             catch (Exception ex) { status.Text = ex.Message; MessageBox.Show(this, ex.Message, "Setup did not complete", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             finally
             {

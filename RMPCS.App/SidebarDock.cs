@@ -116,6 +116,9 @@ internal sealed class SidebarDock : IDisposable
                 throw new Win32Exception();
             desktopPlaced = true;
         }
+        // Placement is best-effort: this runs from show, restore and display-change events with no
+        // caller to catch it, so a refused move or an empty work area (mid monitor change) must not crash RMPCS.
+        catch (Exception ex) when (ex is Win32Exception or ArgumentException or InvalidOperationException) { report("Window placement could not be adjusted; it was left where it is. " + ex.Message); }
         finally { positioning = false; }
     }
     private void StateChanged(object? sender, EventArgs e)
