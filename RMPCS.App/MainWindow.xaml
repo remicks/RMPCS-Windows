@@ -173,58 +173,8 @@
       <TextBlock Text="Opens details for cleanup, schedules, startup apps, monitoring, troubleshooting and drives. You can also expand each area yourself at any time." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
      </StackPanel></Expander>
      <Expander x:Name="OverlaySection" Header="Realtime system overlay"><StackPanel>
-     <TextBlock Text="Optional local monitoring, off by default. Show / hide previews the choices below. Apply overlay settings saves them separately from other preferences." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,12"/>
-     <CheckBox x:Name="OverlayStartupChoice" Style="{StaticResource SettingSwitch}" Content="Show overlay when RMPCS opens"/>
-     <TextBlock Text="Metrics" FontWeight="SemiBold" Margin="0,8,0,6"/>
-     <CheckBox x:Name="OverlayCpuChoice" Style="{StaticResource SettingSwitch}" Content="CPU usage"/>
-     <CheckBox x:Name="OverlayMemoryChoice" Style="{StaticResource SettingSwitch}" Content="RAM usage"/>
-     <CheckBox x:Name="OverlayNetworkChoice" Style="{StaticResource SettingSwitch}" Content="Network download / upload rates"/>
-     <CheckBox x:Name="OverlayDiskChoice" Style="{StaticResource SettingSwitch}" Content="System-drive available space (every 30 seconds)"/>
-     <CheckBox x:Name="OverlayUptimeChoice" Style="{StaticResource SettingSwitch}" Content="Windows uptime"/>
-     <Expander Header="Metric display styles — combine any options"><StackPanel>
-      <TextBlock Text="Choose a metric to edit its views. These independent checkboxes can be combined, for example Numbers + Circle with value + Bar. They never change the metric's on/off switch above." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
-      <ComboBox x:Name="OverlayViewMetricChoice" SelectionChanged="OverlayViewMetric_Changed" AutomationProperties.Name="Metric whose display styles are being edited"/>
-      <CheckBox x:Name="OverlayViewNumbers" Style="{StaticResource SettingSwitch}" Content="Standalone numeric values"/>
-      <CheckBox x:Name="OverlayViewCircle" Style="{StaticResource SettingSwitch}" Content="Plain circle gauge"/>
-      <CheckBox x:Name="OverlayViewCircleValue" Style="{StaticResource SettingSwitch}" Content="Circle with numerical value inside"/>
-      <CheckBox x:Name="OverlayViewBar" Style="{StaticResource SettingSwitch}" Content="Bar gauge"/>
-      <CheckBox x:Name="OverlayViewGraph" Style="{StaticResource SettingSwitch}" Content="History graph (last 60 samples)"/>
-      <TextBlock Text="Views are remembered separately for each metric. You can turn every view off while leaving a metric selected; hidden metrics are not sampled. Long layouts scroll inside the overlay when click-through is off." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
-      <TextBlock Text="Network gauge / graph reference (MiB/s, each direction)"/><ComboBox x:Name="OverlayNetworkScaleChoice" AutomationProperties.Name="Network visualization reference in MiB per second"/>
-      <TextBlock Text="CPU / RAM show usage percentages; drive gauges show available-space percentage. Network views use the chosen reference, not measured link capacity; values above it fill the gauge and are labeled. Uptime views show the current 24-hour uptime cycle, with actual duration inside value circles." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
-     </StackPanel></Expander>
-     <TextBlock Text="Update interval (seconds)"/><ComboBox x:Name="OverlayIntervalChoice" AutomationProperties.Name="Overlay update interval in seconds"/>
-     <TextBlock Text="Text size"/><ComboBox x:Name="OverlayTextChoice" AutomationProperties.Name="Overlay text size"/>
-     <TextBlock Text="Font"/><ComboBox x:Name="OverlayFontChoice" AutomationProperties.Name="Overlay font"/>
-     <TextBlock Text="Width (scaled with Windows)"/><ComboBox x:Name="OverlayWidthChoice" AutomationProperties.Name="Overlay width"/>
-     <TextBlock Text="Opacity (%)"/><ComboBox x:Name="OverlayOpacityChoice" AutomationProperties.Name="Overlay opacity percent"/>
-     <CheckBox x:Name="OverlayTransparentChoice" Style="{StaticResource SettingSwitch}" Content="Fully transparent background (keep metrics visible)"/>
-     <CheckBox x:Name="OverlayWidgetsChoice" Style="{StaticResource SettingSwitch}" Content="Display metrics as separate movable widgets"/>
-     <TextBlock Text="Drag a visible header to move each widget; its Lock button controls only that widget. Transparent locked widgets hide their headers. Remember positions &amp; locks, then Apply to save. Settings, tray and shortcut remain available to recover hidden/click-through widgets. High Contrast retains a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
-     <Button Content="Unlock widgets for repositioning" Click="UnlockWidgets_Click"/>
-     <TextBlock Text="Monitor"/><ComboBox x:Name="OverlayMonitorChoice" DisplayMemberPath="Label" SelectedValuePath="Key" AutomationProperties.Name="Overlay monitor"/>
-     <Button Content="Refresh overlay displays" Click="OverlayDisplays_Click" Margin="0,0,0,10"/>
-     <TextBlock Text="Position"/><ComboBox x:Name="OverlayPositionChoice" AutomationProperties.Name="Overlay position"/>
-     <CheckBox x:Name="OverlayTopmostChoice" Style="{StaticResource SettingSwitch}" Content="Keep above ordinary windows"/>
-     <CheckBox x:Name="OverlayLockedChoice" Style="{StaticResource SettingSwitch}" Content="Lock position (disable dragging)"/>
-     <CheckBox x:Name="OverlayClickThroughChoice" Style="{StaticResource SettingSwitch}" Content="Click through to apps underneath"/>
-     <CheckBox x:Name="OverlayHotkeyChoice" Style="{StaticResource SettingSwitch}" Content="Enable Ctrl+Alt+O to show / hide"/>
-     <TextBlock Text="Drag the frame when unlocked. Use current position copies its location into this form; Apply saves it. The tray and Settings remain available when click-through is on. A shortcut already used by another app may be unavailable." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
-     <WrapPanel><Button Content="Show / hide overlay" Click="OverlayToggle_Click"/><Button Content="Remember positions &amp; locks" Click="OverlayRemember_Click"/><Button Content="Apply overlay settings" Click="OverlayApply_Click"/></WrapPanel>
-     <TextBlock x:Name="OverlayStatus" Text="Overlay is off by default. Monitoring never starts maintenance." TextWrapping="Wrap" Margin="0,8,0,10"/>
-     <Expander Header="Temperature sources &amp; optional driver"><StackPanel>
-      <CheckBox x:Name="TemperatureEnabledChoice" Style="{StaticResource SettingSwitch}" Content="Display selected temperature sensors"/>
-      <TextBlock Text="Provider"/><ComboBox x:Name="TemperatureProviderChoice" SelectionChanged="TemperatureFilter_Changed" AutomationProperties.Name="Temperature sensor provider"/>
-      <TextBlock Text="Category"/><ComboBox x:Name="TemperatureCategoryChoice" SelectionChanged="TemperatureFilter_Changed" AutomationProperties.Name="Temperature sensor category"/>
-      <Button Content="Discover sensors from selected provider" Click="TemperatureDiscover_Click"/>
-      <ListBox x:Name="TemperatureSourcesList" DisplayMemberPath="Display" SelectionMode="Multiple" SelectionChanged="TemperatureSelection_Changed" MinHeight="100" MaxHeight="220" Margin="0,10,0,10" AutomationProperties.Name="Temperature sensors; select multiple sources"/>
-      <TextBlock Text="Select up to eight sources across providers/categories. Firmware zones are not CPU-core readings. Missing, blocked or stale providers stay unavailable. Temperature views are configured in Metric display styles. Gauge reference is 0–120 °C, not a hardware safety limit. Sources are queried locally at most every five seconds; a provider's own data freshness is not guaranteed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
-      <CheckBox x:Name="TemperatureOnboardChoice" Style="{StaticResource SettingSwitch}" Content="Allow optional in-app low-level hardware reads"/>
-      <TextBlock Text="In-app CPU/GPU/motherboard sensors require an administrator session, reviewed LibreHardwareMonitor components and PawnIO 2.2.0+. The button below downloads pinned official packages, verifies hashes, protected storage and the driver's trusted publisher signature, then opens visible vendor setup. No silent installation, driver-blocklist bypass, Memory Integrity/Secure Boot change, fan/voltage control or automatic sensor enablement. Kernel code can still have bugs or anti-cheat/firmware conflicts. Other software may share PawnIO; removing RMPCS does not remove it. Licences: LibreHardwareMonitor MPL-2.0; PawnIO GPL-2.0 with its linking exception. Official sources: github.com/LibreHardwareMonitor/LibreHardwareMonitor and github.com/namazso/PawnIO.Setup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
-      <Button Content="Review / install optional sensor components" Click="TemperatureSetup_Click"/>
-      <TextBlock x:Name="TemperatureStatus" Text="Temperature monitoring and low-level reads are off by default. WMI readers only use already available local providers." TextWrapping="Wrap" Margin="0,10,0,12"/>
-     </StackPanel></Expander>
-     <TextBlock Text="Basic monitoring needs no driver. Missing readings stay unavailable. Full-screen games may cover the overlay; High Contrast keeps a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="OverlayDetails" Header="Monitoring details"><TextBlock Text="Processor, memory, network, system-drive space and uptime use local Windows counters. Temperature sources are enabled separately; optional in-app sensors can use the reviewed driver package. No FPS, disk-activity sensor or game injection is used. Network totals may overlap with virtual/VPN adapters. Sampling is shared and stops when hidden; readings are not saved or uploaded." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
+      <TextBlock Text="The system overlay has its own page: choose Monitoring &gt; System overlay in the menu, or use the button below." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <Button Content="Open System overlay page" Click="OpenOverlayPage_Click" Margin="0,0,0,10"/>
      </StackPanel></Expander>
      <Expander Header="Setup wizard"><StackPanel>
       <TextBlock Text="Walk through appearance, window and tray behavior, updates and safety choices, then review them before saving. Nothing is saved until you choose Save and finish. The wizard never runs maintenance or changes startup, schedules, administrator mode or monitoring." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
@@ -409,7 +359,65 @@
      <WrapPanel Margin="0,10,0,8"><Button Content="Preview selected app caches" Click="CacheScan_Click"/><Button Content="Clean previewed caches" Click="CacheClean_Click"/></WrapPanel>
      <TextBlock x:Name="CacheStatus" Text="Nothing selected. These tools are separate from one-click and scheduled maintenance." TextWrapping="Wrap" Margin="0,0,0,12"/>
      <Expander Header="Reviewed cache targets"><TextBlock Text="Chrome / Edge standard Default and Profile folders: Cache/Cache_Data, Code Cache and GPUCache only. Firefox local profiles: cache2/entries only. Discord / Visual Studio Code: Cache/Cache_Data, Code Cache and GPUCache only. Custom profiles, portable-app caches, arbitrary app-data folders and unknown layouts are not guessed. Running apps and changed/locked/linked files are skipped. Scan limits and skipped entries can leave additional cache files untouched. No app-data reset, process termination, browser login integration or external cleanup tool is used." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
-    </StackPanel></ScrollViewer></TabItem>   </TabControl>
+    </StackPanel></ScrollViewer></TabItem>
+
+    <TabItem Header="System overlay"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="OverlayPanel">
+     <TextBlock Text="SYSTEM OVERLAY" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
+     <TextBlock Text="A small on-screen readout of CPU, memory, network, drive space, uptime and optional temperatures. Right-click the overlay itself for quick options." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,14"/>
+     <TextBlock Text="Optional local monitoring, off by default. Show / hide previews the choices below. Apply overlay settings saves them separately from other preferences." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,12"/>
+     <CheckBox x:Name="OverlayStartupChoice" Style="{StaticResource SettingSwitch}" Content="Show overlay when RMPCS opens"/>
+     <TextBlock Text="Metrics" FontWeight="SemiBold" Margin="0,8,0,6"/>
+     <CheckBox x:Name="OverlayCpuChoice" Style="{StaticResource SettingSwitch}" Content="CPU usage"/>
+     <CheckBox x:Name="OverlayMemoryChoice" Style="{StaticResource SettingSwitch}" Content="RAM usage"/>
+     <CheckBox x:Name="OverlayNetworkChoice" Style="{StaticResource SettingSwitch}" Content="Network download / upload rates"/>
+     <CheckBox x:Name="OverlayDiskChoice" Style="{StaticResource SettingSwitch}" Content="System-drive available space (every 30 seconds)"/>
+     <CheckBox x:Name="OverlayUptimeChoice" Style="{StaticResource SettingSwitch}" Content="Windows uptime"/>
+     <Expander Header="Metric display styles — combine any options"><StackPanel>
+      <TextBlock Text="Choose a metric to edit its views. These independent checkboxes can be combined, for example Numbers + Circle with value + Bar. They never change the metric's on/off switch above." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <ComboBox x:Name="OverlayViewMetricChoice" SelectionChanged="OverlayViewMetric_Changed" AutomationProperties.Name="Metric whose display styles are being edited"/>
+      <CheckBox x:Name="OverlayViewNumbers" Style="{StaticResource SettingSwitch}" Content="Standalone numeric values"/>
+      <CheckBox x:Name="OverlayViewCircle" Style="{StaticResource SettingSwitch}" Content="Plain circle gauge"/>
+      <CheckBox x:Name="OverlayViewCircleValue" Style="{StaticResource SettingSwitch}" Content="Circle with numerical value inside"/>
+      <CheckBox x:Name="OverlayViewBar" Style="{StaticResource SettingSwitch}" Content="Bar gauge"/>
+      <CheckBox x:Name="OverlayViewGraph" Style="{StaticResource SettingSwitch}" Content="History graph (last 60 samples)"/>
+      <TextBlock Text="Views are remembered separately for each metric. You can turn every view off while leaving a metric selected; hidden metrics are not sampled. Long layouts scroll inside the overlay when click-through is off." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <TextBlock Text="Network gauge / graph reference (MiB/s, each direction)"/><ComboBox x:Name="OverlayNetworkScaleChoice" AutomationProperties.Name="Network visualization reference in MiB per second"/>
+      <TextBlock Text="CPU / RAM show usage percentages; drive gauges show available-space percentage. Network views use the chosen reference, not measured link capacity; values above it fill the gauge and are labeled. Uptime views show the current 24-hour uptime cycle, with actual duration inside value circles." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
+     </StackPanel></Expander>
+     <TextBlock Text="Update interval (seconds)"/><ComboBox x:Name="OverlayIntervalChoice" AutomationProperties.Name="Overlay update interval in seconds"/>
+     <TextBlock Text="Text size"/><ComboBox x:Name="OverlayTextChoice" AutomationProperties.Name="Overlay text size"/>
+     <TextBlock Text="Font"/><ComboBox x:Name="OverlayFontChoice" AutomationProperties.Name="Overlay font"/>
+     <TextBlock Text="Width (scaled with Windows)"/><ComboBox x:Name="OverlayWidthChoice" AutomationProperties.Name="Overlay width"/>
+     <TextBlock Text="Opacity (%)"/><ComboBox x:Name="OverlayOpacityChoice" AutomationProperties.Name="Overlay opacity percent"/>
+     <CheckBox x:Name="OverlayTransparentChoice" Style="{StaticResource SettingSwitch}" Content="Fully transparent background (keep metrics visible)"/>
+     <CheckBox x:Name="OverlayWidgetsChoice" Style="{StaticResource SettingSwitch}" Content="Display metrics as separate movable widgets"/>
+     <TextBlock Text="Drag a visible header to move each widget; its Lock button controls only that widget. Transparent locked widgets hide their headers. Remember positions &amp; locks, then Apply to save. Settings, tray and shortcut remain available to recover hidden/click-through widgets. High Contrast retains a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
+     <Button Content="Unlock widgets for repositioning" Click="UnlockWidgets_Click"/>
+     <TextBlock Text="Monitor"/><ComboBox x:Name="OverlayMonitorChoice" DisplayMemberPath="Label" SelectedValuePath="Key" AutomationProperties.Name="Overlay monitor"/>
+     <Button Content="Refresh overlay displays" Click="OverlayDisplays_Click" Margin="0,0,0,10"/>
+     <TextBlock Text="Position"/><ComboBox x:Name="OverlayPositionChoice" AutomationProperties.Name="Overlay position"/>
+     <CheckBox x:Name="OverlayTopmostChoice" Style="{StaticResource SettingSwitch}" Content="Keep above ordinary windows"/>
+     <CheckBox x:Name="OverlayLockedChoice" Style="{StaticResource SettingSwitch}" Content="Lock position (disable dragging)"/>
+     <CheckBox x:Name="OverlayClickThroughChoice" Style="{StaticResource SettingSwitch}" Content="Click through to apps underneath"/>
+     <CheckBox x:Name="OverlayHotkeyChoice" Style="{StaticResource SettingSwitch}" Content="Enable Ctrl+Alt+O to show / hide"/>
+     <TextBlock Text="Drag the frame when unlocked. Use current position copies its location into this form; Apply saves it. The tray and Settings remain available when click-through is on. A shortcut already used by another app may be unavailable." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
+     <WrapPanel><Button Content="Show / hide overlay" Click="OverlayToggle_Click"/><Button Content="Remember positions &amp; locks" Click="OverlayRemember_Click"/><Button Content="Apply overlay settings" Click="OverlayApply_Click"/></WrapPanel>
+     <TextBlock x:Name="OverlayStatus" Text="Overlay is off by default. Monitoring never starts maintenance." TextWrapping="Wrap" Margin="0,8,0,10"/>
+     <Expander Header="Temperature sources &amp; optional driver"><StackPanel>
+      <CheckBox x:Name="TemperatureEnabledChoice" Style="{StaticResource SettingSwitch}" Content="Display selected temperature sensors"/>
+      <TextBlock Text="Provider"/><ComboBox x:Name="TemperatureProviderChoice" SelectionChanged="TemperatureFilter_Changed" AutomationProperties.Name="Temperature sensor provider"/>
+      <TextBlock Text="Category"/><ComboBox x:Name="TemperatureCategoryChoice" SelectionChanged="TemperatureFilter_Changed" AutomationProperties.Name="Temperature sensor category"/>
+      <Button Content="Discover sensors from selected provider" Click="TemperatureDiscover_Click"/>
+      <ListBox x:Name="TemperatureSourcesList" DisplayMemberPath="Display" SelectionMode="Multiple" SelectionChanged="TemperatureSelection_Changed" MinHeight="100" MaxHeight="220" Margin="0,10,0,10" AutomationProperties.Name="Temperature sensors; select multiple sources"/>
+      <TextBlock Text="Select up to eight sources across providers/categories. Firmware zones are not CPU-core readings. Missing, blocked or stale providers stay unavailable. Temperature views are configured in Metric display styles. Gauge reference is 0–120 °C, not a hardware safety limit. Sources are queried locally at most every five seconds; a provider's own data freshness is not guaranteed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
+      <CheckBox x:Name="TemperatureOnboardChoice" Style="{StaticResource SettingSwitch}" Content="Allow optional in-app low-level hardware reads"/>
+      <TextBlock Text="In-app CPU/GPU/motherboard sensors require an administrator session, reviewed LibreHardwareMonitor components and PawnIO 2.2.0+. The button below downloads pinned official packages, verifies hashes, protected storage and the driver's trusted publisher signature, then opens visible vendor setup. No silent installation, driver-blocklist bypass, Memory Integrity/Secure Boot change, fan/voltage control or automatic sensor enablement. Kernel code can still have bugs or anti-cheat/firmware conflicts. Other software may share PawnIO; removing RMPCS does not remove it. Licences: LibreHardwareMonitor MPL-2.0; PawnIO GPL-2.0 with its linking exception. Official sources: github.com/LibreHardwareMonitor/LibreHardwareMonitor and github.com/namazso/PawnIO.Setup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
+      <Button Content="Review / install optional sensor components" Click="TemperatureSetup_Click"/>
+      <TextBlock x:Name="TemperatureStatus" Text="Temperature monitoring and low-level reads are off by default. WMI readers only use already available local providers." TextWrapping="Wrap" Margin="0,10,0,12"/>
+     </StackPanel></Expander>
+     <TextBlock Text="Basic monitoring needs no driver. Missing readings stay unavailable. Full-screen games may cover the overlay; High Contrast keeps a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="OverlayDetails" Header="Monitoring details"><TextBlock Text="Processor, memory, network, system-drive space and uptime use local Windows counters. Temperature sources are enabled separately; optional in-app sensors can use the reviewed driver package. No FPS, disk-activity sensor or game injection is used. Network totals may overlap with virtual/VPN adapters. Sampling is shared and stops when hidden; readings are not saved or uploaded." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
+    </StackPanel></ScrollViewer></TabItem>
+   </TabControl>
    <Border x:Name="ResultsPanel" SizeChanged="ResultsPanel_SizeChanged" Grid.Row="1" Grid.ColumnSpan="3" Margin="190,10,0,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="12">
     <DockPanel LastChildFill="True"><TextBlock x:Name="Status" DockPanel.Dock="Bottom" Text="Choose a check to get started." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="4,5,0,0"/>
     <Expander x:Name="ActivityLogSection" Header="Activity log" IsExpanded="False" HorizontalContentAlignment="Stretch"><Grid Margin="0,8,0,0">

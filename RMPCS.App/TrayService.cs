@@ -85,8 +85,8 @@ internal sealed class TrayService : IDisposable
         var open = new MenuItem { Header = "Open RMPCS" }; open.Click += (_, _) => show();
         var quit = new MenuItem { Header = "Exit RMPCS" }; quit.Click += (_, _) => exit();
         menu.Items.Add(open);
-        if (checkUpdates is not null) { var updates = new MenuItem { Header = "Check for updates" }; updates.Click += (_, _) => checkUpdates(); menu.Items.Add(updates); }
         if (toggleOverlay is not null) { var overlay = new MenuItem { Header = "Show / hide system overlay" }; overlay.Click += (_, _) => toggleOverlay(); menu.Items.Add(overlay); }
+        if (checkUpdates is not null) { var updates = new MenuItem { Header = "Check for updates" }; updates.Click += (_, _) => checkUpdates(); menu.Items.Add(updates); }
         // User-configured actions (Settings > Tray menu actions), built fresh on each right-click.
         try { var extra = actions?.Invoke() ?? []; if (extra.Count > 0) { menu.Items.Add(new Separator()); foreach (var item in extra) menu.Items.Add(item); } }
         catch (Exception ex) when (ex is not OutOfMemoryException) { Diagnostic = "Tray actions unavailable: " + ex.Message; }

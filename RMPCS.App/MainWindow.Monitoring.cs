@@ -150,12 +150,16 @@ public partial class MainWindow
         if (!TestMode) ShowOverlay(preferences.Overlay);
         OverlayStatus.Text = saved ? "Overlay updated from its right-click menu and saved." : "Overlay updated for this session only; the change could not be saved. Previous saved choices remain on disk.";
     }
+    // The overlay has its own page (Monitoring > System overlay); Settings keeps a pointer to it.
     private void OpenOverlaySettings()
     {
         ShowFromTray();
-        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Settings");
-        OverlaySection.IsExpanded = true;
-        UpdateLayout(); OverlaySection.BringIntoView();
+        OpenOverlayPage_Click(this, new RoutedEventArgs());
+    }
+    private void OpenOverlayPage_Click(object sender, RoutedEventArgs e)
+    {
+        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Overlay");
+        UpdateLayout(); OverlayPanel.BringIntoView(new Rect(0, 0, 1, 1));
     }
     internal void ToggleOverlayFromTray()
     {

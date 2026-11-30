@@ -5,7 +5,7 @@ public sealed record PageOption(string Key,string Label)
 }
 public static class PageCatalog
 {
-    public static IReadOnlyList<PageOption> All { get; }=Array.AsReadOnly(new[]{new PageOption("Health","Overview"),new("Maintenance","Clean up & repair"),new("Automation","Schedules"),new("Startup","Startup apps"),new("History","History"),new("Settings","Settings"),new("Help","Help"),new("Diagnostics","Troubleshooting"),new("Protection","Recovery"),new("Drives","Drive care"),new("FileCleanup","Disk cleanup")});
+    public static IReadOnlyList<PageOption> All { get; }=Array.AsReadOnly(new[]{new PageOption("Health","Overview"),new("Maintenance","Clean up & repair"),new("Automation","Schedules"),new("Startup","Startup apps"),new("History","History"),new("Settings","Settings"),new("Help","Help"),new("Diagnostics","Troubleshooting"),new("Protection","Recovery"),new("Drives","Drive care"),new("FileCleanup","Disk cleanup"),new("Overlay","System overlay")});
     // One-line description shown under each page title, so every page explains itself consistently.
     public static string Description(string key) => key switch
     {
@@ -14,12 +14,13 @@ public static class PageCatalog
         "Automation" => "Start RMPCS when you sign in and schedule automatic maintenance.",
         "Startup" => "Turn common Windows startup entries off or back on, with protected backups.",
         "History" => "Saved run logs, log archives and the current activity text.",
-        "Settings" => "Appearance, overlay, tray menu, updates and other preferences.",
+        "Settings" => "Appearance, tray menu, updates, sidebar and other preferences.",
         "Help" => "Offline guidance for every tool, troubleshooting and support links.",
         "Diagnostics" => "Recent crash and error summaries, and connection checks.",
         "Protection" => "Restore points and undo for RMPCS preference changes.",
         "Drives" => "Check drives and run Windows' safe optimization for hard drives and SSDs.",
         "FileCleanup" => "Review personal-file duplicates and selected app caches before removing anything.",
+        "Overlay" => "Live CPU, memory, network, drive and temperature readouts on screen, and how they look.",
         "Results" => "Output from checks, cleanup and maintenance.",
         _ => ""
     };

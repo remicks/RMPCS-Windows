@@ -33,6 +33,20 @@ namespace RMPCS.Bootstrap
             try { using(var machine=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64)) using(var key=machine.OpenSubKey(@"SOFTWARE\DegeneratesInc\RMPCS\InstallOptions")) { object value=key==null?null:key.GetValue(name); return value==null || (value as string)=="1"; } }
             catch { return true; }
         }
+        // Matches RMPCS's SensorComponents.DriverReady: PawnIO's uninstall entry reports version 2.2.0 or newer.
+        internal static bool PawnIoReady()
+        {
+            try
+            {
+                using(var machine=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64))
+                using(var key=machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO"))
+                {
+                    Version version;
+                    return key!=null&&Version.TryParse(key.GetValue("DisplayVersion") as string,out version)&&version>=new Version(2,2,0);
+                }
+            }
+            catch { return false; }
+        }
         private static void Choice(Panel page,CheckBox box,string text,string detail,int y,bool selected)
         {
             box.SetBounds(22,y,528,28); box.Text=text; box.Checked=selected; box.ForeColor=Ink; box.Font=new Font("Segoe UI",11); box.Cursor=Cursors.Hand;
@@ -80,7 +94,13 @@ namespace RMPCS.Bootstrap
             Choice(optionsPage,menuChoice,"Add RMPCS to the Start Menu","Find the toolkit through Start and Windows Search.",76,ReadChoice("StartMenu"));
             Choice(optionsPage,adminChoice,"Administrator access is required","Windows asks for approval before RMPCS opens. Cancelling stops launch.",144,true);
             adminChoice.Enabled=false;
-            Choice(optionsPage,sensorChoice,"Review / install optional temperature sensor package","After RMPCS installs: separate admin review, verified downloads and visible vendor setup. Low-level reads stay off.",212,false);
+            if(PawnIoReady())
+            {
+                // Same rule as the app (PawnIO 2.2.0+ registered with Windows): nothing to install, so the option is shown greyed out.
+                Choice(optionsPage,sensorChoice,"Temperature sensor driver already installed","PawnIO 2.2.0 or newer is on this PC. For in-app sensors, open RMPCS > Monitoring > System overlay > Temperature sources after setup.",212,false);
+                sensorChoice.Enabled=false;
+            }
+            else Choice(optionsPage,sensorChoice,"Review / install optional temperature sensor package","After RMPCS installs: separate admin review, verified downloads and visible vendor setup. Low-level reads stay off.",212,false);
             optionsPage.Controls.Add(TextLabel("Installs to Program Files. Startup and schedules remain off by default.",22,294,546,26,9,Muted));
             finishPage.Controls.Add(TextLabel("\u2713",22,20,62,58,34,Color.FromArgb(24,132,89)));
             finishPage.Controls.Add(TextLabel("Your toolkit is ready",95,34,455,38,18,Ink));

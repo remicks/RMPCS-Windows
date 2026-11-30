@@ -37,7 +37,7 @@ public partial class App : Application
                 if(e.Args[0]=="--sensor-setup-and-open" && code!=3010)
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,WorkingDirectory=AppContext.BaseDirectory});
             }
-            catch(Exception ex){Dialogs.Show("Optional sensor setup could not complete. RMPCS remains installed. Open Settings > Realtime system overlay > Temperature sources to retry.\n\n"+ex.Message,"RMPCS sensor setup");}
+            catch(Exception ex){Dialogs.Show("Optional sensor setup could not complete. RMPCS remains installed. Open Monitoring > System overlay > Temperature sources to retry.\n\n"+ex.Message,"RMPCS sensor setup");}
             Shutdown(code);return;
         }
         if (e.Args.Length == 3 && e.Args[0] == "--sensor-package-check")

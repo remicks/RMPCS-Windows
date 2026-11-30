@@ -58,10 +58,10 @@ public partial class MainWindow
             TrayMenuEnabledChoice.IsChecked = true; TrayMenuOption_Click(this, new RoutedEventArgs());
             TrayCategoryChoice.SelectedItem = "All actions"; UpdateLayout(); Snapshot("settings");
             int updateChecks = 0;
-            using (var fixture = new TrayService(() => { }, () => { }, actions: BuildTrayMenuItems, checkUpdates: () => updateChecks++))
+            using (var fixture = new TrayService(() => { }, () => { }, toggleOverlay: () => { }, actions: BuildTrayMenuItems, checkUpdates: () => updateChecks++))
             {
                 var menu = fixture.BuildMenu(); var headers = menu.Items.OfType<MenuItem>().Select(m => m.Header as string).ToArray();
-                Check(headers.Length >= 2 && headers[0] == "Open RMPCS" && headers[1] == "Check for updates" && headers[^1] == "Exit RMPCS", "tray right-click offers Check for updates directly under Open RMPCS");
+                Check(headers.Length >= 3 && headers[0] == "Open RMPCS" && headers[1] == "Show / hide system overlay" && headers[2] == "Check for updates" && headers[^1] == "Exit RMPCS", "tray right-click offers Check for updates directly under the system overlay item");
                 menu.Items.OfType<MenuItem>().First(m => m.Header as string == "Check for updates").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Check(updateChecks == 1, "the tray Check for updates item runs the update check");
             }

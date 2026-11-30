@@ -73,8 +73,8 @@ public partial class MainWindow : Window
     private void Log(string text)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => Log(text)); return; }
-        // Settings and Help keep the log compact (as navigation does) so messages there never squeeze the page.
-        if (sidebarVisual || MainTabs.SelectedIndex is not (5 or 6)) ActivityLogSection.IsExpanded = true;
+        // Settings, Help and System overlay keep the log compact (as navigation does) so messages there never squeeze the page.
+        if (sidebarVisual || MainTabs.SelectedIndex is not (5 or 6 or 11)) ActivityLogSection.IsExpanded = true;
         ProblemReporter.Note(text);
         if (Activity.Text.Length > 180_000) Activity.Text = "[Earlier activity trimmed; full run is in History]\n" + Activity.Text[^120_000..];
         Activity.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
@@ -86,7 +86,7 @@ public partial class MainWindow : Window
         tray?.Status(value);
         TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
-        SettingsPanel.IsEnabled = !value;
+        SettingsPanel.IsEnabled = OverlayPanel.IsEnabled = !value;
         FileCleanupPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;
@@ -240,7 +240,7 @@ public partial class MainWindow : Window
     private void MainTabs_Changed(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if(!ReferenceEquals(e.Source,MainTabs)||RunButton is null)return;
-        if (MainTabs.SelectedIndex is 5 or 6 && ActivityLogSection is not null) ActivityLogSection.IsExpanded = false;
+        if (MainTabs.SelectedIndex is 5 or 6 or 11 && ActivityLogSection is not null) ActivityLogSection.IsExpanded = false;
         RunButton.Visibility=MainTabs.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
         SyncSidebarPage();
         TrackSection();

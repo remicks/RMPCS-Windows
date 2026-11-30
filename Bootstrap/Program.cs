@@ -285,7 +285,7 @@ namespace RMPCS.Bootstrap
                         if (!BootstrapPolicy.AcceptedExit(code)) throw new InvalidOperationException(code == 1602 ? "RMPCS installation was cancelled." : "Windows Installer returned " + code + ". Review its message and retry.");
                         if(sensorChoice.Checked)
                         {
-                            sensorSummary="Optional sensors: deferred; retry from app Settings after restarting.";
+                            sensorSummary="Optional sensors: deferred; retry from RMPCS > Monitoring > System overlay after restarting.";
                             if(SetupChoices.OfferSensors(true,code,restartRequired))
                             {
                                 Stage("Optional temperature sensor setup","RMPCS is installed. Verifying the installed helper before opening its separate review window...");
@@ -296,10 +296,10 @@ namespace RMPCS.Bootstrap
                                         string sensorArgs=Program.OfflineInstaller?"--sensor-setup --redist \""+Path.Combine(temp,"Redist")+"\"":"--sensor-setup";
                                         int sensors=await ExecuteAsync(InstalledExe(),sensorArgs,true,true);
                                         if(sensors==3010)restartRequired=true;
-                                        sensorSummary=sensors==0?"Optional sensors: components verified; enable reads in app Settings.":sensors==3010?"Optional sensors: restart required; monitoring stays off.":"Optional sensors: skipped/unfinished; retry from app Settings.";
+                                        sensorSummary=sensors==0?"Optional sensors: components verified; enable reads in app Settings.":sensors==3010?"Optional sensors: restart required; monitoring stays off.":"Optional sensors: skipped/unfinished; retry from RMPCS > Monitoring > System overlay.";
                                     }
                                 }
-                                catch(Exception ex){sensorSummary="Optional sensors: not completed; retry from app Settings.";MessageBox.Show(this,"RMPCS was installed successfully. Optional sensor setup could not complete. Use Settings > Realtime system overlay > Temperature sources later.\n\n"+ex.Message,"Optional sensor setup",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+                                catch(Exception ex){sensorSummary="Optional sensors: not completed; retry from RMPCS > Monitoring > System overlay.";MessageBox.Show(this,"RMPCS was installed successfully. Optional sensor setup could not complete. Use Settings > Realtime system overlay > Temperature sources later.\n\n"+ex.Message,"Optional sensor setup",MessageBoxButtons.OK,MessageBoxIcon.Information);}
                             }
                         }
                         CompleteSetup(code == 3010 || restartRequired ? 3010 : 0);
