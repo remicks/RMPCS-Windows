@@ -1,4 +1,8 @@
-# RMPCS 0.14.6 - Rusty's PC Toolkit
+# RMPCS 0.14.7 - Rusty's PC Toolkit
+
+## Tray update check and launch fixes v0.14.7
+
+Right-click the RMPCS tray icon and choose **Check for updates** (directly under Open RMPCS) to open Settings > Updates and check official GitHub releases. If the optional tray action "Check for RMPCS updates" was added in Settings, it is no longer shown twice. Declining the Windows administrator prompt when opening the portable copy now simply leaves RMPCS closed instead of showing a setup error, and window placement can no longer crash the app if Windows refuses a move or a monitor briefly reports no usable area.
 
 ## Window fit and required administrator access v0.14.6
 
@@ -32,8 +36,8 @@ A single left-click on the tray icon now opens a hidden/minimized main window; t
 
 Each release now also includes an **offline-portable ZIP** with a `Redist` folder and a separate **offline setup EXE** embedding the same prerequisites. Both carry the pinned Microsoft .NET 10 Desktop Runtime and optional PawnIO/LibreHardwareMonitor packages. The portable launcher automatically uses local installers; offline setup supplies embedded packages to its optional sensor review. Consent, publisher/hash verification, progress, upgrade and shortcut choices remain in place. Missing or changed offline packages stop setup without an automatic package-download fallback. Windows certificate/revocation checks may still need internet; no security checks are bypassed. Sensors remain optional and monitoring stays off. See [offline instructions](Bootstrap/OFFLINE-README.md).
 
-- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-Offline-Setup-0.14.5-x64.exe)
-- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-v0.14.5-win-x64-offline-portable.zip)
+- [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.7/RMPCS-Offline-Setup-0.14.7-x64.exe)
+- [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.7/RMPCS-v0.14.7-win-x64-offline-portable.zip)
 
 ## Settings backup and disk cleanup v0.14.0
 
@@ -173,9 +177,9 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 
 ## Downloads and first launch
 
-- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-Setup-0.14.5-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-Setup-0.14.5-x64.msi)
-- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.5/RMPCS-v0.14.5-win-x64-portable.zip)
+- [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.7/RMPCS-Setup-0.14.7-x64.exe)
+- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.7/RMPCS-Setup-0.14.7-x64.msi)
+- [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.7/RMPCS-v0.14.7-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.

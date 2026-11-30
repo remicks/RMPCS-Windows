@@ -19,17 +19,22 @@ public partial class MainWindow
     internal IReadOnlyList<Control> BuildTrayMenuItems() => BuildTrayMenuItems(preferences.TrayMenu);
     internal IReadOnlyList<Control> BuildTrayMenuItems(TrayMenuPreferences menu)
     {
+        // The tray menu always has its own Check for updates item, so the optional action is not repeated.
+        static bool Shown(TrayActionDefinition action) => action.Key != UpdatesAction;
         var items = new List<Control>();
         foreach (var node in TrayActions.Layout(menu))
-            if (node is TrayMenuAction single) items.Add(TrayItem(single.Action, menu.ConfirmPower));
-            else if (node is TrayMenuGroup group)
+            if (node is TrayMenuAction single) { if (Shown(single.Action)) items.Add(TrayItem(single.Action, menu.ConfirmPower)); }
+            else if (node is TrayMenuGroup group && group.Actions.Any(Shown))
             {
                 var parent = new MenuItem { Header = MenuText(group.Name) };
-                foreach (var action in group.Actions) parent.Items.Add(TrayItem(action, menu.ConfirmPower));
+                foreach (var action in group.Actions.Where(Shown)) parent.Items.Add(TrayItem(action, menu.ConfirmPower));
                 items.Add(parent);
             }
         return items;
     }
+    private const string UpdatesAction = "app.updates";
+    // Tray > Check for updates: open the Updates section and run the same check as its button.
+    internal void CheckUpdatesFromTray() => RunAppAction(UpdatesAction);
     private static string MenuText(string text) => text.Replace("_", "__"); // Underscores are WPF access-key markers.
     private MenuItem TrayItem(TrayActionDefinition action, bool confirmPower)
     {

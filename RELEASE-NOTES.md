@@ -1,11 +1,10 @@
-RMPCS v0.14.6 - Window placement and required administrator access
+RMPCS v0.14.7 - Tray update check and launch fixes
 
-- Keep the main window inside the monitor work area on first launch, tray restore and display/DPI changes. Fix the clipped title bar and navigation reproduced at 1024 x 768.
-- Correct setup wizard step 3 to point to Settings > Installation & automation for Windows startup.
-- Require administrator access for installed and portable copies. Windows UAC remains active; cancelling stops launch, with no standard-session fallback. Administrator mode can no longer be disabled or undone.
-- Include RMPCS.Startup.exe so sign-in startup requests UAC approval before opening the visible or tray-only app. Matching current-user and machine Run entries migrate on first launch; other users should open the updated app once or reapply startup. Keep the launcher beside RMPCS.exe.
-- Update setup, Help and uninstall handling. Windows tools and custom tray commands retain their normal desktop-shell handoff.
+- Add Check for updates to the tray icon's right-click menu, directly under Open RMPCS. It opens Settings > Updates and runs the same official GitHub release check as the Check for updates button. If the optional tray action "Check for RMPCS updates" was added in Settings, it is no longer listed twice.
+- Fix: window placement added in v0.14.6 could crash RMPCS if Windows refused a window move or a monitor briefly reported no usable work area (for example while a display is disconnected). Placement is now best-effort and leaves the window where it is.
+- Fix: declining the Windows administrator prompt when opening the portable copy showed a "RMPCS setup could not continue" error. It now simply leaves RMPCS closed, and setup shows a plain status line instead of a warning dialog.
+- README download links now point to the current release (they still referenced v0.14.5).
 
-Validation: 866 core checks, MSI payload verification, 80 installer regression checks, setup/portable bootstrap checks, progress UI checks, embedded manifest verification and invalid-launcher-argument checks passed. Supervised Windows 11 VM tests passed the 0.14.5-to-0.14.6 upgrade, saved-theme retention, corrected initial placement, corrected wizard guidance, UAC cancellation/retry and read-only diagnostics. The user separately completed startup verification and approved publication. See VM-TEST-RESULTS.md for scope and broader follow-ups.
+Validation: new tray checks confirm Check for updates sits under Open RMPCS, runs the update check, and that the optional updates action is not repeated. Core checks (870) passed and the portable/setup bootstrap compiles with its .NET Framework compiler. Because RMPCS now requires administrator access, the WPF UI suites run in the elevated release build.
 
-Unsigned development prerelease. Optional sensors remain opt-in. UAC approval is required at sign-in even with launch-to-tray selected. No credentials are stored and no Windows protection is disabled.
+Includes standard setup EXE, MSI, portable ZIP, offline setup EXE, offline-portable ZIP with Redist, source bundle, icons, runtime links and SHA256SUMS.txt. Quit RMPCS before upgrading. Unsigned development prerelease.
