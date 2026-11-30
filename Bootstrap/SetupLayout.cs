@@ -78,7 +78,8 @@ namespace RMPCS.Bootstrap
             help.LinkClicked+=delegate {Process.Start(new ProcessStartInfo("https://dotnet.microsoft.com/en-us/download/dotnet/10.0"){UseShellExecute=true});};requirementsPage.Controls.Add(help);
             Choice(optionsPage,desktopChoice,"Create a desktop shortcut","Keep RMPCS within easy reach on your desktop.",8,ReadChoice("Desktop"));
             Choice(optionsPage,menuChoice,"Add RMPCS to the Start Menu","Find the toolkit through Start and Windows Search.",76,ReadChoice("StartMenu"));
-            Choice(optionsPage,adminChoice,"Always request administrator access","Windows will show its normal permission prompt when needed.",144,ReadChoice("AlwaysAdmin"));
+            Choice(optionsPage,adminChoice,"Administrator access is required","Windows asks for approval before RMPCS opens. Cancelling stops launch.",144,true);
+            adminChoice.Enabled=false;
             Choice(optionsPage,sensorChoice,"Review / install optional temperature sensor package","After RMPCS installs: separate admin review, verified downloads and visible vendor setup. Low-level reads stay off.",212,false);
             optionsPage.Controls.Add(TextLabel("Installs to Program Files. Startup and schedules remain off by default.",22,294,546,26,9,Muted));
             finishPage.Controls.Add(TextLabel("\u2713",22,20,62,58,34,Color.FromArgb(24,132,89)));
@@ -118,7 +119,7 @@ namespace RMPCS.Bootstrap
             completed=true;
             runAfter.Enabled=code==0;
             if(code==3010)runAfter.Checked=false;
-            summary.Text="Desktop shortcut: "+(desktopChoice.Checked?"Yes":"No")+"\nStart Menu entry: "+(menuChoice.Checked?"Yes":"No")+"\nAdministrator prompt: "+(adminChoice.Checked?"Always request when needed":"Request manually")+"\n"+sensorSummary+(code==3010?"\nRestart Windows before opening RMPCS. Automatic launch is disabled.":"");
+            summary.Text="Desktop shortcut: "+(desktopChoice.Checked?"Yes":"No")+"\nStart Menu entry: "+(menuChoice.Checked?"Yes":"No")+"\nAdministrator prompt: "+"Required at every launch"+"\n"+sensorSummary+(code==3010?"\nRestart Windows before opening RMPCS. Automatic launch is disabled.":"");
             ShowPage(3);cancel.Text="Close";
         }
     }

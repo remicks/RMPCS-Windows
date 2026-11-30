@@ -51,6 +51,8 @@ internal static class AppStartupService
             throw new InvalidOperationException("Run RMPCS as administrator to change all-user or legacy startup. Enabling all-user startup requires the installed edition.");
         string? user = ReadValue(false), global = ReadValue(true);
         string? command = enabled ? AppStartupPolicy.Command(Environment.ProcessPath ?? "", startInTray) : null;
+        if (enabled && !File.Exists(Path.Combine(AppContext.BaseDirectory, "RMPCS.Startup.exe")))
+            throw new FileNotFoundException("The Windows startup launcher is missing. Repair the installation or extract the complete portable package.");
         if (enabled && scope == AppStartupScope.AllUsers && !TaskSchedulerService.IsInstalled) throw new InvalidOperationException("All-user startup requires the protected installed copy.");
         bool touchesGlobal = state.GlobalEnabled || enabled && scope == AppStartupScope.AllUsers;
         try
@@ -64,6 +66,20 @@ internal static class AppStartupService
             try { if (touchesGlobal) WriteValue(true, global); WriteValue(false, user); }
             catch (Exception rollback) { throw new AggregateException("Startup could not be applied or fully restored. Review the startup status before retrying.", failure, rollback); }
             throw;
+        }
+    }
+    public static void MigrateOwnedCommands()
+    {
+        string executable = Environment.ProcessPath ?? "";
+        if (!Path.GetFileName(executable).Equals("RMPCS.exe", StringComparison.OrdinalIgnoreCase)) return;
+        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "RMPCS.Startup.exe"))) return;
+        // Preserve the user's existing opt-in and tray choice. Never replace unrelated values.
+        foreach (bool global in new[] { false, true })
+        {
+            string? current = ReadValue(global);
+            foreach (bool hidden in new[] { false, true })
+                if (current == $"\"{executable}\" --windows-startup" + (hidden ? " --start-in-tray" : ""))
+                    WriteValue(global, AppStartupPolicy.Command(executable, hidden));
         }
     }
 }

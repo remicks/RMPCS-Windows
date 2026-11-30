@@ -57,7 +57,7 @@ internal sealed class SetupWizardWindow : Window
         var welcomeBorder = new Border { CornerRadius = new(8), Padding = new(16), Child = overview }; welcomeBorder.SetResourceReference(Border.BackgroundProperty, "RaisedBrush");
         pages["Welcome"] = welcomeBorder;
         pages["Appearance"] = Panel(Labeled("App theme", theme), Labeled("Accent color", accent), Labeled("Font", font), Note("More palettes, custom HEX/RGB colors and the sidebar layout are in Settings."));
-        pages["Window"] = Panel(closeToTray, minimizeToTray, Labeled("Open the app on", startPage), Note("Starting RMPCS when you sign in is a separate, opt-in choice under Schedules. It is not enabled here."));
+        pages["Window"] = Panel(closeToTray, minimizeToTray, Labeled("Open the app on", startPage), Note("Starting RMPCS when you sign in is a separate, opt-in choice in Settings > Installation & automation. Windows asks for administrator approval before startup; cancelling leaves RMPCS closed. Startup is not enabled here."));
         pages["Updates"] = Panel(checkUpdates, previews, technical, notify, Note("Update checks contact api.github.com without credentials. No PC information or logs are sent."));
         pages["Safety"] = Panel(restorePoint, Note("Applies only to manual DISM, SFC and Search resets. If Windows can't confirm a new restore point, RMPCS asks before continuing."));
         var reviewBorder = new Border { CornerRadius = new(8), Padding = new(16), Child = reviewList }; reviewBorder.SetResourceReference(Border.BackgroundProperty, "RaisedBrush");

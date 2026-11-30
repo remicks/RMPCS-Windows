@@ -31,7 +31,7 @@ public partial class MainWindow : Window
     private void TrayHint(string text) { HideToTrayButton.ToolTip = SidebarTrayButton.ToolTip = text; }
     internal void ShowFromTray()
     {
-        Show(); WindowState = WindowState.Normal; Activate();
+        Show(); WindowState = WindowState.Normal; sidebarDock?.FitDesktopWindow(); Activate();
     }
     internal void HideToTray()
     {
@@ -55,7 +55,7 @@ public partial class MainWindow : Window
         AdminStatus.Text = admin ? "Administrator session" : "Standard session";
         ElevateButton.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
         SetBusy(false);
-        SourceInitialized += (_,_)=>{ThemeManager.ApplyTitleBar(this);if(!TestMode){var area=SystemParameters.WorkArea;MinWidth=Math.Min(MinWidth,area.Width);MinHeight=Math.Min(MinHeight,area.Height);Width=Math.Min(Width,area.Width);Height=Math.Min(Height,area.Height);}};
+        SourceInitialized += (_,_)=>ThemeManager.ApplyTitleBar(this);
         InitializePreferences();
         Activity.Text="";
     }
@@ -89,8 +89,10 @@ public partial class MainWindow : Window
         FileCleanupPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;
-        UndoAdminButton.IsEnabled = !value && admin && TaskSchedulerService.IsInstalled;
-        ApplyAdminPreference.IsEnabled = InstalledAdminChoice.IsEnabled = !value && admin && TaskSchedulerService.IsInstalled;
+        UndoAdminButton.IsEnabled = false;
+        UndoAdminButton.Visibility = Visibility.Collapsed;
+        InstalledAdminChoice.IsChecked = true;
+        ApplyAdminPreference.IsEnabled = InstalledAdminChoice.IsEnabled = false;
 
         RunButton.IsEnabled = AutomationPanel.IsEnabled = !value && admin;
         CareButton.IsEnabled = !value;

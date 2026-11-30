@@ -155,7 +155,7 @@ namespace RMPCS.Bootstrap
                 if (!Installer && !smoke && !preview && !progressCheck && Array.IndexOf(args, "--setup") < 0 && RuntimePresent())
                 {
                     using (var ownership = new HeldPayload(OpenVerifiedPayload()))
-                    { using (var app = Process.Start(new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RMPCS.exe")) { UseShellExecute = false, WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory })) app.WaitForExit(); }
+                    { using (var app = Process.Start(new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RMPCS.exe")) { UseShellExecute = true, Verb = "runas", WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory })) app.WaitForExit(); }
                     return 0;
                 }
                 int checkExit=0;
@@ -193,7 +193,7 @@ namespace RMPCS.Bootstrap
             for(int mask=0;mask<8;mask++)
             {
                 string arguments=SetupChoices.MsiArguments(@"C:\safe path\RMPCS.msi",(mask&1)!=0,(mask&2)!=0,(mask&4)!=0);
-                check(arguments.Contains("CREATE_DESKTOP="+((mask&1)!=0?"1":"0")) && arguments.Contains("CREATE_STARTMENU="+((mask&2)!=0?"1":"0")) && arguments.Contains("ALWAYS_ADMIN="+((mask&4)!=0?"1":"0")) && !arguments.Contains("RUN_AFTER"));
+                check(arguments.Contains("CREATE_DESKTOP="+((mask&1)!=0?"1":"0")) && arguments.Contains("CREATE_STARTMENU="+((mask&2)!=0?"1":"0")) && arguments.Contains("ALWAYS_ADMIN=1") && !arguments.Contains("RUN_AFTER"));
                 check(!arguments.Contains("REINSTALL")&&SetupChoices.MsiArguments(@"C:\safe path\RMPCS.msi",(mask&1)!=0,(mask&2)!=0,(mask&4)!=0,true).EndsWith(" REINSTALL=ALL REINSTALLMODE=omus"));
             }
             bool badPath=false;try{SetupChoices.MsiArguments("bad\"path",true,true,true);}catch(ArgumentException){badPath=true;}check(badPath);
@@ -306,7 +306,7 @@ namespace RMPCS.Bootstrap
                     if (restartRequired) throw new InvalidOperationException("The Microsoft runtime was installed but requires a Windows restart. Restart Windows, then open Launch-RMPCS.exe again. RMPCS was not launched.");
                     Stage("RMPCS is opening", "Verifying the portable application. This launcher keeps its payload files protected until the app closes.");
                     int code;
-                    using (var held = new Program.HeldPayload(Program.OpenVerifiedPayload())) code=await ExecuteAsync(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RMPCS.exe"), "", false);
+                    using (var held = new Program.HeldPayload(Program.OpenVerifiedPayload())) code=await ExecuteAsync(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RMPCS.exe"), "", true);
                     if(code!=0)throw new InvalidOperationException("RMPCS closed with exit code "+code+". Review the application before retrying.");
                     status.Text = "RMPCS session finished.";
                     sessionCompleted=true;

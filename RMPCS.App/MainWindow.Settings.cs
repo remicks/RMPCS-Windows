@@ -103,10 +103,9 @@ public partial class MainWindow
     private void RefreshInstallPreference()
     {
         bool installed = TaskSchedulerService.IsInstalled;
-        InstallModeLabel.Text = installed ? "Installed edition. Desktop and Start Menu entries are managed by setup." : "Portable/development edition. Automatic elevation and sign-in tasks require the protected installed copy.";
-        try { InstalledAdminChoice.IsChecked = installed && SettingsStore.AlwaysAdmin(); }
-        catch { InstallModeLabel.Text += " Administrator preference unavailable."; }
-        InstalledAdminChoice.IsEnabled = ApplyAdminPreference.IsEnabled = installed && admin && !busy;
+        InstallModeLabel.Text = installed ? "Installed edition. Desktop and Start Menu entries are managed by setup." : "Portable/development edition. Administrator access is required at every launch.";
+        InstalledAdminChoice.IsChecked = true;
+        InstalledAdminChoice.IsEnabled = ApplyAdminPreference.IsEnabled = false;
     }
     private void ApplyAdminPreference_Click(object sender, RoutedEventArgs e)
     {

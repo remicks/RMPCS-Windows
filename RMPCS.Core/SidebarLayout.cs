@@ -9,6 +9,14 @@ public readonly record struct ScreenArea(int Left, int Top, int Right, int Botto
 
 public static class SidebarLayout
 {
+    public static ScreenArea FitWindow(ScreenArea window, ScreenArea work, bool center = false)
+    {
+        if (work.Width <= 0 || work.Height <= 0) throw new ArgumentException("No usable monitor work area.");
+        int width = Math.Clamp(window.Width, 1, work.Width), height = Math.Clamp(window.Height, 1, work.Height);
+        int left = center ? work.Left + (work.Width - width) / 2 : Math.Clamp(window.Left, work.Left, work.Right - width);
+        int top = center ? work.Top + (work.Height - height) / 2 : Math.Clamp(window.Top, work.Top, work.Bottom - height);
+        return new(left, top, left + width, top + height);
+    }
     public static bool ValidMonitor(string? value) => value == "Current" ||
         (value is { Length: > 11 and <= 24 } && value.StartsWith(@"\\.\DISPLAY", StringComparison.Ordinal) &&
          value[11..].All(c => c is >= '0' and <= '9'));

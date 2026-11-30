@@ -100,7 +100,7 @@ foreach (var (property, valueName) in new[] { ("CREATE_DESKTOP", "Desktop"), ("C
     string restore = "Restore" + valueName, fallback = "Default" + valueName, normalize = "Normalize" + valueName;
     db.Row("CustomAction", restore, 51, property, "[" + previous + "]");
     db.Row("CustomAction", fallback, 51, property, "1");
-    db.Row("CustomAction", normalize, 51, property, "0");
+    db.Row("CustomAction", normalize, 51, property, property == "ALWAYS_ADMIN" ? "1" : "0");
     foreach (var sequence in new[] { "InstallUISequence", "InstallExecuteSequence" })
     {
         string gate = sequence == "InstallExecuteSequence" ? "UILevel < 5 AND " : "";
@@ -108,6 +108,7 @@ foreach (var (property, valueName) in new[] { ("CREATE_DESKTOP", "Desktop"), ("C
         db.Row(sequence, fallback, gate + "NOT " + property + " AND NOT " + previous, 56 + optionIndex * 2);
     }
     db.Row("InstallUISequence", normalize, "NOT " + property, 1150 + optionIndex);
+    if (property == "ALWAYS_ADMIN") db.Row("InstallExecuteSequence", normalize, "1", 1150 + optionIndex);
     optionIndex++;
 }
 foreach (var (id, folder, property) in new[] { ("StartMenu", "MENUFOLDER", "CREATE_STARTMENU"), ("Desktop", "DesktopFolder", "CREATE_DESKTOP") })
@@ -174,8 +175,8 @@ db.Sql("UPDATE `Control` SET `Text`='Choose how RMPCS fits into your desktop.\nW
 db.Sql("UPDATE `Control` SET `Height`=62 WHERE `Dialog_`='WelcomeDlg' AND `Control`='Body'");
 db.Sql("UPDATE `Control` SET `Control_Next`='DesktopChoice' WHERE `Dialog_`='WelcomeDlg' AND `Control`='Cancel'");
 db.Row("Control", "WelcomeDlg", "DesktopChoice", "CheckBox", 24, 159, 372, 18, 3, "CREATE_DESKTOP", "Create a desktop shortcut", "MenuChoice", null);
-db.Row("Control", "WelcomeDlg", "MenuChoice", "CheckBox", 24, 183, 372, 18, 3, "CREATE_STARTMENU", "Create a Start Menu entry", "AdminChoice", null);
-db.Row("Control", "WelcomeDlg", "AdminChoice", "CheckBox", 24, 207, 372, 18, 3, "ALWAYS_ADMIN", "Always request administrator access when opening RMPCS", "Continue", null);
+db.Row("Control", "WelcomeDlg", "MenuChoice", "CheckBox", 24, 183, 372, 18, 3, "CREATE_STARTMENU", "Create a Start Menu entry", "Continue", null);
+db.Row("Control", "WelcomeDlg", "AdminChoice", "Text", 24, 207, 372, 18, 3, null, "Administrator access is required every time RMPCS opens.", null, null);
 Dialog("RemoveDlg", "Remove RMPCS", "Remove the installed application and its startup/maintenance tasks.\n\nClose RMPCS first and allow active repairs to finish.\n\nSaved logs in your user profile are preserved.\n\nUse Windows Installed apps to repair the installation if needed.", "Remove", "Return", "[REMOVE]");
 foreach (var (action, number) in new (string,int)[] { ("FindRelatedProducts",25), ("AppSearch",50), ("LaunchConditions",100), ("CostInitialize",800), ("FileCost",900), ("CostFinalize",1000), ("ExecuteAction",1300) }) db.Row("InstallUISequence", action, null, number);
 db.Row("InstallUISequence", "WelcomeDlg", "NOT Installed", 750);

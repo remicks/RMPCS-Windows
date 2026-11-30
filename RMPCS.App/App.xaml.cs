@@ -14,6 +14,13 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Also fail closed when the managed DLL is invoked through dotnet, bypassing the native manifest.
+        if (!InstallLaunchPolicy.CanRun(new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)))
+        {
+            MessageBox.Show("Rusty's PC Toolkit requires administrator access. Open RMPCS.exe and approve the Windows permission prompt. If you cancel, RMPCS will not start.", "Administrator access required", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown(740);
+            return;
+        }
         if(e.Args.Length==3&&e.Args[0]=="--offline-redist-check")
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;
@@ -162,9 +169,8 @@ public partial class App : Application
         bool test = smoke || preview || traySmoke || themeCheck || sidebarCheck || presentationCheck || driveCheck || monitoringCheck || wizardCheck || trayCheck || fileToolsCheck;
         if (!test)
         {
-            try { if (LaunchPreference.RelaunchIfRequested(e.Args)) { Shutdown(); return; } }
-            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { /* UAC cancellation leaves a usable standard session. */ }
-            catch (Exception ex) { Dialogs.Show("Administrator launch could not complete. RMPCS will open in a standard session.\n\n" + ex.Message, "RMPCS"); }
+            try { AppStartupService.MigrateOwnedCommands(); }
+            catch (Exception ex) { Dialogs.Show("Windows startup could not be updated for administrator launch. Reapply it in Settings > Installation & automation.\n\n" + ex.Message, "RMPCS startup"); }
             try
             {
                 desktop = new DesktopSession();

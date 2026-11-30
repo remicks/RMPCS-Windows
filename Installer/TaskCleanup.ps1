@@ -30,6 +30,8 @@ try {
     # Loaded user hives can be cleaned without loading or rewriting offline profiles.
     $runPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
     $commands = @(('"' + $expectedExe + '" --windows-startup'), ('"' + $expectedExe + '" --windows-startup --start-in-tray'))
+    $startupLauncher = Join-Path $expectedRoot 'RMPCS.Startup.exe'
+    $commands += @(('"' + $startupLauncher + '" --windows-startup'), ('"' + $startupLauncher + '" --windows-startup --start-in-tray'))
     function Remove-OwnedStartup([Microsoft.Win32.RegistryKey]$root, [string]$path) {
         $key = $root.OpenSubKey($path, $true)
         try { if ($null -ne $key -and $commands -contains $key.GetValue('RustysPCToolkit', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)) { $key.DeleteValue('RustysPCToolkit', $false) } }

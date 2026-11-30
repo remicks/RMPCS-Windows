@@ -1,4 +1,10 @@
-# RMPCS 0.14.5 - Rusty's PC Toolkit
+# RMPCS 0.14.6 - Rusty's PC Toolkit
+
+## Window fit and required administrator access v0.14.6
+
+The main window now fits and centers inside the current monitor's work area before it appears, including at 1024 x 768. Reopening from the tray and display/DPI changes also clamp it to an available work area. The setup wizard points to **Settings > Installation & automation** for Windows startup.
+
+Installed and portable RMPCS now require administrator access on every launch. Approve the normal Windows UAC prompt; cancelling leaves the app closed. There is no standard-session fallback or switch to disable this requirement. The adjacent **RMPCS.Startup.exe** launcher requests approval at Windows sign-in, then opens the visible or tray-only app. Keep it beside RMPCS.exe. Existing matching Run entries for this Windows identity and the machine are migrated when the updated app first opens; other users should open the updated app once or reapply startup. No credentials are saved and no Windows protection is disabled. Windows tools and custom tray commands still run through the normal desktop shell.
 
 ## Overlay sensor stutter fix and faster scans v0.14.5
 
@@ -18,7 +24,7 @@ The left navigation now runs the full window height and the activity log sits on
 
 ## Windows startup, tray clicks and embedded activity log v0.14.2
 
-Settings > Installation & automation now offers **Start Rusty's PC Toolkit with Windows**, a **This Windows user / All Windows users** scope, and **Launch closed to the system tray** directly below. Use **Apply Windows startup** to save these Windows integration choices. User startup supports installed and portable copies; all-user startup requires administrator access and the protected installed copy. Sign-in launches run with normal user permissions. Existing elevated sign-in tasks for the current user are removed when applying the new setting with administrator access. Maintenance schedules are separate. Windows can independently disable a startup entry in Task Manager; reapply after moving a portable copy. Startup registrations are excluded from settings backup/restore and interface reset.
+Settings > Installation & automation now offers **Start Rusty's PC Toolkit with Windows**, a **This Windows user / All Windows users** scope, and **Launch closed to the system tray** directly below. Use **Apply Windows startup** to save these Windows integration choices. User startup supports installed and portable copies; all-user startup requires administrator access and the protected installed copy. Sign-in launches request administrator approval through RMPCS.Startup.exe; cancelling leaves the app closed. Existing elevated sign-in tasks for the current user are removed when applying the new setting with administrator access. Maintenance schedules are separate. Windows can independently disable a startup entry in Task Manager; reapply after moving a portable copy. Startup registrations are excluded from settings backup/restore and interface reset.
 
 A single left-click on the tray icon now opens a hidden/minimized main window; the next click hides it to the tray. Right-click > Open always opens it. The large right-hand results pane has been replaced by a compact, collapsible **Activity log** beneath the full-width tool page. It opens for output and keeps selectable text, scrolling, progress, manual run summaries and export. Sidebar mode retains its dedicated output page.
 

@@ -26,7 +26,7 @@ internal sealed class SidebarDock : IDisposable
     private readonly uint callback = RegisterWindowMessage("DegeneratesInc.RMPCS.Sidebar");
     private readonly uint taskbarCreated = RegisterWindowMessage("TaskbarCreated");
     private AppPreferences options = new();
-    private bool registered, positioning, disposed, fullscreen, haveRestore;
+    private bool registered, positioning, disposed, fullscreen, haveRestore, desktopPlaced;
     private NativeRect restore;
     private ScreenArea? reservation;
     private ScreenArea? lastPlaced;
@@ -88,6 +88,7 @@ internal sealed class SidebarDock : IDisposable
                 window.WindowState = restoreState == WindowState.Minimized ? WindowState.Normal : restoreState;
                 haveRestore = false;
             }
+            FitDesktopWindow(!desktopPlaced);
             return;
         }
         if (window.IsVisible && window.WindowState != WindowState.Minimized) Position();
@@ -96,7 +97,26 @@ internal sealed class SidebarDock : IDisposable
     private void VisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (!window.IsVisible) { timer.Stop(); Release(); }
+        else if (!options.SidebarEnabled) FitDesktopWindow(!desktopPlaced);
         else Queue();
+    }
+    internal void FitDesktopWindow(bool center = false)
+    {
+        if (disposed || positioning || options.SidebarEnabled || window.WindowState != WindowState.Normal) return;
+        var monitor = MonitorForWindow();
+        if (monitor is null || !GetWindowRect(hwnd, out var current)) return;
+        positioning = true;
+        try
+        {
+            double scale = Math.Max(96, GetDpiForWindow(hwnd)) / 96.0;
+            window.MinWidth = Math.Min(960, monitor.Work.Width / scale);
+            window.MinHeight = Math.Min(620, monitor.Work.Height / scale);
+            var fit = SidebarLayout.FitWindow(current.Area, monitor.Work.Area, center);
+            if (fit != current.Area && !SetWindowPos(hwnd, 0, fit.Left, fit.Top, fit.Width, fit.Height, 0x0014))
+                throw new Win32Exception();
+            desktopPlaced = true;
+        }
+        finally { positioning = false; }
     }
     private void StateChanged(object? sender, EventArgs e)
     {
@@ -207,7 +227,11 @@ internal sealed class SidebarDock : IDisposable
                 if (fullscreen) SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x0013); // HWND_BOTTOM, no move/size/activate.
             }
         }
-        if (message is 0x007E or 0x02E0 || (message == 0x001A && !positioning)) Queue(); // display/DPI/work-area changes.
+        if (message is 0x007E or 0x02E0 || (message == 0x001A && !positioning))
+        {
+            if (options.SidebarEnabled) Queue();
+            else if (!positioning) window.Dispatcher.BeginInvoke(() => FitDesktopWindow());
+        } // display/DPI/work-area changes.
         if (options.SidebarEnabled && window.IsVisible)
         {
             if (message == 0x0112 && ((wParam.ToInt64() & 0xFFF0) is 0xF000 or 0xF010 or 0xF030)) handled = true; // size/move/maximize

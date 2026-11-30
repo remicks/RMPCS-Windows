@@ -74,14 +74,10 @@ internal static class SettingsStore
         }
         catch { return false; } // Manual checking remains available when storage/coordination is unavailable.
     }
-    public static bool AlwaysAdmin()
-    {
-        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        using var key = machine.OpenSubKey(InstallKey);
-        return key?.GetValue("AlwaysAdmin") as string == "1";
-    }
+    public static bool AlwaysAdmin() => true;
     public static void SetAlwaysAdmin(bool enabled)
     {
+        if (!enabled) throw new InvalidOperationException("Administrator access is required and cannot be disabled.");
         if (!TaskSchedulerService.IsInstalled) throw new InvalidOperationException("This preference applies only to the protected installed copy.");
         using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
         using var key = machine.OpenSubKey(InstallKey, true) ?? throw new InvalidOperationException("Installation settings are missing. Repair the installation.");
@@ -94,14 +90,6 @@ internal static class SettingsStore
     private sealed record AdminUndo(bool Before, bool After, string Owner);
     public static bool UndoAdministrator()
     {
-        if (!TaskSchedulerService.IsInstalled) throw new InvalidOperationException("Use the protected installed copy.");
-        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        using var key = machine.OpenSubKey(InstallKey, true) ?? throw new InvalidOperationException("Installation settings unavailable.");
-        string json = key.GetValue("AdminPreferenceUndo") as string ?? throw new InvalidOperationException("No administrator preference undo record.");
-        if (json.Length > 1024) throw new InvalidOperationException("Invalid undo record.");
-        var undo = System.Text.Json.JsonSerializer.Deserialize<AdminUndo>(json) ?? throw new InvalidOperationException("Invalid undo record.");
-        if (undo.Owner != System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value || key.GetValue("AlwaysAdmin") as string != (undo.After ? "1" : "0")) throw new InvalidOperationException("Undo owner/state conflict. The current preference was preserved.");
-        key.SetValue("AlwaysAdmin", undo.Before ? "1" : "0", RegistryValueKind.String);
-        try { key.DeleteValue("AdminPreferenceUndo", false); } catch { } return undo.Before;
+        throw new InvalidOperationException("Administrator access is required and cannot be undone.");
     }
 }

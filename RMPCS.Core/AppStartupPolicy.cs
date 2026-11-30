@@ -11,10 +11,11 @@ public static class AppStartupPolicy
         if (!Path.IsPathFullyQualified(executable) || executable.StartsWith(@"\\", StringComparison.Ordinal) ||
             executable.Any(c => c == '"' || char.IsControl(c)) || !Path.GetFileName(executable).Equals("RMPCS.exe", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Use the local RMPCS.exe application.");
-        return $"\"{executable}\" --windows-startup" + (startInTray ? " --start-in-tray" : "");
+        string launcher = Path.Combine(Path.GetDirectoryName(executable)!, "RMPCS.Startup.exe");
+        return $"\"{launcher}\" --windows-startup" + (startInTray ? " --start-in-tray" : "");
     }
     public static bool CanApply(AppStartupScope scope, bool existingGlobal, bool legacyTask, bool administrator, bool installed) =>
-        Enum.IsDefined(scope) && (!(scope == AppStartupScope.AllUsers || existingGlobal || legacyTask) || administrator) &&
+        Enum.IsDefined(scope) && administrator &&
         (scope != AppStartupScope.AllUsers || installed);
     public static bool IsWindowsStartup(IEnumerable<string> args) => args.Contains("--windows-startup");
     public static bool StartHidden(IEnumerable<string> args) => args.Contains("--startup") ||
