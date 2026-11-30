@@ -3,8 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using RMPCS.Core;
 
-// v0.15.0: problem reports, verified update download, drive health, startup inventory, run comparison.
-internal static class Version15Checks
+// v0.14.8: problem reports, verified update download, drive health, startup inventory, run comparison.
+internal static class Version0148Checks
 {
     private sealed class FakeServer(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
     {

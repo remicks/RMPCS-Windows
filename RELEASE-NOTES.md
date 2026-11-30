@@ -1,4 +1,4 @@
-RMPCS v0.15.0 - Problem reports, verified updates, drive health and startup coverage
+RMPCS v0.14.8 - Problem reports, verified updates, drive health and startup coverage
 
 New
 - Problem reports and freeze watchdog: an unexpected error now saves a local report and RMPCS keeps running, with one notice at most every 30 seconds. A background check records when the window stops responding for more than three seconds and then recovers (at most five per session, a minute apart). Reports are RMPCS-problem-*.txt files in the logs folder: they appear in History, follow its 30-day retention and include the version, page, recent actions and error details. Nothing is uploaded. Self-check modes keep default behavior so a failing check can never be hidden.
