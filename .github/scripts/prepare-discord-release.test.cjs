@@ -105,3 +105,18 @@ test('explicit tests are labeled without claiming a new release', () => {
   assert.equal(testMessage(prepared,false),prepared);
   assert.ok(marked.body.length<3800);
 });
+
+test('unified setup releases require the EXEs and portable files without a separate MSI', () => {
+  for (const version of ['0.14.14','0.14.15','0.15.0','1.0.0']) {
+    const value=JSON.parse(JSON.stringify(release()).replaceAll('0.9.2',version));
+    value.assets[0].name=`RMPCS-Setup-${version}-x64.exe`;
+    value.assets[0].browser_download_url=`${base}/releases/download/v${version}/${value.assets[0].name}`;
+    value.assets=value.assets.filter(a=>!a.name.endsWith('.msi'));
+    for(const name of [`RMPCS-Offline-Setup-${version}-x64.exe`,`RMPCS-v${version}-win-x64-offline-portable.zip`])value.assets.push({name,size:100,state:'uploaded',browser_download_url:`${base}/releases/download/v${version}/${name}`});
+    assert.match(prepareRelease(value,`v${version}`).body,/Install RMPCS/);
+    value.assets=value.assets.filter(a=>!a.name.startsWith('RMPCS-Offline-Setup'));
+    assert.throws(()=>prepareRelease(value,`v${version}`));
+  }
+  const old=release();old.assets=old.assets.filter(a=>!a.name.endsWith('.msi'));
+  assert.throws(()=>prepareRelease(old,'v0.9.2'));
+});

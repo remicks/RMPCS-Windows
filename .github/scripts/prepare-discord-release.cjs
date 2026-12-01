@@ -41,7 +41,9 @@ function prepareRelease(release, tag) {
   const [major, minor, patch] = version.split('.').map(Number);
   const legacyRelease = major === 0 && (minor < 13 || minor === 13 && patch <= 8);
   const setupName = legacyRelease && !release.assets?.some(a => a.name === versionedSetup) ? 'RMPCS.Setup.exe' : versionedSetup;
-  const names = [setupName, `RMPCS-Setup-${version}-x64.msi`, `RMPCS-v${version}-win-x64-portable.zip`, `RMPCS-v${version}-icons.zip`, `RMPCS-v${version}.zip`, 'RUNTIMES.md', 'SHA256SUMS.txt'];
+  const names = [setupName, `RMPCS-v${version}-win-x64-portable.zip`, `RMPCS-v${version}-icons.zip`, `RMPCS-v${version}.zip`, 'RUNTIMES.md', 'SHA256SUMS.txt'];
+  const unifiedSetup = major > 0 || minor > 14 || minor === 14 && patch >= 14;
+  if (!unifiedSetup) names.push(`RMPCS-Setup-${version}-x64.msi`);
   const offline = major > 0 || minor > 14 || minor === 14 && patch >= 1;
   if (offline) names.push(`RMPCS-Offline-Setup-${version}-x64.exe`, `RMPCS-v${version}-win-x64-offline-portable.zip`);
   if (!Array.isArray(release.assets) || !names.every(name => release.assets.filter(a => a.name === name && a.state === 'uploaded' && Number.isSafeInteger(a.size) && a.size > 0 && a.browser_download_url === `${BASE}/releases/download/${tag}/${name}`).length === 1)) throw new Error('Release files are missing or still uploading. No announcement prepared.');
