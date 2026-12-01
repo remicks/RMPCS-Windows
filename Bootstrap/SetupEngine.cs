@@ -10,6 +10,14 @@ namespace RMPCS.Bootstrap
     // Only presentation is replaced; no second MSI wizard is displayed.
     internal sealed partial class SetupForm
     {
+        // Native INSTALLMESSAGE values from msi.h; low bits carry message-box flags.
+        private enum InstallerMessageKind : uint
+        {
+            Fatal=0, Error=0x01000000, Warning=0x02000000, User=0x03000000,
+            Info=0x04000000, FilesInUse=0x05000000, ResolveSource=0x06000000,
+            OutOfDiskSpace=0x07000000, ActionStart=0x08000000, ActionData=0x09000000,
+            Progress=0x0A000000, RestartFilesInUse=0x19000000
+        }
         private bool msiActive;
         private volatile bool msiCancel;
         private string msiError;
@@ -34,7 +42,7 @@ namespace RMPCS.Bootstrap
                     NativeInstallerUi callback=InstallerMessage;
                     IntPtr owner=IntPtr.Zero;
                     uint previous=MsiSetInternalUI(2,ref owner); // INSTALLUILEVEL_NONE
-                    IntPtr old=MsiSetExternalUIW(callback,0x7FFF,IntPtr.Zero);
+                    IntPtr old=MsiSetExternalUIW(callback,0x7FFF | (1u<<25),IntPtr.Zero);
                     try{return unchecked((int)MsiInstallProductW(path,properties));}
                     finally{MsiRestoreExternalUI(old,0,IntPtr.Zero);MsiSetInternalUI(previous,ref owner);GC.KeepAlive(callback);}
                 });
@@ -46,35 +54,45 @@ namespace RMPCS.Bootstrap
         }
         private int InstallerMessage(IntPtr context,uint type,string message)
         {
-            try
-            {
-                uint kind=type&0xFF000000;
-                if(msiCancel && (kind==0x0A000000 || kind==0x08000000))
-                {msiCancel=false;return 2;} // IDCANCEL once; subsequent rollback must finish.
-                if(kind==0x02000000 || kind==0x00000000)msiError=message;
-                if(kind==0x05000000 || kind==0x19000000)
-                {msiError="Files are in use. Close RMPCS and retry setup.";return 3;} // Abort; never close another application.
-                if(kind==0x0A000000 || kind==0x09000000)
-                {
-                    if(kind==0x0A000000)ReadInstallerProgress(message);
-                    else msiPosition+=msiReverse?-msiStep:msiStep;
-                    int percent=msiTotal>0?(int)Math.Max(0,Math.Min(100,msiPosition*100d/msiTotal)):-1;
-                    Invoke((Action)delegate {progress.Style=percent<0?ProgressBarStyle.Marquee:ProgressBarStyle.Blocks;if(percent>=0)progress.Value=percent;});
-                }
-                else if(kind==0x08000000)
-                    Invoke((Action)delegate {status.Text=message;});
-                else if(kind==0x02000000 || kind==0x03000000 || kind==0x04000000 || kind==0x00000000)
-                {
-                    // Honour the engine's button contract; never silently ignore an error.
-                    int buttons=(int)(type&0xF);
-                    return (int)(DialogResult)Invoke((Func<DialogResult>)delegate {
-                        return MessageBox.Show(this,message,"RMPCS Setup",buttons<=5?(MessageBoxButtons)buttons:MessageBoxButtons.OK,
-                            kind==0x03000000?MessageBoxIcon.Warning:MessageBoxIcon.Error,MessageBoxDefaultButton.Button1);
-                    });
-                }
-                return kind==0x06000000?0:1; // ResolveSource must be left to the engine.
-            }
+            try { return HandleInstallerMessage(type,message,ShowInstallerDialog); }
             catch(Exception){return -1;} // Never unwind managed exceptions through native MSI.
+        }
+        private int HandleInstallerMessage(uint type,string message,Func<uint,string,DialogResult> dialog)
+        {
+            var kind=(InstallerMessageKind)(type&0xFF000000);
+            // INFO includes successful "Action ended ... Return value 1" diagnostics.
+            // These are log-only messages, never a dialog or an installation error.
+            if(kind==InstallerMessageKind.Info)return 1;
+            if(msiCancel && (kind==InstallerMessageKind.Progress || kind==InstallerMessageKind.ActionStart))
+            {msiCancel=false;return 2;} // IDCANCEL once; subsequent rollback must finish.
+            if(kind==InstallerMessageKind.Error || kind==InstallerMessageKind.Fatal || kind==InstallerMessageKind.OutOfDiskSpace)msiError=message;
+            if(kind==InstallerMessageKind.FilesInUse || kind==InstallerMessageKind.RestartFilesInUse)
+            {msiError="Files are in use. Close RMPCS and retry setup.";return 3;} // Abort; never close another application.
+            if(kind==InstallerMessageKind.Progress || kind==InstallerMessageKind.ActionData)
+            {
+                if(kind==InstallerMessageKind.Progress)ReadInstallerProgress(message);
+                else msiPosition+=msiReverse?-msiStep:msiStep;
+                int percent=msiTotal>0?(int)Math.Max(0,Math.Min(100,msiPosition*100d/msiTotal)):-1;
+                Invoke((Action)delegate {progress.Style=percent<0?ProgressBarStyle.Marquee:ProgressBarStyle.Blocks;if(percent>=0)progress.Value=percent;});
+            }
+            else if(kind==InstallerMessageKind.ActionStart)
+                Invoke((Action)delegate {status.Text=message;});
+            else if(kind==InstallerMessageKind.Error || kind==InstallerMessageKind.Warning || kind==InstallerMessageKind.User || kind==InstallerMessageKind.Fatal || kind==InstallerMessageKind.OutOfDiskSpace)
+            {
+                return (int)dialog(type,message);
+            }
+            return kind==InstallerMessageKind.ResolveSource?0:1; // ResolveSource must be left to the engine.
+        }
+        private DialogResult ShowInstallerDialog(uint type,string message)
+        {
+            int buttons=(int)(type&0xF),defaultButton=(int)(type&0x300);
+            var kind=(InstallerMessageKind)(type&0xFF000000);
+            var icon=(MessageBoxIcon)(type&0xF0);
+            if(icon==MessageBoxIcon.None)icon=kind==InstallerMessageKind.Warning?MessageBoxIcon.Warning:kind==InstallerMessageKind.User?MessageBoxIcon.Question:MessageBoxIcon.Error;
+            return (DialogResult)Invoke((Func<DialogResult>)delegate {
+                return MessageBox.Show(this,message,"RMPCS Setup",buttons<=5?(MessageBoxButtons)buttons:MessageBoxButtons.OK,
+                    icon,defaultButton<=0x200?(MessageBoxDefaultButton)defaultButton:MessageBoxDefaultButton.Button1);
+            });
         }
         private void ReadInstallerProgress(string message)
         {

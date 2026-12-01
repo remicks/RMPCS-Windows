@@ -50,6 +50,7 @@ namespace RMPCS.Bootstrap
             check(!sensorChoice.Checked&&optionsPage.Controls.Contains(sensorChoice)&&sensorChoice.Enabled);
             check(sensorChoice.Bottom<optionsPage.Height&&sensorChoice.Top>adminChoice.Bottom);
             check(Text.EndsWith(Program.VersionLabel)&&versionFooter);
+            VerifyInstallerMessages(check);
             ReadInstallerProgress("1: 0 2: 200 3: 0 4: 0");ReadInstallerProgress("1: 2 2: 60");check(msiTotal==200&&msiPosition==60);
             ReadInstallerProgress("1: 3 2: 100");check(msiTotal==300);
             ReadInstallerProgress("1: 0 2: 200 3: 1 4: 0");ReadInstallerProgress("1: 2 2: 30");check(msiPosition==170&&msiReverse);
@@ -76,6 +77,25 @@ namespace RMPCS.Bootstrap
             catch(OperationCanceledException){blocked=true;}
             check(blocked&&!installing);
             return count;
+        }
+        private void VerifyInstallerMessages(Action<bool> check)
+        {
+            int dialogs=0;
+            Func<uint,string,DialogResult> dialog=delegate(uint type,string message){dialogs++;return DialogResult.Retry;};
+            msiError=null;
+            check(HandleInstallerMessage(0x04000000,"=== Logging started: fixture ===",dialog)==1&&dialogs==0&&msiError==null);
+            for(int i=0;i<2000;i++)
+                if(InstallerMessage(IntPtr.Zero,0x04000000,"Action ended 21:26:11: CostInitialize. Return value 1.")!=1)
+                    throw new InvalidOperationException("Informational message callback failed.");
+            check(dialogs==0&&msiError==null);
+            check(HandleInstallerMessage(0x02000000,"Fixture warning",dialog)==(int)DialogResult.Retry&&dialogs==1&&msiError==null);
+            check(HandleInstallerMessage(0x01000000,"Fixture installation error",dialog)==(int)DialogResult.Retry&&dialogs==2&&msiError=="Fixture installation error");
+            check(HandleInstallerMessage(0x04000000,"Action ended with Return value 3.",dialog)==1&&dialogs==2&&msiError=="Fixture installation error");
+            check(HandleInstallerMessage(0x03000105,"Fixture retry/cancel request",dialog)==(int)DialogResult.Retry&&dialogs==3);
+            check(HandleInstallerMessage(0x00000000,"Fixture fatal exit",dialog)==(int)DialogResult.Retry&&dialogs==4&&msiError=="Fixture fatal exit");
+            check(HandleInstallerMessage(0x07000000,"Fixture disk space error",dialog)==(int)DialogResult.Retry&&dialogs==5&&msiError=="Fixture disk space error");
+            check(HandleInstallerMessage(0x06000000,"Fixture source request",dialog)==0&&dialogs==5);
+            msiError=null;
         }
     }
 }

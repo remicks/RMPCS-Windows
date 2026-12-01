@@ -1,4 +1,8 @@
-# RMPCS 0.14.14 - Rusty's PC Toolkit
+# RMPCS 0.14.15 - Rusty's PC Toolkit
+
+## Installer message hotfix v0.14.15
+
+Fixed routine Windows Installer log events appearing as error dialogs in install, upgrade and repair. Actual error/warning/user-request handling is preserved, with regression checks against a 2,000-message diagnostic stream. Existing 0.14.14 installations can upgrade normally.
 
 ## Unified setup and desktop overlay v0.14.14
 

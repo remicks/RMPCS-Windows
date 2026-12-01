@@ -1,10 +1,9 @@
-RMPCS v0.14.14 - Unified setup and desktop overlay
+RMPCS v0.14.15 - Installer message hotfix
 
-- The normal and offline Setup EXEs use a dark RMPCS wizard with installation progress in the same window. Windows Installer remains the internal engine for upgrades, repair, rollback and uninstall; the separate MSI download has been retired.
-- Setup requests administrator approval at launch. The verified Microsoft runtime installs in the background after consent; optional temperature-driver review/vendor setup remains separate and opt-in.
-- Added Pin to desktop to overlay Settings and the right-click menu. It keeps the overlay and detached widgets behind ordinary application windows and excludes Always on top.
-- Removed overlay scale captions and the routine status footer. Scale explanations remain in hover text; stale-reading warnings remain visible.
-- Moved the in-app sensor-read permission, component setup and discovery status above the sensor list. Empty lists explain the next step. Discovery validates all pinned libraries, allows 30 seconds for initialization, resets stale category filters and reports specific failures.
-- Sensor setup stays available to verify the libraries even when PawnIO is already installed. Monitoring and low-level reads still require separate opt-in.
+- Fixed informational Windows Installer log messages being displayed as error dialogs during installation, upgrade and repair, including Logging started and Action ended / Return value 1.
+- Replaced raw message-type comparisons with named native constants. Actual errors, warnings, user requests and insufficient-space messages retain their correct handling; informational messages cannot overwrite the recorded failure cause.
+- Preserved message-box buttons, icon and default-button flags, and subscribed explicitly to Restart Manager file-in-use messages.
+- Added callback regression checks for a 2,000-message informational stream, real failure categories, user-response return values and source-resolution delegation.
+- Existing installations of 0.14.14 can upgrade normally. No uninstall, version-registry editing or automatic cleanup is required by this fix. An interrupted transaction may still require Windows Installer recovery; use setup's Cancel action and allow rollback to finish.
 
-Verification and remaining live checks are recorded in DEVELOPMENT-CHECKS-0.14.14.md.
+Live upgrade/repair completion remains to be verified on an administrator test system. Synthetic checks do not install or repair RMPCS.
