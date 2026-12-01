@@ -85,12 +85,17 @@ public partial class MainWindow
                 fixture.Status(TrayLook.Ready); Check(fixture.Look == TrayLook.Ready, "the tray returns to the Ready look");
             }
             Check(TrayIconFactory.Create(TrayLook.Attention, 16) is var small && small != IntPtr.Zero && DestroyIcon(small), "status icons also draw at the 16-pixel tray size");
-            Check(MainTabs.Template.FindName("NavCarePause", MainTabs) is Button { IsEnabled: true } && MainTabs.Template.FindName("NavVersion", MainTabs) is TextBlock version && version.Text == "v" + AppVersion,
-                "navigation footer shows the pause action and the version");
+            SetCareRunning(false);
+            Check(MainTabs.Template.FindName("NavCarePause", MainTabs) is Button { IsEnabled: false } && FooterVersion.Text == "v" + AppVersion && MainTabs.Template.FindName("NavQuit", MainTabs) is Button,
+                "idle navigation disables Pause, keeps Quit below it, and moves the version to the main footer");
+            bool idlePaused=carePausedState==true;NavCarePause_Click(this,new RoutedEventArgs());
+            Check(carePausedState==idlePaused,"disabled navigation pause cannot change scheduled-care state through its handler");
+            SetCareRunning(true);
             bool pausedBefore = carePausedState == true; NavCarePause_Click(this, new RoutedEventArgs());
             Check(carePausedState == !pausedBefore && MainTabs.Template.FindName("NavCarePauseLabel", MainTabs) is TextBlock label && label.Text == (pausedBefore ? "Pause care" : "Resume care"),
                 "the navigation pause action toggles its label (test session: nothing saved)");
             NavCarePause_Click(this, new RoutedEventArgs());
+            SetCareRunning(false);
             var withUpdates = new TrayMenuPreferences { Items = [new("app.updates", ""), new("app.settings", "")] }.Normalize();
             var listed = BuildTrayMenuItems(withUpdates).OfType<MenuItem>().Select(m => m.Header as string).ToArray();
             Check(listed.SequenceEqual(new[] { "RMPCS settings" }), "the optional updates action is not repeated beside the built-in item");

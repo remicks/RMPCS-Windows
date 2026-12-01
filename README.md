@@ -1,4 +1,11 @@
-# RMPCS 0.14.12 - Rusty's PC Toolkit
+# RMPCS 0.14.13 - Rusty's PC Toolkit
+
+## Resizable navigation and window actions v0.14.13
+
+- Removed the desktop header's Updates and Hide to tray shortcuts. Settings and the tray menu retain their existing actions.
+- Resize the left navigation using its divider, or focus it and use Left/Right. Width is bounded, remembered per Windows identity, and keeps the activity log aligned.
+- Quit RMPCS is beneath Pause care; the version is at the bottom right. Compact sidebar mode retains a Quit action.
+- The navigation Pause/Resume care button is disabled while idle or during unrelated checks. During a care run it keeps its existing scheduled-care behavior: future scheduled runs are skipped/resumed, while the current task continues. The tray switch remains available while idle so scheduled care can always be resumed.
 
 ## Gaming overlay v0.14.12
 

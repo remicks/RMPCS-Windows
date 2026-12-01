@@ -61,7 +61,7 @@ public partial class MainWindow
             ResultsHint.Text = enabled ? "Help explains each tool. Choose Results & activity above to review output." : "Help explains each tool. Output opens in the activity log below.";
             MainTabs.Padding = new Thickness(enabled ? 12 : 16);
             ResultsPanel.Padding = new Thickness(12);
-            ResultsPanel.Margin = enabled ? new Thickness(0) : new Thickness(190,10,0,0);
+            AlignNavigationResults();SidebarQuitButton.Visibility=enabled?Visibility.Visible:Visibility.Collapsed;
             Grid.SetColumn(ResultsPanel, 0);
             Grid.SetRow(ResultsPanel, enabled ? 0 : 1);
             Grid.SetColumnSpan(ResultsPanel, 3);

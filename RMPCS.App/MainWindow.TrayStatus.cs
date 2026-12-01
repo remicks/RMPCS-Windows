@@ -41,7 +41,8 @@ public partial class MainWindow
     // ---- Pause automatic care ----
     internal bool? CarePausedForTray() => carePausedState;
     internal void ToggleCarePauseFromTray() => ToggleCarePause();
-    private void NavCarePause_Click(object sender, RoutedEventArgs e) => ToggleCarePause();
+    private void NavCarePause_Click(object sender, RoutedEventArgs e)
+    {if(NavigationLayout.CanPauseScheduledCare(careRunning,carePausedState))ToggleCarePause();}
     private void ToggleCarePause()
     {
         if (carePausedState is not bool paused) { Status.Text = "The automatic-care pause setting could not be read."; return; }
@@ -63,9 +64,9 @@ public partial class MainWindow
             label.Text = carePausedState is null ? "Pause unknown" : paused ? "Resume care" : "Pause care";
             icon.Text = paused ? "" : ""; // play / pause
             button.Tag = paused ? "Selected" : null;
-            button.IsEnabled = carePausedState is not null;
+            button.IsEnabled = NavigationLayout.CanPauseScheduledCare(careRunning,carePausedState);
+            button.ToolTip = careRunning ? "Pause future scheduled care; the current run continues. The tray switch is also available." : "Available during a care run in this window. Use the tray menu to pause or resume scheduled care while idle.";
         }
-        if (MainTabs.Template.FindName("NavVersion", MainTabs) is TextBlock version) { version.Text = "v" + AppVersion; version.ToolTip = "Rusty's PC Toolkit / RMPCS " + AppVersion; }
     }
     private void NavFooter_Loaded(object sender, RoutedEventArgs e) => RefreshCarePauseControls();
 

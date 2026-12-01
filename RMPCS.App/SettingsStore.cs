@@ -54,6 +54,17 @@ internal static class SettingsStore
         }
         catch { } // Best effort: the window simply opens centered next time.
     }
+    // Navigation sizing is layout state, so dragging never replaces the Settings undo record.
+    public static double LoadNavigationWidth()
+    {
+        try{using var key=Registry.CurrentUser.OpenSubKey(UserKey);return key?.GetValue("NavigationWidth") is int width?NavigationLayout.Width(width):NavigationLayout.DefaultWidth;}
+        catch{return NavigationLayout.DefaultWidth;}
+    }
+    public static void SaveNavigationWidth(double width)
+    {
+        try{using var key=Registry.CurrentUser.CreateSubKey(UserKey,true);key.SetValue("NavigationWidth",(int)Math.Round(NavigationLayout.Width(width)),RegistryValueKind.DWord);}
+        catch{ } // Resizing still works for this session when settings are unavailable.
+    }
     // First-run setup wizard state for this Windows identity.
     public static bool HasSavedPreferences()
     {

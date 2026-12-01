@@ -28,8 +28,8 @@ public partial class MainWindow : Window
             (preferences.ShowTaskbarButton ? "" : "No taskbar button: reopen from the tray. ") + "Use Settings to change window behavior.");
     }
     internal void TrayUnavailable() => TrayHint("Tray unavailable. Closing will exit RMPCS.");
-    // Tray behavior is explained where it applies: on the Hide to tray buttons.
-    private void TrayHint(string text) { HideToTrayButton.ToolTip = SidebarTrayButton.ToolTip = text; }
+    // Compact sidebar tray action explains the saved close/minimize behavior.
+    private void TrayHint(string text) { SidebarTrayButton.ToolTip = text; }
     internal void ShowFromTray()
     {
         Show(); WindowState = WindowState.Normal; sidebarDock?.FitDesktopWindow(); Activate();
@@ -60,7 +60,7 @@ public partial class MainWindow : Window
         SetBusy(false);
         SourceInitialized += (_,_)=>ThemeManager.ApplyTitleBar(this);
         InitializePreferences();
-        InitializePortedOptions();
+        InitializePortedOptions();InitializeNavigationLayout();
         Activity.Text="";
     }
     public void CheckAdministrator(bool showWarning = true)
@@ -153,7 +153,7 @@ public partial class MainWindow : Window
         if (plan.Restart) notice += "\nSAVE ALL WORK. Windows may force applications to close at the end of the restart countdown.";
         if (!Confirm(notice)) return;
         RunSummaryText.Clear(); SummaryExpander.Visibility = Visibility.Collapsed;
-        SetBusy(true); ShowSidebarResults(); stopRequested = false;
+        SetCareRunning(true);SetBusy(true); ShowSidebarResults(); stopRequested = false;
         try
         {
             using var lease = RunLease.Acquire();
@@ -184,7 +184,7 @@ public partial class MainWindow : Window
             NotifyCompletion(session.Error is null ? CompletionNotices.From(result) : CompletionNotice.NeedsReview);
         }
         catch (Exception ex) { Status.Text = "Unable to complete maintenance."; Log(ex.Message); NotifyCompletion(CompletionNotice.NeedsReview); }
-        finally { SetBusy(false); RefreshHistory(); }
+        finally { SetCareRunning(false);SetBusy(false); RefreshHistory(); }
     }
     private async void Preview_Click(object sender, RoutedEventArgs e)
     {

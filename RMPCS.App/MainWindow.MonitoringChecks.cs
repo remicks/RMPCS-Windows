@@ -13,6 +13,7 @@ public partial class MainWindow
         void Check(bool value, string label) { if (!value) throw new InvalidDataException(label); checks++; }
         var initial = preferences;
         await VerifyGamingUiAsync(output+".gaming.txt");
+        await VerifyNavigationLayoutUiAsync(output+".navigation.txt");
         try
         {
             var sensorReview=new SensorSetupWindow(this);
