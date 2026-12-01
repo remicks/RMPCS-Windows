@@ -18,14 +18,14 @@ namespace RMPCS.Bootstrap
         private readonly Label[] steps=new Label[4];
         private int page;
         private bool completed;
-        private static readonly Color Ink=Color.FromArgb(28,36,48), Muted=Color.FromArgb(94,105,121), Accent=Color.FromArgb(190,43,78);
+        private static readonly Color Ink=SystemInformation.HighContrast?SystemColors.WindowText:Color.FromArgb(242,240,248), Muted=SystemInformation.HighContrast?SystemColors.WindowText:Color.FromArgb(178,173,193), Accent=SystemInformation.HighContrast?SystemColors.Highlight:Color.FromArgb(190,43,78), Surface=SystemInformation.HighContrast?SystemColors.Window:Color.FromArgb(25,22,35), Canvas=SystemInformation.HighContrast?SystemColors.Window:Color.FromArgb(16,15,24);
         private static Label TextLabel(string text,int x,int y,int w,int h,float size,Color color)
         { return new Label { Text=text,Left=x,Top=y,Width=w,Height=h,ForeColor=color,Font=new Font("Segoe UI",size),BackColor=Color.Transparent }; }
         private static void StyleButton(Button button,bool primary)
         {
             button.FlatStyle=FlatStyle.Flat; button.FlatAppearance.BorderSize=primary?0:1;
             button.FlatAppearance.BorderColor=Color.FromArgb(211,218,227);
-            button.BackColor=primary?Accent:Color.White; button.ForeColor=primary?Color.White:Ink;
+            button.BackColor=primary?Accent:Surface; button.ForeColor=primary?(SystemInformation.HighContrast?SystemColors.HighlightText:Color.White):Ink;
             button.Font=new Font("Segoe UI",10); button.Cursor=Cursors.Hand; button.UseVisualStyleBackColor=false;
         }
         private static bool ReadChoice(string name)
@@ -58,11 +58,11 @@ namespace RMPCS.Bootstrap
             AutoScaleDimensions=new SizeF(96,96); AutoScaleMode=AutoScaleMode.Dpi;
             ClientSize=new Size(900,610); StartPosition=FormStartPosition.CenterScreen;
             FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
-            BackColor=Color.FromArgb(245,247,250); ForeColor=Ink; Font=new Font("Segoe UI",10);
+            BackColor=Canvas; ForeColor=Ink; Font=new Font("Segoe UI",10);
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             Bitmap brandImage;
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("BrandArtwork")) using(var image=Image.FromStream(stream)) brandImage=new Bitmap(image);
-            var rail=new Panel {Left=0,Top=0,Width=232,Height=610,BackColor=Color.White};
+            var rail=new Panel {Left=0,Top=0,Width=232,Height=610,BackColor=Surface};
             var artwork=new PictureBox {Left=26,Top=30,Width=58,Height=58,SizeMode=PictureBoxSizeMode.Zoom,Image=brandImage,AccessibleName="RMPCS icon"};
             rail.Controls.Add(artwork);
             rail.Controls.Add(TextLabel("RMPCS",94,35,130,32,20,Ink));
@@ -74,7 +74,7 @@ namespace RMPCS.Bootstrap
             Controls.Add(rail);
             heading.SetBounds(270,34,590,44); heading.Font=new Font("Segoe UI",25,FontStyle.Bold);
             caption.SetBounds(272,92,588,50); caption.ForeColor=Muted;
-            foreach(var panel in new[] {requirementsPage,optionsPage,operationPage,finishPage}) {panel.SetBounds(270,158,590,331);panel.BackColor=Color.White;Controls.Add(panel);}
+            foreach(var panel in new[] {requirementsPage,optionsPage,operationPage,finishPage}) {panel.SetBounds(270,158,590,331);panel.BackColor=Surface;Controls.Add(panel);}
             requirementsPage.Controls.Add(TextLabel("Everything you need, in one place",22,22,546,32,15,Ink));
             status.SetBounds(22,67,546,84); status.ForeColor=Muted;
             status.Text=Program.RuntimePresent()?"Microsoft .NET 10 Desktop Runtime is ready.\nContinue to choose how RMPCS is installed.":"Microsoft .NET 10 Desktop Runtime is required.\nSetup can install the verified Microsoft runtime for you.";
@@ -94,11 +94,16 @@ namespace RMPCS.Bootstrap
             Choice(optionsPage,menuChoice,"Add RMPCS to the Start Menu","Find the toolkit through Start and Windows Search.",76,ReadChoice("StartMenu"));
             Choice(optionsPage,adminChoice,"Administrator access is required","Windows asks for approval before RMPCS opens. Cancelling stops launch.",144,true);
             adminChoice.Enabled=false;
+            // Native disabled checkbox text is nearly black on a dark surface. Keep the mandatory
+            // indicator disabled while painting its readable label with the normal theme color.
+            adminChoice.AccessibleName=adminChoice.Text;adminChoice.Text="";
+            optionsPage.Controls.Add(TextLabel("Administrator access is required",45,147,494,26,11,Ink));
             if(PawnIoReady())
             {
                 // Same rule as the app (PawnIO 2.2.0+ registered with Windows): nothing to install, so the option is shown greyed out.
-                Choice(optionsPage,sensorChoice,"Temperature sensor driver already installed","PawnIO 2.2.0 or newer is on this PC. For in-app sensors, open RMPCS > Monitoring > System overlay > Temperature sources after setup.",212,false);
-                sensorChoice.Enabled=false;
+                Choice(optionsPage,sensorChoice,"Temperature sensor driver already installed","PawnIO 2.2.0+ is installed. Verify/install the separate sensor libraries after RMPCS installs; monitoring stays off.",212,false);
+                sensorChoice.Enabled=true;
+                sensorChoice.Text="Verify / install temperature sensor components";
             }
             else Choice(optionsPage,sensorChoice,"Review / install optional temperature sensor package","After RMPCS installs: separate admin review, verified downloads and visible vendor setup. Low-level reads stay off.",212,false);
             optionsPage.Controls.Add(TextLabel("Installs to Program Files. Startup and schedules remain off by default.",22,294,546,26,9,Muted));
@@ -108,7 +113,7 @@ namespace RMPCS.Bootstrap
             Choice(finishPage,runAfter,"Run RMPCS after installation","Opens the app only. No maintenance starts automatically.",221,true);
             BuildOperationPage();
             back.SetBounds(270,538,100,40);back.Text="Back";back.Click+=delegate {ShowPage(0);};
-            cancel.SetBounds(638,538,100,40);cancel.Text="Cancel";cancel.Click+=delegate {if(busy && !installing){cancellation.Cancel();status.Text="Cancellation requested. Waiting for the current preparation step to finish.";}else if(!busy)Close();};
+            cancel.SetBounds(638,538,100,40);cancel.Text="Cancel";cancel.Click+=delegate {if(msiActive){msiCancel=true;cancel.Enabled=false;status.Text="Cancellation requested. Waiting for Windows Installer to roll back safely.";}else if(busy && !installing){cancellation.Cancel();status.Text="Cancellation requested. Waiting for the current preparation step to finish.";}else if(!busy)Close();};
             proceed.SetBounds(750,538,110,40);proceed.Text="Continue";proceed.Click+=async delegate {
                 if(completed){if(runAfter.Checked&&runAfter.Enabled){try{Process.Start(new ProcessStartInfo(InstalledExe()){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(InstalledExe())});}catch(Exception ex){MessageBox.Show(this,"RMPCS is installed, but could not open.\n\n"+ex.Message,"Launch RMPCS");return;}}Close();}
                 else if(Program.Installer && page==0)ShowPage(1);

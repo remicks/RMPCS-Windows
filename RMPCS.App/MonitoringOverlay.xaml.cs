@@ -141,9 +141,10 @@ internal partial class MonitoringOverlay : Window, IDisposable
         { if (!disposed && ticket == generation) { previous = null; ClearReadings("Windows counters are unavailable. Retrying at the selected interval."); } }
         finally { inFlight = false; }
     }
-    private void ClearReadings(string text = "Collecting local counters; — means unavailable or warming up.")
+    private void ClearReadings(string text = "")
     {
         foreach (var display in Displays) display.Clear();
+        SampleStatus.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
         SampleStatus.Text = options.HasVisibleMetrics() ? text : "Sampling paused · no visible metric views";
         if(widgetKey is null)foreach(var child in widgets)child.ClearReadings(text);
     }
@@ -165,7 +166,8 @@ internal partial class MonitoringOverlay : Window, IDisposable
         DiskDisplay.Update(value.DiskFree is ulong free ? $"{free / 1073741824d:F1} GiB available" : "—", Percent(value.DiskAvailablePercent), value.DiskAvailablePercent);
         var uptime = TimeSpan.FromMilliseconds(Math.Clamp(value.UptimeMilliseconds, 0, TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond));
         UptimeDisplay.Update($"{(int)uptime.TotalDays}d {uptime.Hours:00}:{uptime.Minutes:00}:{uptime.Seconds:00}", $"{(int)uptime.TotalDays}d\n{uptime.Hours:00}:{uptime.Minutes:00}", uptime.TotalMilliseconds % 86400000 / 86400000d * 100);
-        SampleStatus.Text = $"Local · {options.IntervalSeconds}s updates · no data saved";
+        SampleStatus.Text = "";
+        SampleStatus.Visibility = Visibility.Collapsed;
         if(widgetKey is null && !testMode)temperatureValues=temperaturePoller.Snapshot(EffectiveSampling().Temperatures);
         RenderTemperatures(temperatureValues);RenderGaming();
     }
@@ -215,12 +217,20 @@ internal partial class MonitoringOverlay : Window, IDisposable
             Width = Math.Min(options.Width, MaxWidth); UpdateLayout();
             var current = Rectangle(this);
             var target = Monitoring.Place(screen.Work, current.Width, current.Height, options);
-            if (!SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(options.Topmost ? -1 : -2), target.Left, target.Top, target.Width, target.Height, 0x10)) throw new Win32Exception();
+            if (!SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(options.PinToDesktop ? 1 : options.Topmost ? -1 : -2), target.Left, target.Top, target.Width, target.Height, 0x10)) throw new Win32Exception();
         }
         finally { placing = false; }
     }
     private IntPtr Hook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // HWND_BOTTOM keeps this ordinary tool window behind applications, without depending on
+        // undocumented Explorer/WorkerW parenting. Apply on every z-order change, including drag.
+        if (message == 0x0046 && options.PinToDesktop && lParam != IntPtr.Zero)
+        {
+            var position = Marshal.PtrToStructure<NativeWindowPosition>(lParam);
+            if ((position.Flags & 0x4) == 0)
+            { position.After = new IntPtr(1); position.Flags |= 0x10; Marshal.StructureToPtr(position, lParam, false); }
+        }
         if (message is 0x007E or 0x02E0 or 0x001A) QueuePosition(); // display / DPI / work-area change
         if (message == 0x0021) { handled = true; return new IntPtr(3); } // MA_NOACTIVATE, never steal keyboard focus
         return IntPtr.Zero;
@@ -234,6 +244,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
         ThemeManager.Applied -= ApplyVisuals; source?.RemoveHook(Hook); Close(); previous = null; foreach (var display in Displays) display.Clear();
     }
     [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct NativeWindowPosition { public IntPtr Window, After; public int X, Y, Width, Height; public uint Flags; }
     [StructLayout(LayoutKind.Sequential)] private struct NativePoint { public int X, Y; }
     [DllImport("user32.dll", ExactSpelling = true)] private static extern IntPtr WindowFromPoint(NativePoint point);
     [DllImport("user32.dll", ExactSpelling = true)] private static extern IntPtr GetAncestor(IntPtr window, uint flags);

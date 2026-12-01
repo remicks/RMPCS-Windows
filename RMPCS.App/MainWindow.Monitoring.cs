@@ -62,6 +62,7 @@ public partial class MainWindow
         OverlayViewMetricChoice.SelectedIndex = 0; LoadOverlayViews(); loadingOverlayViews = false;
         OverlayNetworkScaleChoice.SelectedItem = options.NetworkScaleMiB;
         OverlayTopmostChoice.IsChecked = options.Topmost;
+        OverlayDesktopChoice.IsChecked = options.PinToDesktop;
         OverlayLockedChoice.IsChecked = options.Locked; OverlayClickThroughChoice.IsChecked = options.ClickThrough;
         OverlayHotkeyChoice.IsChecked = options.Hotkey; OverlayIntervalChoice.SelectedItem = options.IntervalSeconds;
         OverlayTextChoice.SelectedItem = options.TextSize; OverlayWidthChoice.SelectedItem = options.Width;
@@ -98,7 +99,7 @@ public partial class MainWindow
         DiskSpace = OverlayDiskChoice.IsChecked == true, Uptime = OverlayUptimeChoice.IsChecked == true,
         CpuView = overlayViewDraft.CpuView, MemoryView = overlayViewDraft.MemoryView, NetworkView = overlayViewDraft.NetworkView,
         DiskView = overlayViewDraft.DiskView, UptimeView = overlayViewDraft.UptimeView,
-        NetworkScaleMiB = OverlayNetworkScaleChoice.SelectedItem is int scale ? scale : 10, Topmost = OverlayTopmostChoice.IsChecked == true,
+        NetworkScaleMiB = OverlayNetworkScaleChoice.SelectedItem is int scale ? scale : 10, Topmost = OverlayTopmostChoice.IsChecked == true, PinToDesktop = OverlayDesktopChoice.IsChecked == true,
         Locked = OverlayLockedChoice.IsChecked == true, ClickThrough = OverlayClickThroughChoice.IsChecked == true,
         Hotkey = OverlayHotkeyChoice.IsChecked == true, IntervalSeconds = OverlayIntervalChoice.SelectedItem is int interval ? interval : 2,
         TextSize = OverlayTextChoice.SelectedItem is int text ? text : 14, Width = OverlayWidthChoice.SelectedItem is int width ? width : 280,
@@ -113,6 +114,12 @@ public partial class MainWindow
         else SetOverlayHotkey(preferences.Overlay.Hotkey && overlayHotkeyRegistered);
     }
     private void ResetOverlaySession() { monitoringOverlay?.HideSession(); SetOverlayHotkey(false); }
+    private void OverlayDesktop_Checked(object sender, RoutedEventArgs e)
+    {
+        if (OverlayTopmostChoice is null || OverlayDesktopChoice is null) return;
+        OverlayTopmostChoice.IsEnabled = OverlayDesktopChoice.IsChecked != true;
+        if (!OverlayTopmostChoice.IsEnabled) OverlayTopmostChoice.IsChecked = false;
+    }
     private void ShowOverlay(OverlayPreferences options)
     {
         if (TestMode) return;

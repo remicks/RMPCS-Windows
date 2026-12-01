@@ -41,7 +41,8 @@ public sealed class MetricDisplay : StackPanel
         valueCircle.Visibility = selected.CircleWithValue ? Visibility.Visible : Visibility.Collapsed;
         bar.Visibility = selected.Bar ? Visibility.Visible : Visibility.Collapsed;
         graph.Visibility = selected.Graph ? Visibility.Visible : Visibility.Collapsed;
-        legend.Visibility = selected.Circle || selected.CircleWithValue || selected.Bar || selected.Graph ? Visibility.Visible : Visibility.Collapsed;
+        // Scale explanations remain available on hover without cluttering the desktop.
+        legend.Visibility = Visibility.Collapsed;
         if (!enabled || !selected.Graph) { history.Clear(); graph.Points = new(); }
         circle.InvalidateVisual(); valueCircle.InvalidateVisual(); bar.InvalidateVisual();
     }

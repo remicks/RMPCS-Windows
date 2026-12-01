@@ -31,11 +31,24 @@ public partial class MainWindow
             using (var overlay = new MonitoringOverlay(this, true))
             {
                 overlay.Configure(new()); overlay.Show(); await Task.Delay(150);
+                overlay.Configure(new() { PinToDesktop = true }); await Task.Delay(100);
+                Check(!overlay.Topmost && (overlay.StyleForChecks & 8) == 0, "desktop pin removes the native topmost style");
+                var covering = new Window { Left=overlay.Left,Top=overlay.Top,Width=overlay.ActualWidth,Height=overlay.ActualHeight,ShowInTaskbar=false,ShowActivated=false,WindowStyle=WindowStyle.None,Background=System.Windows.Media.Brushes.Black };
+                try { covering.Show();await Task.Delay(80);overlay.Configure(new() { PinToDesktop=true,OpacityPercent=80 });await Task.Delay(80);Check(!overlay.CatchesClicksForChecks(),"an ordinary overlapping window covers a desktop-pinned overlay even after reconfiguration"); }
+                finally { covering.Close(); }
+                overlay.Render(new(25, 40, 4, 10, 1000, 500, 1000, 10000));
+                Check(overlay.FindName("SampleStatus") is System.Windows.Controls.TextBlock { Visibility: Visibility.Collapsed }, "routine overlay footer is hidden");
+                OverlayDesktopChoice.IsChecked=true;
+                Check(!OverlayTopmostChoice.IsEnabled && !OverlayChoices().Topmost && OverlayChoices().PinToDesktop, "desktop pin is mutually exclusive with always on top in Settings");
+                OverlayDesktopChoice.IsChecked=false;PutOverlayControls();overlay.Configure(new());
                 Check(overlay.IsVisible && overlay.Error is null && !overlay.Sampling, "synthetic overlay is visible with sampling disabled");
                 Check((overlay.StyleForChecks & 0x08000080L) == 0x08000080L && !overlay.ShowActivated && !overlay.ShowInTaskbar, "native tool window does not activate or add a taskbar entry");
                 {
                     OverlayPreferences? requested = null; overlay.ChangeRequested += next => requested = next;
                     var menu = overlay.BuildMenu();
+                    var pin = menu.Items.OfType<System.Windows.Controls.MenuItem>().Single(m => m.Header as string == "Pin to desktop");
+                    pin.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+                    Check(requested is { PinToDesktop: true, Topmost: false }, "right-click desktop pin disables topmost through the shared preferences");requested=null;
                     System.Windows.Controls.MenuItem? Find(System.Windows.Controls.ItemsControl parent, string header) => parent.Items.OfType<System.Windows.Controls.MenuItem>().FirstOrDefault(m => m.Header as string == header);
                     void Click(System.Windows.Controls.MenuItem item) => item.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
                     var groups = new[] { "Metrics", "Display style", "Update interval", "Text size", "Width", "Opacity", "Font", "Network scale", "Position", "Display" };
@@ -180,6 +193,7 @@ public partial class MainWindow
             TemperatureProviderChoice.SelectedItem=firmware.Provider;RefreshSensorRows();TemperatureSourcesList.SelectedItems.Add(firmware);
             TemperatureProviderChoice.SelectedItem=storage.Provider;TemperatureSourcesList.SelectedItems.Add(storage);
             TemperatureCategoryChoice.SelectedItem="CPU";Check(TemperatureSourcesList.Items.Count==0 && selectedSensors.Count==2,"category filters retain cross-provider selections without inventing sensor categories");
+            Check(TemperatureEmptyState.Visibility==Visibility.Visible && TemperatureEmptyState.Text.Contains("category"),"an empty category has an actionable visible explanation");
             TemperatureCategoryChoice.SelectedIndex=0;TemperatureEnabledChoice.IsChecked=true;
             OverlayViewMetricChoice.SelectedIndex=5;OverlayViewNumbers.IsChecked=false;OverlayViewCircleValue.IsChecked=true;
             var tempDraft=OverlayChoices().Temperatures;

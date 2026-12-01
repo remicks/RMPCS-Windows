@@ -1,12 +1,10 @@
-RMPCS v0.14.13 - Resizable navigation and relocated window actions
+RMPCS v0.14.14 - Unified setup and desktop overlay
 
-- Removed Updates and Hide to tray shortcuts from the desktop header. Update and tray capabilities remain available through Settings and the existing tray menu.
-- Added a mouse/keyboard navigation divider with a 160-360 layout-pixel width range. The activity log stays aligned with the tool pane. Width is stored per Windows identity separately from Settings undo.
-- Moved Quit RMPCS directly beneath Pause care in the navigation footer and the version label to the bottom right. Compact sidebar mode retains its Quit action and version label.
-- The navigation Pause/Resume care switch is enabled only during a care run in this window, with a known saved pause state. Health checks, previews and other busy work do not enable it; its handler also rejects idle activation.
-- As requested, Pause care retains scheduled-care semantics: it changes future scheduled runs, not the current task. The tray switch remains available while idle, including to resume scheduled care after a run ends.
-- Existing exit confirmation, task-running exit protection, sidebar mode, update settings, mandatory administrator launch, and gaming monitoring are retained.
+- The normal and offline Setup EXEs use a dark RMPCS wizard with installation progress in the same window. Windows Installer remains the internal engine for upgrades, repair, rollback and uninstall; the separate MSI download has been retired.
+- Setup requests administrator approval at launch. The verified Microsoft runtime installs in the background after consent; optional temperature-driver review/vendor setup remains separate and opt-in.
+- Added Pin to desktop to overlay Settings and the right-click menu. It keeps the overlay and detached widgets behind ordinary application windows and excludes Always on top.
+- Removed overlay scale captions and the routine status footer. Scale explanations remain in hover text; stale-reading warnings remain visible.
+- Moved the in-app sensor-read permission, component setup and discovery status above the sensor list. Empty lists explain the next step. Discovery validates all pinned libraries, allows 30 seconds for initialization, resets stale category filters and reports specific failures.
+- Sensor setup stays available to verify the libraries even when PawnIO is already installed. Monitoring and low-level reads still require separate opt-in.
 
-Verification
-- Core/UI/build/package results are recorded in DEVELOPMENT-CHECKS-0.14.13.md. No actual maintenance was run to test pause state.
-- Native local-model and desktop bridge connections were unavailable in this session, so no local-model output was used despite the requested +local review.
+Verification and remaining live checks are recorded in DEVELOPMENT-CHECKS-0.14.14.md.

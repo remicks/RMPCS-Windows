@@ -64,7 +64,8 @@ internal partial class MonitoringOverlay
         menu.Items.Add(new MenuItem { Header = widget ? HeaderCaption.Text + " widget" : "System overlay", IsEnabled = false, IsCheckable = true });
         if (widget) menu.Items.Add(Item("Lock this widget", options.Locked, () => Lock_Click(this, new RoutedEventArgs())));
         else menu.Items.Add(Item("Lock position", o.Locked, () => Request(o with { Locked = !o.Locked })));
-        menu.Items.Add(Item("Always on top", o.Topmost, () => Request(o with { Topmost = !o.Topmost })));
+        menu.Items.Add(Item("Always on top", o.Topmost, () => Request(o with { Topmost = !o.Topmost, PinToDesktop = false })));
+        menu.Items.Add(Item("Pin to desktop", o.PinToDesktop, () => Request(o with { PinToDesktop = !o.PinToDesktop, Topmost = false }), "Keep behind ordinary application windows."));
         menu.Items.Add(Item("Transparent background", o.TransparentBackground, () => Request(o with { TransparentBackground = !o.TransparentBackground })));
         menu.Items.Add(Item("Separate widgets", o.Widgets, () => Request(o with { Widgets = !o.Widgets }), "Show each metric as its own movable widget."));
         menu.Items.Add(Item("Click-through", o.ClickThrough, () => Request(o with { ClickThrough = true, Locked = true }),

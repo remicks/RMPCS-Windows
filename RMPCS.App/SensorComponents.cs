@@ -37,6 +37,12 @@ internal static class SensorComponents
         using var key = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
         return Version.TryParse(key?.GetValue("DisplayVersion") as string,out var version) && version >= new Version(2,2,0);
     }
+    internal static void VerifyReadyForDiscovery()
+    {
+        if(!DriverReady())throw new InvalidOperationException("PawnIO 2.2.0 or newer is not registered. Review / install optional sensor components first.");
+        // The driver alone does not install the app's separately pinned sensor library.
+        foreach(string name in Files.Keys){using var held=OpenLibrary(name);}
+    }
     internal static void AssertPath(string path)
     {
         for (string? item = Path.GetFullPath(path); item is not null; item = Path.GetDirectoryName(item))

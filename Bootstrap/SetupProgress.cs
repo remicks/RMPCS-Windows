@@ -27,7 +27,7 @@ namespace RMPCS.Bootstrap
             proceed.Text="Working...";proceed.Enabled=cancel.Enabled=false;
             operationHeading.Text="Installing or upgrading RMPCS";operationDetail.Text="Example progress display only. No installation is running.";
             progress.Visible=true;progress.Style=ProgressBarStyle.Blocks;progress.Value=40;
-            operationHint.Text="During a real operation, Windows Installer shows detailed progress in its own window. Setup stays open until Windows finishes.";
+            operationHint.Text="Installation progress appears here. Cancel requests a safe rollback; setup waits for Windows to finish.";
         }
         private void OperationDidNotComplete()
         {
@@ -47,9 +47,15 @@ namespace RMPCS.Bootstrap
         {
             int count=0;Action<bool> check=delegate(bool ok){if(!ok)throw new InvalidOperationException("Progress UI check "+(count+1)+" failed.");count++;};
             bool versionFooter=false;foreach(Control parent in Controls)foreach(Control child in parent.Controls)if(child is Label&&child.Text=="DEGENERATES INC.\nVersion "+Program.VersionLabel)versionFooter=true;
-            check(!sensorChoice.Checked&&optionsPage.Controls.Contains(sensorChoice)&&sensorChoice.Enabled==!PawnIoReady());
+            check(!sensorChoice.Checked&&optionsPage.Controls.Contains(sensorChoice)&&sensorChoice.Enabled);
             check(sensorChoice.Bottom<optionsPage.Height&&sensorChoice.Top>adminChoice.Bottom);
             check(Text.EndsWith(Program.VersionLabel)&&versionFooter);
+            ReadInstallerProgress("1: 0 2: 200 3: 0 4: 0");ReadInstallerProgress("1: 2 2: 60");check(msiTotal==200&&msiPosition==60);
+            ReadInstallerProgress("1: 3 2: 100");check(msiTotal==300);
+            ReadInstallerProgress("1: 0 2: 200 3: 1 4: 0");ReadInstallerProgress("1: 2 2: 30");check(msiPosition==170&&msiReverse);
+            check(SetupChoices.MsiProperties(false,true,true).Contains("REBOOT=ReallySuppress")&&SetupChoices.MsiProperties(false,true,true).Contains("REINSTALL=ALL")&&SetupChoices.MsiProperties(false,true,true).Contains("CREATE_DESKTOP=0 CREATE_STARTMENU=1 ALWAYS_ADMIN=1"));
+            msiCancel=true;check(InstallerMessage(IntPtr.Zero,0x0A000000,"1: 2 2: 10")==2&&!msiCancel);
+            check(InstallerMessage(IntPtr.Zero,0x0A000000,"1: 2 2: 10")==1&&msiPosition==160);
             ShowPage(1);Stage("Preparing setup","Checking fixture status...");
             check(operationPage.Visible&&!optionsPage.Visible&&!finishPage.Visible);
             check(progress.Visible&&progress.Height>=20&&progress.Style==ProgressBarStyle.Marquee);

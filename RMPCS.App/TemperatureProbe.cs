@@ -5,13 +5,13 @@ namespace RMPCS.App;
 internal static class TemperatureProbe
 {
     private static int active;
-    internal static Task<IReadOnlyList<TemperatureValue>> QueryAsync(string provider, bool onboard, IReadOnlySet<string>? only = null)
+    internal static Task<IReadOnlyList<TemperatureValue>> QueryAsync(string provider, bool onboard, IReadOnlySet<string>? only = null, bool discovery = false)
     {
         if (!TemperaturePolicy.Providers.Contains(provider)) throw new ArgumentException("Unknown sensor provider.");
         if (Interlocked.CompareExchange(ref active, 1, 0) != 0) throw new InvalidOperationException("A sensor query is still busy. No additional worker was started.");
         var task = Task.Run<IReadOnlyList<TemperatureValue>>(() => { try { return provider == "In-app hardware" ? onboard ? OnboardSensors.Read(only) : [] : ReadWmi(provider); } finally { try { OnboardSensors.CloseIfRequested(); } finally { Volatile.Write(ref active, 0); } } });
         // Timeout never releases the worker gate early: hung providers cannot accumulate threads.
-        return task.WaitAsync(TimeSpan.FromSeconds(10));
+        return task.WaitAsync(TimeSpan.FromSeconds(discovery ? 30 : 10));
     }
     internal static void CloseOnboard()
     {

@@ -152,6 +152,11 @@ namespace RMPCS.Bootstrap
             bool preview = args.Length == 2 && (args[0] == "--ui-preview" || args[0] == "--ui-preview-options" || args[0] == "--ui-preview-finish" || args[0] == "--ui-preview-progress");
             try
             {
+                if (Installer && !smoke && !preview && !progressCheck && !SetupForm.IsElevated)
+                {
+                    using(var elevated=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location) {UseShellExecute=true,Verb="runas",WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory}))
+                    {if(elevated==null)throw new IOException("Setup could not start.");elevated.WaitForExit();return elevated.ExitCode;}
+                }
                 if (!Installer && !smoke && !preview && !progressCheck && Array.IndexOf(args, "--setup") < 0 && RuntimePresent())
                 {
                     using (var ownership = new HeldPayload(OpenVerifiedPayload()))
@@ -243,7 +248,7 @@ namespace RMPCS.Bootstrap
         {
             if (busy) return;
             if (!Program.RuntimePresent() && !prerequisite.Checked) { MessageBox.Show(this, "Install the Desktop Runtime manually using the Microsoft link, then try again. No changes were made."); return; }
-            if (!Program.RuntimePresent() && MessageBox.Show(this, "Download/use the selected Microsoft .NET 10 Desktop Runtime installer and launch it? This installs a shared system component. Follow Microsoft's setup and license prompts. RMPCS will not request an automatic restart.", "Install prerequisite", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            if (!Program.RuntimePresent() && MessageBox.Show(this, "Install the selected Microsoft .NET 10 Desktop Runtime? This installs a shared system component. RMPCS Setup installs it in the background after verifying Microsoft's package; the portable launcher opens Microsoft's setup window. RMPCS will not request an automatic restart.", "Install prerequisite", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             busy = true; Stage("Preparing setup", "Preparing verified installation files..."); back.Visible=false; proceed.Enabled = offline.Enabled = prerequisite.Enabled = false;
             string temp = null;
             bool sessionCompleted=false;
@@ -265,7 +270,7 @@ namespace RMPCS.Bootstrap
                             Signature.VerifyMicrosoft(runtime, held.SafeFileHandle.DangerousGetHandle());
                         });
                         operationHeading.Text="Installing the Microsoft runtime";
-                        int code = await ExecuteAsync(runtime, "/install /norestart", true);
+                        int code = await ExecuteAsync(runtime, Program.Installer?"/install /quiet /norestart":"/install /norestart", true);
                         if (!BootstrapPolicy.AcceptedExit(code)) throw new InvalidOperationException(code == 1602 ? "Runtime installation was cancelled." : "Runtime installer returned " + code + ". Setup stopped.");
                         if (code == 3010) { restartRequired=true; MessageBox.Show(this, "Microsoft reports that a restart is required. Save your work and restart later. RMPCS will not schedule a restart or automatically open the app before that restart.", "Restart needed"); }
                     }
@@ -281,7 +286,7 @@ namespace RMPCS.Bootstrap
                         await Task.Run((Action)delegate {if (BootstrapPolicy.Hash(held, false) != Program.Manifest()["RMPCS.msi"]) throw new InvalidDataException("Embedded installer integrity check failed.");});
                         bool repair=Program.SameProductInstalled();
                         operationHeading.Text=repair?"Repairing RMPCS":File.Exists(InstalledExe())?"Upgrading RMPCS":"Installing RMPCS";
-                        int code = await ExecuteAsync(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "msiexec.exe"), SetupChoices.MsiArguments(msi,desktopChoice.Checked,menuChoice.Checked,adminChoice.Checked,repair), false);
+                        int code = await InstallPackageAsync(msi,repair);
                         if (!BootstrapPolicy.AcceptedExit(code)) throw new InvalidOperationException(code == 1602 ? "RMPCS installation was cancelled." : "Windows Installer returned " + code + ". Review its message and retry.");
                         if(sensorChoice.Checked)
                         {
@@ -362,6 +367,8 @@ namespace RMPCS.Bootstrap
             operationHint.Text=sensors?"This optional step has its own review and vendor setup. Cancelling it does not roll back RMPCS. Nothing enables monitoring automatically.":Program.Installer||elevated?"This window remains open. Windows Installer displays detailed progress in its own window. To cancel, use that window and allow any rollback to finish.":"RMPCS is running. Close the application when you are finished; the portable launcher will keep its verified payload protected until then.";
             var start = new ProcessStartInfo(executable, arguments) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(executable) };
             if (elevated) start.Verb = "runas";
+            if(Program.Installer&&!sensors&&arguments.Contains("/quiet"))
+            {status.Text="Installing the verified Microsoft Desktop Runtime. Please keep setup open.";operationHint.Text="The prerequisite runs in the background. Waiting for Microsoft to finish; Windows will not restart automatically.";}
             try { using (var process = Process.Start(start)) { if (process == null) throw new IOException("The process did not start."); await Task.Run((Action)process.WaitForExit); return process.ExitCode; } }
             finally { installing = false; cancel.Enabled = true; }
         }

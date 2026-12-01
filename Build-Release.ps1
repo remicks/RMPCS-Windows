@@ -71,7 +71,7 @@ $iconsZip=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version+'-icons.zip')
 Compress-Archive -Path Assets\RMPCS.ico,Assets\RMPCS.png,Assets\README.md -DestinationPath $iconsZip -Force
 $bundle=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version)
 New-Item -ItemType Directory -Force -Path $bundle | Out-Null
-Copy-Item $setup,$msi,README.md,RUNTIMES.md,ROADMAP.md,RELEASE-NOTES.md -Destination $bundle -Force
+Copy-Item $setup,README.md,RUNTIMES.md,ROADMAP.md,RELEASE-NOTES.md -Destination $bundle -Force
 Copy-Item $portable -Destination $bundle -Recurse -Force
 $source=Join-Path $bundle 'Source'
 New-Item -ItemType Directory -Force -Path $source | Out-Null
@@ -91,6 +91,6 @@ New-Item -ItemType Directory -Force -Path (Join-Path $source '.github\scripts') 
 Get-ChildItem .github\scripts -File | Copy-Item -Destination (Join-Path $source '.github\scripts') -Force
 $fullZip=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version+'.zip')
 Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $fullZip -Force
-$files=@($setup,$offlineSetup,$msi,$portableZip,$offlineZip,$iconsZip,$fullZip,(Join-Path $PSScriptRoot 'RUNTIMES.md'))
+$files=@($setup,$offlineSetup,$portableZip,$offlineZip,$iconsZip,$fullZip,(Join-Path $PSScriptRoot 'RUNTIMES.md'))
 $files | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_) } | Set-Content -LiteralPath (Join-Path $release 'SHA256SUMS.txt') -Encoding ascii
 Write-Output ('Packaged RMPCS '+$version+'. No runtime installation, startup registration or maintenance performed.')

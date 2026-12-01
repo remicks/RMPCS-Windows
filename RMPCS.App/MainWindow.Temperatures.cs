@@ -34,6 +34,11 @@ public partial class MainWindow
             string? provider=TemperatureProviderChoice.SelectedItem as string,category=TemperatureCategoryChoice.SelectedItem as string;
             var rows=sensorCatalog.Values.Where(s=>s.Provider==provider&&(category=="All categories"||s.Category==category)).OrderBy(s=>s.Category).ThenBy(s=>s.Name).ToArray();
             TemperatureSourcesList.ItemsSource=rows;foreach(var row in rows)if(selectedSensors.ContainsKey(row.Key))TemperatureSourcesList.SelectedItems.Add(row);
+            if(TemperatureEmptyState is not null)
+            {
+                TemperatureEmptyState.Visibility=rows.Length==0?Visibility.Visible:Visibility.Collapsed;
+                TemperatureEmptyState.Text=sensorCatalog.Values.Any(s=>s.Provider==provider)?"No sensors match this category. Choose All categories.":"No sensors discovered for this provider. Choose Discover sensors above.";
+            }
         }
         finally{loadingSensors=false;}
     }
@@ -55,16 +60,25 @@ public partial class MainWindow
     {
         if(busy||TestMode)return;
         string provider=TemperatureProviderChoice.SelectedItem as string??TemperaturePolicy.Providers[0];
-        if(provider=="In-app hardware" && TemperatureOnboardChoice.IsChecked!=true){TemperatureStatus.Text="Explicitly enable in-app low-level reads after reviewing/installing the optional components.";return;}
+        if(provider=="In-app hardware" && TemperatureOnboardChoice.IsChecked!=true){TemperatureStatus.Text="No scan has run: turn on Allow optional in-app low-level hardware reads above, then choose Discover sensors. Display selected temperature sensors controls the overlay only.";return;}
         SetBusy(true);StopButton.IsEnabled=false;TemperatureStatus.Text="Reading the selected local provider. No driver will be installed by discovery…";
         try
         {
-            var readings=await TemperatureProbe.QueryAsync(provider,TemperatureOnboardChoice.IsChecked==true);
+            if(provider=="In-app hardware")SensorComponents.VerifyReadyForDiscovery();
+            var readings=await TemperatureProbe.QueryAsync(provider,TemperatureOnboardChoice.IsChecked==true,discovery:true);
             foreach(var key in sensorCatalog.Values.Where(s=>s.Provider==provider&&!selectedSensors.ContainsKey(s.Key)).Select(s=>s.Key).ToArray())sensorCatalog.Remove(key);
             foreach(var row in readings)sensorCatalog[row.Source.Key]=row.Source;
-            RefreshSensorRows();TemperatureStatus.Text=$"{readings.Count} sensor entries reported. Select category/sensors, then Apply. Provider values are not independently hardware-verified.";
+            // A previous category filter must not hide a successful new discovery.
+            TemperatureCategoryChoice.SelectedIndex=0;
+            RefreshSensorRows();TemperatureStatus.Text=readings.Count==0
+                ? "This provider returned no temperature sources. Check that the chosen provider is available; for external WMI, start that monitor first. Try another provider or review optional sensor components for in-app hardware."
+                : $"{readings.Count} sensor entries reported. Select sources, then Apply overlay settings. Provider values are not independently hardware-verified.";
         }
-        catch(Exception ex)when(ex is not OutOfMemoryException){TemperatureStatus.Text="Provider unavailable, blocked, busy or timed out. No fallback or driver installation was attempted.";}
+        catch(Exception ex)when(ex is not OutOfMemoryException)
+        {
+            while(ex is System.Reflection.TargetInvocationException && ex.InnerException is not null)ex=ex.InnerException;
+            TemperatureStatus.Text="Sensor discovery did not complete: "+TemperaturePolicy.Clean(ex.Message,320)+" Review / install optional sensor components if files or PawnIO are missing. No driver or Windows security changes were made.";
+        }
         finally{if(provider=="In-app hardware")TemperatureProbe.CloseOnboard();SetBusy(false);}
     }
     private async void TemperatureSetup_Click(object sender,RoutedEventArgs e)

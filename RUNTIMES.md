@@ -1,10 +1,10 @@
-# RMPCS v0.14.1 runtime setup
+# RMPCS v0.14.14 runtime setup
 
 ## Easiest path
 
-- **Installed edition:** open the versioned `RMPCS-Setup-<version>-x64.exe` (v0.13.8 and earlier: `RMPCS.Setup.exe`). If the required runtime is missing, leave the clearly labelled prerequisite option enabled and continue. Follow Microsoft's installer/license/UAC prompts, then the RMPCS MSI setup.
+- **Installed edition:** open the versioned `RMPCS-Setup-<version>-x64.exe` (v0.13.8 and earlier: `RMPCS.Setup.exe`). If the required runtime is missing, leave the clearly labelled prerequisite option enabled and continue. Approve Windows elevation and the prerequisite consent. The verified Microsoft runtime installs in the background; RMPCS installation progress remains in the same themed window.
 - **Portable edition:** extract every file, then open `Launch-RMPCS.exe`. It launches the app directly when a compatible runtime exists; otherwise it presents first-run prerequisite setup. `--setup` opens setup explicitly.
-- **Standalone MSI:** install the runtime manually first if missing. Direct MSI use does not provide the bootstrap's runtime download screen.
+- **MSI engine:** embedded inside the Setup EXE for upgrade, repair, rollback and uninstall compatibility. No separate MSI download is published from v0.14.14 onward.
 
 The launchers run on Windows 11's included .NET Framework. The main app needs **Microsoft .NET 10 Desktop Runtime (Windows x64)**, which includes the base .NET Runtime. Running the app does not require an SDK or ASP.NET Core runtime. Installing a shared runtime changes the system even for portable RMPCS.
 
@@ -29,5 +29,5 @@ Native Microsoft runtime installation and full elevated install/uninstall have n
 
 ## Offline downloads (v0.14.1 and later)
 
-The separate `RMPCS-v<version>-win-x64-offline-portable.zip` includes `Redist` alongside `Launch-RMPCS.exe`. Extract everything and keep that layout. The launcher uses its bundled runtime when needed; optional sensor setup uses the bundled PawnIO and LibreHardwareMonitor packages. `RMPCS-Offline-Setup-<version>-x64.exe` embeds those same installers plus the normal RMPCS MSI. Both retain all consent, hash and publisher checks. Windows may require internet for certificate/revocation data; unavailable trust data stops setup. Missing/corrupt bundled packages do not trigger an automatic download fallback. Runtime installation still changes the system; sensors remain optional and are not enabled automatically. See Redist/README.md in the offline portable download. Corresponding sensor sources and license notices accompany that download; retain them when redistributing. The standard installer, MSI and portable formats remain available every release.
+The separate `RMPCS-v<version>-win-x64-offline-portable.zip` includes `Redist` alongside `Launch-RMPCS.exe`. Extract everything and keep that layout. The launcher uses its bundled runtime when needed; optional sensor setup uses the bundled PawnIO and LibreHardwareMonitor packages. `RMPCS-Offline-Setup-<version>-x64.exe` embeds those same installers plus the normal RMPCS MSI. Both retain all consent, hash and publisher checks. Windows may require internet for certificate/revocation data; unavailable trust data stops setup. Missing/corrupt bundled packages do not trigger an automatic download fallback. Runtime installation still changes the system; sensors remain optional and are not enabled automatically. See Redist/README.md in the offline portable download. Corresponding sensor sources and license notices accompany that download; retain them when redistributing. The standard/offline Setup EXEs and portable formats remain available.
 The pinned runtime installer uses Microsoft's .NET signing certificate (thumbprint BB793DB742624269BB5F4515BBE9A3DF418F588D). v0.14.1 validates this exact certificate from the Windows-verified signer chain, in addition to the pinned SHA-512. This corrects the earlier display-name mismatch without bypassing trust/revocation verification.

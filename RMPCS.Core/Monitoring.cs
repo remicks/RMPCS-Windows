@@ -32,6 +32,7 @@ public sealed record OverlayPreferences
     public MetricViewPreferences? UptimeView { get; init; }
     public int NetworkScaleMiB { get; init; } = 10;
     public bool Topmost { get; init; } = true;
+    public bool PinToDesktop { get; init; }
     public bool Locked { get; init; }
     public bool ClickThrough { get; init; }
     public bool Hotkey { get; init; } = true;
@@ -47,6 +48,7 @@ public sealed record OverlayPreferences
     public static readonly string[] Positions = ["Top left", "Top right", "Bottom left", "Bottom right", "Custom"];
     public OverlayPreferences Normalize() => this with
     {
+        Topmost = Topmost && !PinToDesktop,
         Temperatures = (Temperatures ?? new()).Normalize(), Gaming = (Gaming ?? new()).Normalize(), WidgetLayoutJson = WidgetLayout.Save(WidgetLayout.Parse(WidgetLayoutJson)),
         CpuView = CpuView ?? new() { Graph = Graphs }, MemoryView = MemoryView ?? new() { Graph = Graphs },
         NetworkView = NetworkView ?? new(), DiskView = DiskView ?? new(), UptimeView = UptimeView ?? new(),

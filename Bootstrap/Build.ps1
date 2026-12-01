@@ -37,6 +37,7 @@ $versionSource=Join-Path $outputRoot 'GeneratedVersion.cs'
 @("using System.Reflection;",('[assembly: AssemblyVersion("'+$ExpectedVersion+'.0")]'),('[assembly: AssemblyFileVersion("'+$ExpectedVersion+'.0")]'),('[assembly: AssemblyInformationalVersion("'+$ExpectedVersion+'")]')) | Set-Content -LiteralPath $versionSource -Encoding ascii
 ('namespace RMPCS.Bootstrap { internal static class PackageIdentity { internal const string ProductCode="'+$productCode+'"; } }') | Add-Content -LiteralPath $versionSource -Encoding ascii
 $sources+=$versionSource
+$sources+=(Join-Path $PSScriptRoot 'SetupEngine.cs')
 $common=@('/nologo','/target:winexe','/platform:x64','/optimize+','/warn:4',('/win32icon:'+(Join-Path $PSScriptRoot '..\Assets\RMPCS.ico')),('/win32manifest:'+(Join-Path $PSScriptRoot 'app.manifest')),'/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Net.Http.dll')
 $common+=('/resource:'+(Join-Path $PSScriptRoot '..\Assets\RMPCS.png')+',BrandArtwork')
 $payloadFiles=@(Get-ChildItem -LiteralPath $appRoot -File | Where-Object Extension -ne '.pdb')

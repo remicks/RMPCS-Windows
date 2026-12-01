@@ -1,4 +1,12 @@
-# RMPCS 0.14.13 - Rusty's PC Toolkit
+# RMPCS 0.14.14 - Rusty's PC Toolkit
+
+## Unified setup and desktop overlay v0.14.14
+
+The normal and offline Setup EXEs now use a single dark RMPCS wizard for requirements, shortcuts, installation progress, repair/upgrade and completion. Approve the Windows administrator prompt when setup opens. Windows Installer remains the internal transaction engine for rollback and existing-version compatibility; a separate MSI wizard is no longer opened or published as a release download. Installed apps still provides normal repair/uninstall. The verified Microsoft runtime installs in the background after explicit consent. Optional temperature-driver review/vendor setup remains a separate, opt-in step.
+
+Overlay scale captions and the routine status footer are hidden; metric explanations are available on hover. **Pin to desktop** in overlay Settings or the right-click menu keeps the overlay/widgets behind ordinary application windows and disables Always on top. Position locks and click-through remain separate controls.
+
+Temperature discovery now shows its low-level-read permission, component setup and status above the sensor list. Turning on Display selected temperature sensors alone does not authorize low-level reads. Enable the separate permission, choose Discover, select sources and Apply. Discovery verifies all pinned libraries, permits a 30-second initial scan, clears a stale category filter and shows specific errors/empty states. Sensor hardware availability still requires a live elevated check.
 
 ## Resizable navigation and window actions v0.14.13
 
