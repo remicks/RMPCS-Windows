@@ -12,11 +12,11 @@
      <local:MetricDisplay x:Name="UploadDisplay"/>
      <local:MetricDisplay x:Name="DiskDisplay"/>
      <local:MetricDisplay x:Name="UptimeDisplay"/>
-     <StackPanel x:Name="TemperaturePanel"/>
+     <StackPanel x:Name="TemperaturePanel"/><StackPanel x:Name="GamingPanel"/>
      <TextBlock x:Name="NoViews" Text="No metric views selected. Right-click to choose metrics and display styles." TextWrapping="Wrap" Margin="0,6,0,10" Foreground="{DynamicResource MutedBrush}"/>
     </StackPanel>
    </ScrollViewer>
-   <TextBlock x:Name="SampleStatus" Grid.Row="2" Text="Collecting local counters…" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+   <StackPanel Grid.Row="2"><TextBlock x:Name="SampleStatus" Text="Collecting counters." Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/><TextBlock x:Name="GamingStatus" Visibility="Collapsed" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap"/></StackPanel>
   </Grid>
  </Border>
 </Window>

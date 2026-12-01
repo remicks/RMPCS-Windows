@@ -400,6 +400,30 @@
      <CheckBox x:Name="OverlayNetworkChoice" Style="{StaticResource SettingSwitch}" Content="Network download / upload rates"/>
      <CheckBox x:Name="OverlayDiskChoice" Style="{StaticResource SettingSwitch}" Content="System-drive available space (every 30 seconds)"/>
      <CheckBox x:Name="OverlayUptimeChoice" Style="{StaticResource SettingSwitch}" Content="Windows uptime"/>
+     <Expander Header="Gaming metrics: FPS, frame time and latency" Margin="0,12,0,12"><StackPanel>
+      <CheckBox x:Name="GamingEnabledChoice" Style="{StaticResource SettingSwitch}" Content="Show gaming metrics"/>
+      <TextBlock Text="Capture and network probes start only when you choose Start below, never at Windows/app startup. Hiding their metrics stops collection. Captures stay in memory; no trace or CSV is saved. Existing system metrics remain independent." TextWrapping="Wrap" Margin="0,4,0,8"/>
+      <CheckBox x:Name="GamingFpsChoice" Style="{StaticResource SettingSwitch}" Content="Application FPS (rolling mean)"/>
+      <CheckBox x:Name="GamingFrameChoice" Style="{StaticResource SettingSwitch}" Content="Frame time (mean, ms)"/>
+      <CheckBox x:Name="GamingLowChoice" Style="{StaticResource SettingSwitch}" Content="1% low FPS"/>
+      <CheckBox x:Name="GamingP95Choice" Style="{StaticResource SettingSwitch}" Content="Frame time spikes (95th percentile, ms)"/>
+      <CheckBox x:Name="GamingGpuChoice" Style="{StaticResource SettingSwitch}" Content="GPU busy time per frame (ms, if reported)"/>
+      <CheckBox x:Name="GamingDisplayChoice" Style="{StaticResource SettingSwitch}" Content="Frame-to-display latency (ms, if reported)"/>
+      <TextBlock Text="FPS chart/gauge reference"/><ComboBox x:Name="GamingFpsScaleChoice" AutomationProperties.Name="Gaming FPS visualization reference"/>
+      <TextBlock Text="Frame stats use up to 10 seconds / 10,000 recent frames from the busiest fresh swap chain of one chosen process. FPS is 1000 / mean app frame time; it is not the overlay refresh rate or a count of generated/displayed frames. 1% low needs 100 frames, P95 needs 20. Display latency measures CPU frame start to display, not end-to-end input latency. Missing/stale data shows a dash." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,8"/>
+      <Button x:Name="GamingDownloadButton" Content="Download verified frame capture support (optional)" Click="GamingDownload_Click"/>
+      <Button x:Name="GamingProcessButton" Content="Refresh running apps" Click="GamingProcesses_Click" Margin="0,8,0,6"/>
+      <ComboBox x:Name="GamingProcessChoice" AutomationProperties.Name="Running game process to capture"/>
+      <Button Content="Start frame capture for selected game" Click="GamingStart_Click" Margin="0,8,0,8"/>
+      <TextBlock Text="PresentMon 2.6.0 uses Windows ETW with a unique RMPCS session, a fixed process ID and input tracking off. No game injection, service or new driver. It can add capture overhead and some games/anti-cheats may block it. No compatibility bypass is attempted. Desktop overlays can be covered by exclusive full-screen games; try borderless/windowed mode." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12"/>
+      <CheckBox x:Name="GamingPingChoice" Style="{StaticResource SettingSwitch}" Content="Network round-trip time (ICMP ping)"/>
+      <CheckBox x:Name="GamingJitterChoice" Style="{StaticResource SettingSwitch}" Content="Network jitter (adjacent successful RTT difference)"/>
+      <CheckBox x:Name="GamingLossChoice" Style="{StaticResource SettingSwitch}" Content="ICMP no-reply rate (last 30 attempts)"/>
+      <TextBlock Text="Probe destination: one IPv4/IPv6 address, for this session"/><TextBox x:Name="GamingPingTarget" Text="1.1.1.1" MaxLength="64" AutomationProperties.Name="IP address for explicit gaming latency probe"/>
+      <TextBlock Text="Start sends a 32-byte ICMP request to this address every 1-2 seconds (including up to a one-second reply wait). The destination sees your connection. This measures that endpoint, not the game's internal RTT. Firewalls and ICMP rate limits can cause no replies without game packet loss. Jitter/loss use at most 30 recent attempts." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,8"/>
+      <WrapPanel><Button Content="Start latency probe" Click="GamingPing_Click"/><Button Content="Stop frame capture and latency probe" Click="GamingStop_Click"/></WrapPanel>
+      <TextBlock x:Name="GamingProcessStatus" Text="Gaming capture and network probing are off. Choose metrics, then start only what you need." TextWrapping="Wrap" Margin="0,10,0,12"/>
+     </StackPanel></Expander>
      <Expander Header="Metric display styles — combine any options"><StackPanel>
       <TextBlock Text="Choose a metric to edit its views. These independent checkboxes can be combined, for example Numbers + Circle with value + Bar. They never change the metric's on/off switch above." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
       <ComboBox x:Name="OverlayViewMetricChoice" SelectionChanged="OverlayViewMetric_Changed" AutomationProperties.Name="Metric whose display styles are being edited"/>
@@ -443,7 +467,7 @@
       <Button Content="Review / install optional sensor components" Click="TemperatureSetup_Click"/>
       <TextBlock x:Name="TemperatureStatus" Text="Temperature monitoring and low-level reads are off by default. WMI readers only use already available local providers." TextWrapping="Wrap" Margin="0,10,0,12"/>
      </StackPanel></Expander>
-     <TextBlock Text="Basic monitoring needs no driver. Missing readings stay unavailable. Full-screen games may cover the overlay; High Contrast keeps a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="OverlayDetails" Header="Monitoring details"><TextBlock Text="Processor, memory, network, system-drive space and uptime use local Windows counters. Temperature sources are enabled separately; optional in-app sensors can use the reviewed driver package. No FPS, disk-activity sensor or game injection is used. Network totals may overlap with virtual/VPN adapters. Sampling is shared and stops when hidden; readings are not saved or uploaded." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
+     <TextBlock Text="Basic monitoring needs no driver. Missing readings stay unavailable. Full-screen games may cover the overlay; High Contrast keeps a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="OverlayDetails" Header="Monitoring details"><TextBlock Text="Processor, memory, network, system-drive space and uptime use local Windows counters. Temperature sources are enabled separately; optional in-app sensors can use the reviewed driver package. Gaming metrics use separate optional ETW capture and explicit ICMP probes. No game injection or input tracking is used. Network totals may overlap with virtual/VPN adapters. Sampling is shared and stops when hidden; readings are not saved or uploaded." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Installed apps"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="AppsPanel">
      <TextBlock Text="INSTALLED APP INVENTORY" Style="{StaticResource HeadingText}"/>

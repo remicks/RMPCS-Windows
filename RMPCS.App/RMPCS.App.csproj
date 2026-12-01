@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>RMPCS</AssemblyName>
-    <Version>0.14.11</Version><Product>RMPCS</Product><Description>Rusty's PC maintenance toolkit</Description>
+    <Version>0.14.12</Version><Product>RMPCS</Product><Description>Rusty's PC maintenance toolkit</Description>
     <ApplicationIcon>../Assets/RMPCS.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupLauncherOutput>$(MSBuildProjectDirectory)\obj\$(Configuration)\startup\RMPCS.Startup.exe</StartupLauncherOutput>
@@ -22,7 +22,9 @@
     <Resource Include="../Assets/Fonts/OFL-*.txt" Link="FontLicenses/%(Filename)%(Extension)" />
     <Content Include="../Assets/Fonts/OFL-*.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../Assets/PresentMon-LICENSE.txt" Link="PresentMon-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../SENSOR-SECURITY.md" Link="SENSOR-SECURITY.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../GAMING-MONITORING.md" Link="GAMING-MONITORING.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../FILE-CLEANUP-SECURITY.md" Link="FILE-CLEANUP-SECURITY.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Assets/SensorLicenses/*.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Assets/RMPCS.ico" Link="RMPCS.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

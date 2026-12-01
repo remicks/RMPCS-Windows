@@ -1,4 +1,10 @@
-# RMPCS 0.14.11 - Rusty's PC Toolkit
+# RMPCS 0.14.12 - Rusty's PC Toolkit
+
+## Gaming overlay v0.14.12
+
+System overlay now has a **Gaming metrics** section: app FPS, frame time, 1% lows, P95 frame time, GPU busy time, frame-to-display latency, and separate ICMP RTT/jitter/no-reply-rate options. Use the existing graph/ring/bar styles and detached widgets.
+
+Frame capture uses an optional pinned PresentMon 2.6.0 console download and a game process you explicitly select. Latency probing uses one IP address you explicitly choose. Nothing captures or probes automatically when the overlay/app starts. Hiding the relevant metrics stops collection. No injection, input tracing, new service/driver or trace/CSV files. Display latency is not input latency; ICMP probing is not a game's internal RTT or packet-loss measurement. Desktop overlays may be covered by exclusive full-screen games. See [GAMING-MONITORING.md](GAMING-MONITORING.md) for definitions, provenance, bounds and VM validation needs.
 
 ## Navigation icons, tray status and Pause care v0.14.11
 

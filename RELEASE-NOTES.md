@@ -1,19 +1,25 @@
-RMPCS v0.14.11 - Navigation icons, tray status and Pause care
+RMPCS v0.14.12 - Gaming-focused system overlay
 
-New
-- Navigation: the left navigation now matches RustyLlama. Groups are small capital headers, every page has its own icon, and the current page is marked with an accent bar. All pages fit at the default window size; keyboard use, Back (Alt+Left) and the sidebar page picker work as before.
-- Tray status icon: the tray icon shows a blue badge while a task runs, a red badge when a run needs review (cleared when you open RMPCS) and a grey pause badge while automatic care is paused. The tooltip names the state.
-- Pause automatic care: a persistent switch in the tray menu and at the bottom of the navigation. While paused, scheduled maintenance is skipped and logged as "No maintenance started"; manual tools keep working. If the pause setting cannot be read, scheduled runs skip rather than run. Pausing sends no notifications.
-- Window options (Settings > Window, notifications & defaults): Show RMPCS on the taskbar (on; when off, minimizing goes to the tray, and the button stays if the tray icon is unavailable), Ask before exiting RMPCS (off) and Remember window size and position (on; placed back on a visible monitor, not used in sidebar mode).
-- Navigation footer: Pause care and the app version.
+New optional metrics
+- App FPS (rolling mean), mean frame time, 1% low FPS, P95 frame time, GPU busy time and CPU-frame-start-to-display latency when supported by Windows/PresentMon.
+- Separate explicit ICMP latency probe: round-trip time to a chosen IP address, mean adjacent-successful-RTT jitter and no-reply rate across the last 30 attempts.
+- Existing themed numbers, circles, bars, graphs and detached widgets support the gaming metrics, with an FPS visualization reference setting.
 
-Notes
-- Window position and the pause state are stored for the current Windows account beside the preferences, so changing them does not replace the one-step Settings undo.
-- Restore previous version (from RustyLlama) is not included: RMPCS updates through Windows Installer, which blocks downgrades by design.
-- Mandatory administrator launch remains enabled.
+How it works
+- Monitoring > System overlay > Gaming metrics. Enable the metrics, download verified optional PresentMon 2.6.0 support, refresh running apps, select the actual game process and Start frame capture. No game is launched or injected into; no new driver or service is installed.
+- Captures use a unique Windows ETW session, one selected PID/process instance, input tracking off and stdout-only data. Frame history stays in memory (up to 10 seconds / 10,000 frames). Missing/stale values stay unavailable. Only the busiest fresh swap chain is used; multiple surfaces are not summed.
+- 1% low requires 100 frames and uses 1000 / average of the slowest 1% of frame times. P95 requires 20 frames. GPU busy is per-frame work duration, not total GPU utilization. Display latency is not end-to-end input latency. Frame-generated/displayed FPS is not claimed.
+- Start latency probe explicitly contacts the IP address in the form every 1-2 seconds. No hostnames, automatic game-server discovery or traffic interception. The destination sees the probe. ICMP blocking/rate limiting can look like loss without game packet loss.
+- Capture and probes never start automatically, including when restoring settings or showing the overlay at startup. Hiding their widgets/overlay, disabling their views, Stop or exiting stops collection and clears history. Restart explicitly after hiding. Other PresentMon sessions are not stopped.
+- PresentMon is downloaded from the official release with an exact size/SHA-256 pin into protected Program Files storage and reverified/held before use. Its MIT license is included. No executable is accepted through PATH or an arbitrary file picker.
 
-Validation
-- Release app build: zero warnings/errors.
-- 955 core checks, including tray-state precedence, pause-value handling, window-bounds parsing and preference compatibility with earlier versions.
-- 756 admin UI checks across monitor (265), presentation (82), sidebar on three displays (195), theme (161), tray menu (36, including the pause item, drawn status icons and the navigation footer) and setup wizard (17). Light and dark navigation previews reviewed.
-- Not yet covered: VM upgrade from v0.14.10, a live scheduled run while paused, and the status badges in a real notification area at each DPI.
+Validation and limits
+- Core fixture checks cover preferences, CSV validation, rolling frame statistics, stale/bounded data and ICMP statistics/address validation. Synthetic UI checks cover metric/widget controls and prevent real capture/network activity in test mode.
+- This environment cannot resolve github.com for the native optional download. Real game capture, ETW cleanup, GPU/display metrics and anti-cheat compatibility need supervised Windows VM/game validation. No real game capture or public network probe was performed during development.
+- Exclusive full-screen games can cover this desktop overlay; borderless/windowed mode may help. Capture and drawing can add overhead. See GAMING-MONITORING.md for exact definitions and limits.
+
+Retained from v0.14.11
+- Grouped navigation icons, tray running/review/paused badges, persistent Pause automatic care, taskbar visibility, exit confirmation and remembered window bounds remain included.
+
+Local integration verification
+- 987 core checks, 759 synthetic UI/native checks, 80 installer regression checks and setup/portable bootstrap checks passed. Release app build/publish had no warnings or errors. Live sidebar shell reservation was unavailable; fallback checks passed. VM/game validation remains pending.

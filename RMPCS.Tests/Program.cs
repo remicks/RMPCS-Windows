@@ -108,6 +108,7 @@ try
     Version0148Checks.Run(Check);
     Version0149Checks.Run(Check, fixture);
     Version01410Checks.Run(Check);
+    GamingChecks.Run(Check);
     RustyLlamaPortChecks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }

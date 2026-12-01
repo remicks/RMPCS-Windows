@@ -24,8 +24,8 @@ public partial class MainWindow
         OverlayOpacityChoice.ItemsSource = new[] { 50, 60, 70, 80, 90, 100 };
         OverlayFontChoice.ItemsSource = new[] { "App font" }.Concat(FontCatalog.Names).ToArray();
         OverlayPositionChoice.ItemsSource = OverlayPreferences.Positions;
-        OverlayViewMetricChoice.ItemsSource = new[] { "CPU", "RAM", "Network (download and upload)", "System drive available", "Windows uptime", "Temperature sensors" };
-        InitializeTemperatureControls();
+        OverlayViewMetricChoice.ItemsSource = new[] { "CPU", "RAM", "Network (download and upload)", "System drive available", "Windows uptime", "Temperature sensors", "Gaming metrics" };
+        InitializeTemperatureControls();GamingFpsScaleChoice.ItemsSource=new[]{60,120,144,165,240,360};
         OverlayNetworkScaleChoice.ItemsSource = new[] { 1, 10, 100, 1000 };
         RefreshOverlayDisplays(preferences.Overlay.Monitor);
         SourceInitialized += (_, _) =>
@@ -53,7 +53,7 @@ public partial class MainWindow
     }
     private void PutOverlayControls()
     {
-        var options = preferences.Overlay.Normalize(); overlayX = options.X; overlayY = options.Y;
+        var options = preferences.Overlay.Normalize();PutGamingControls(); overlayX = options.X; overlayY = options.Y;
         OverlayTransparentChoice.IsChecked=options.TransparentBackground;OverlayWidgetsChoice.IsChecked=options.Widgets;widgetLayoutDraft=options.WidgetLayoutJson;PutTemperatureControls();
         OverlayStartupChoice.IsChecked = options.Enabled; OverlayCpuChoice.IsChecked = options.Cpu;
         OverlayMemoryChoice.IsChecked = options.Memory; OverlayNetworkChoice.IsChecked = options.Network;
@@ -68,7 +68,7 @@ public partial class MainWindow
         OverlayOpacityChoice.SelectedItem = options.OpacityPercent; OverlayFontChoice.SelectedItem = options.Font;
         OverlayPositionChoice.SelectedItem = options.Position; RefreshOverlayDisplays(options.Monitor);
     }
-    private MetricViewPreferences DraftViews() => overlayViewIndex switch { 1 => overlayViewDraft.MemoryView!, 2 => overlayViewDraft.NetworkView!, 3 => overlayViewDraft.DiskView!, 4 => overlayViewDraft.UptimeView!, 5 => overlayViewDraft.Temperatures.Views, _ => overlayViewDraft.CpuView! };
+    private MetricViewPreferences DraftViews() => overlayViewIndex switch { 1 => overlayViewDraft.MemoryView!, 2 => overlayViewDraft.NetworkView!, 3 => overlayViewDraft.DiskView!, 4 => overlayViewDraft.UptimeView!, 5 => overlayViewDraft.Temperatures.Views, 6 => overlayViewDraft.Gaming.Views, _ => overlayViewDraft.CpuView! };
     private void LoadOverlayViews()
     {
         var views = DraftViews();
@@ -80,7 +80,7 @@ public partial class MainWindow
         var views = new MetricViewPreferences { Numbers = OverlayViewNumbers.IsChecked == true, Circle = OverlayViewCircle.IsChecked == true,
             CircleWithValue = OverlayViewCircleValue.IsChecked == true, Bar = OverlayViewBar.IsChecked == true, Graph = OverlayViewGraph.IsChecked == true };
         overlayViewDraft = overlayViewIndex switch { 1 => overlayViewDraft with { MemoryView = views }, 2 => overlayViewDraft with { NetworkView = views },
-            3 => overlayViewDraft with { DiskView = views }, 4 => overlayViewDraft with { UptimeView = views }, 5 => overlayViewDraft with { Temperatures=overlayViewDraft.Temperatures with {Views=views} }, _ => overlayViewDraft with { CpuView = views } };
+            3 => overlayViewDraft with { DiskView = views }, 4 => overlayViewDraft with { UptimeView = views }, 5 => overlayViewDraft with { Temperatures=overlayViewDraft.Temperatures with {Views=views} }, 6 => overlayViewDraft with { Gaming=overlayViewDraft.Gaming with {Views=views} }, _ => overlayViewDraft with { CpuView = views } };
     }
     private void OverlayViewMetric_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
@@ -93,7 +93,7 @@ public partial class MainWindow
         return new OverlayPreferences
         {
         TransparentBackground=OverlayTransparentChoice.IsChecked==true,Widgets=OverlayWidgetsChoice.IsChecked==true,WidgetLayoutJson=widgetLayoutDraft,Temperatures=TemperatureChoices(overlayViewDraft.Temperatures.Views),
-        Enabled = OverlayStartupChoice.IsChecked == true, Cpu = OverlayCpuChoice.IsChecked == true,
+        Gaming=GamingChoices(), Enabled = OverlayStartupChoice.IsChecked == true, Cpu = OverlayCpuChoice.IsChecked == true,
         Memory = OverlayMemoryChoice.IsChecked == true, Network = OverlayNetworkChoice.IsChecked == true,
         DiskSpace = OverlayDiskChoice.IsChecked == true, Uptime = OverlayUptimeChoice.IsChecked == true,
         CpuView = overlayViewDraft.CpuView, MemoryView = overlayViewDraft.MemoryView, NetworkView = overlayViewDraft.NetworkView,
@@ -129,7 +129,7 @@ public partial class MainWindow
             monitoringOverlay.Configure(options); monitoringOverlay.ShowSession();
             if (monitoringOverlay.Error is string error) { monitoringOverlay.HideSession(); OverlayStatus.Text = error; return; }
             SetOverlayHotkey(options.Hotkey);
-            OverlayStatus.Text = "Overlay visible. Local counters only; no monitoring history is saved. " +
+            OverlayStatus.Text = "Overlay visible; gaming capture and ICMP probes start separately on request. No monitoring history is saved. " +
                 (options.Hotkey ? overlayHotkeyRegistered ? "Ctrl+Alt+O toggles visibility." : "Shortcut unavailable; use Settings or the tray." : "Shortcut off; use Settings or the tray.");
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)

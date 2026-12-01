@@ -25,7 +25,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
     private long sampleStarted;
     private HwndSource? source;
     internal bool Sampling => timer.IsEnabled;
-    private MetricDisplay[] Displays => new[]{CpuDisplay, MemoryDisplay, DownloadDisplay, UploadDisplay, DiskDisplay, UptimeDisplay}.Concat(temperatureDisplays.Values).ToArray();
+    private MetricDisplay[] Displays => new[]{CpuDisplay, MemoryDisplay, DownloadDisplay, UploadDisplay, DiskDisplay, UptimeDisplay}.Concat(temperatureDisplays.Values).Concat(gamingDisplays.Values).ToArray();
     internal int HistoryCount => Displays.Max(d => d.HistoryCount);
     internal MetricDisplay[] DisplaysForChecks => Displays;
     internal string? Error { get; private set; }
@@ -55,7 +55,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
             generation++; previous = null; ClearReadings();
             if(widgetKey is null && !options.Widgets && !suppressVisibility){activeSession=IsVisible;SessionVisibilityChanged?.Invoke();}
             if (IsVisible && !disposed) { SyncSampling(); QueuePosition(); }
-            else {timer.Stop();if(widgetKey is null && !suppressVisibility)temperaturePoller.Reset();}
+            else {timer.Stop();if(widgetKey is null && !suppressVisibility){temperaturePoller.Reset();StopGaming();}}
         };
         Closing += (_, e) => { if (!disposed) { e.Cancel = true; HideSession(); } };
         ThemeManager.Applied += ApplyVisuals;
@@ -104,7 +104,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
         UploadDisplay.Configure("NETWORK UPLOAD", networkScale, options.Network && Owns("Upload"), options.NetworkView!);
         DiskDisplay.Configure("SYSTEM DRIVE AVAILABLE", "Available space · % of total capacity", options.DiskSpace && Owns("Drive"), options.DiskView!);
         UptimeDisplay.Configure("WINDOWS UPTIME", "Current 24-hour uptime cycle", options.Uptime && Owns("Uptime"), options.UptimeView!);
-        ConfigureTemperatures();
+        ConfigureTemperatures();ConfigureGaming();
         NoViews.Visibility = options.HasVisibleMetrics() ? Visibility.Collapsed : Visibility.Visible;
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero)
@@ -149,10 +149,11 @@ internal partial class MonitoringOverlay : Window, IDisposable
     }
     internal void Render(MonitorReading value)
     {
+        if(widgetKey is null)SampleGaming();
         if(widgetKey is null && options.Widgets)
         {
             if(!testMode)temperatureValues=temperaturePoller.Snapshot(EffectiveSampling().Temperatures);
-            foreach(var child in widgets.Where(w=>w.IsVisible)){child.temperatureValues=temperatureValues;child.Render(value);}
+            foreach(var child in widgets.Where(w=>w.IsVisible)){child.temperatureValues=temperatureValues;child.gameFrames=gameFrames;child.gameLatency=gameLatency;child.gamingMessage=gamingMessage;child.Render(value);}
             return; // The hidden host owns sampling, not duplicate graph rendering.
         }
         static string Percent(double? number) => number is double n && double.IsFinite(n) ? $"{n:F0}%" : "—";
@@ -166,7 +167,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
         UptimeDisplay.Update($"{(int)uptime.TotalDays}d {uptime.Hours:00}:{uptime.Minutes:00}:{uptime.Seconds:00}", $"{(int)uptime.TotalDays}d\n{uptime.Hours:00}:{uptime.Minutes:00}", uptime.TotalMilliseconds % 86400000 / 86400000d * 100);
         SampleStatus.Text = $"Local · {options.IntervalSeconds}s updates · no data saved";
         if(widgetKey is null && !testMode)temperatureValues=temperaturePoller.Snapshot(EffectiveSampling().Temperatures);
-        RenderTemperatures(temperatureValues);
+        RenderTemperatures(temperatureValues);RenderGaming();
     }
     private void Hide_Click(object sender, RoutedEventArgs e) { e.Handled = true; HideSession(); }
     private void Frame_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -228,7 +229,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
     private static ScreenArea Rectangle(Window window) => GetWindowRect(new WindowInteropHelper(window).Handle, out var rect) ? new(rect.Left, rect.Top, rect.Right, rect.Bottom) : new(0, 0, 1, 1);
     public void Dispose()
     {
-        if (disposed) return; disposed = true; generation++; timer.Stop(); timer.Tick -= Tick;
+        if (disposed) return; disposed = true; generation++; timer.Stop(); timer.Tick -= Tick;if(widgetKey is null)StopGaming();
         foreach(var child in widgets)child.Dispose();widgets.Clear();if(widgetKey is null)temperaturePoller.Reset();
         ThemeManager.Applied -= ApplyVisuals; source?.RemoveHook(Hook); Close(); previous = null; foreach (var display in Displays) display.Clear();
     }

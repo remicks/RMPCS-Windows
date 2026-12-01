@@ -22,7 +22,7 @@ public static class SettingsBackup
         if(data.Format!="RMPCS.Settings"||data.Schema!=1||data.PreferencesJson is null||data.PreferencesJson.Length>65536||data.Sha256 is null||data.Sha256!=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(data.PreferencesJson))))throw new InvalidDataException("Backup format, version or integrity check failed. Existing settings were not changed.");
         AppPreferences prefs;try{prefs=AppPreferences.Parse(data.PreferencesJson);}catch(JsonException ex){throw new InvalidDataException("Backup preferences are invalid.",ex);}
         // Restoring data never implicitly starts network checks, low-level reads, shortcuts or shell reservations.
-        prefs=prefs with{CheckUpdatesOnLaunch=false,SidebarEnabled=false,SidebarReserveSpace=false,Overlay=prefs.Overlay with{Enabled=false,Hotkey=false,Temperatures=prefs.Overlay.Temperatures with{Enabled=false,Onboard=false}}};
+        prefs=prefs with{CheckUpdatesOnLaunch=false,SidebarEnabled=false,SidebarReserveSpace=false,Overlay=prefs.Overlay with{Enabled=false,Hotkey=false,Gaming=prefs.Overlay.Gaming with{Enabled=false},Temperatures=prefs.Overlay.Temperatures with{Enabled=false,Onboard=false}}};
         prefs=prefs with{TrayMenu=prefs.TrayMenu with{ConfirmPower=true}};
         return (includeCustomCommands?prefs:WithoutCustom(prefs)).Normalize();
     }

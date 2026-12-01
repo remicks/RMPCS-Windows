@@ -15,7 +15,7 @@ internal static class TemperatureWidgetChecks
         check(Math.Abs(TemperaturePolicy.Celsius("Windows firmware",3032)!.Value-30.05)<.001 && TemperaturePolicy.Celsius("Windows storage",45)==45,"firmware tenths-Kelvin and storage Celsius convert separately");
         foreach(object? value in new object?[]{null,"bad",0,-100,201,double.NaN,double.PositiveInfinity})check(TemperaturePolicy.Celsius("In-app hardware",value) is null,"missing, sentinel and out-of-range temperatures stay unavailable");
         check(TemperaturePolicy.Celsius("In-app hardware",-20)==-20 && TemperaturePolicy.Celsius("Windows firmware",0) is null,"plausible subzero readings survive while firmware sentinels are rejected");
-        foreach(string invalid in new[]{"bad","null",new string(' ',8193),Json(source with{Provider="remote host"}),Json(source with{Category="Guess CPU"}),Json(source with{Key="../driver"}),Json(source with{Key=source.Key.ToUpperInvariant()})})check(TemperaturePolicy.Selections(invalid).Length==0,"invalid, oversized and unapproved sensor selections are rejected");
+        foreach(string invalid in new[]{"bad","null",new string(' ',4097),Json(source with{Provider="remote host"}),Json(source with{Category="Guess CPU"}),Json(source with{Key="../driver"}),Json(source with{Key=source.Key.ToUpperInvariant()})})check(TemperaturePolicy.Selections(invalid).Length==0,"invalid, oversized and unapproved sensor selections are rejected");
         check(TemperaturePolicy.Selections(Json(source,source)).Length==1,"duplicate sensor selections cannot multiply polling");
         var many=Enumerable.Range(0,12).Select(i=>source with{Key=TemperaturePolicy.Key(source.Provider,i.ToString())}).ToArray();
         check(TemperaturePolicy.Selections(Json(many)).Length==8,"temperature selection is capped at eight sources");
@@ -24,14 +24,14 @@ internal static class TemperatureWidgetChecks
         var normalized=WidgetLayout.Parse(WidgetLayout.Save(layout));
         check(normalized.Length==2 && normalized[0].X==0 && normalized[0].Y==1 && normalized[0].Locked && !normalized[1].Locked,"widget positions clamp to screen fractions and preserve independent locks");
         check(WidgetLayout.Parse(WidgetLayout.Save([layout[0],layout[0],layout[0] with{Key="../bad"},layout[0] with{Key="RAM",X=double.NaN}])).Length==1,"duplicate, nonfinite and unknown widget keys are excluded");
-        check(WidgetLayout.Parse(new string(' ',4097)).Length==0 && WidgetLayout.Parse("[null]").Length==0 && WidgetLayout.Parse("{}").Length==0,"malformed and oversized widget layouts fail closed");
+        check(WidgetLayout.Parse(new string(' ',8193)).Length==0 && WidgetLayout.Parse("[null]").Length==0 && WidgetLayout.Parse("{}").Length==0,"malformed and oversized widget layouts fail closed");
         var choices=new OverlayPreferences{Widgets=true,TransparentBackground=true,Temperatures=temp,WidgetLayoutJson=WidgetLayout.Save(layout)}.Normalize();
         var prefs=new AppPreferences{Overlay=choices};
         check(AppPreferences.Parse(prefs.ToJson()).Overlay==choices,"temperature source/style and widget layout preferences round-trip with value equality");
         var unicodeSources=many.Take(8).Select(s=>s with{Name=new string('\u6e29',48)}).ToArray();
         var fullLayout=WidgetLayout.Metrics.Select(k=>new WidgetPlacement(k,@"\\.\DISPLAY1234567890123",.1234567890123456,.9876543210987654,true)).Concat(unicodeSources.Select(s=>new WidgetPlacement("Temp:"+s.Key,@"\\.\DISPLAY1234567890123",.1234567890123456,.9876543210987654,true)));
         var full=prefs with{Overlay=choices with{Temperatures=temp with{SelectionJson=Json(unicodeSources)},WidgetLayoutJson=WidgetLayout.Save(fullLayout)}};
-        check(AppPreferences.Parse(full.ToJson()).Overlay.Temperatures.Selected().Length==8 && WidgetLayout.Parse(AppPreferences.Parse(full.ToJson()).Overlay.WidgetLayoutJson).Length==14,"maximal Unicode sensor selections and all fourteen layouts fit bounded preferences");
+        check(AppPreferences.Parse(full.ToJson()).Overlay.Temperatures.Selected().Length==8 && WidgetLayout.Parse(AppPreferences.Parse(full.ToJson()).Overlay.WidgetLayoutJson).Length==23,"maximal Unicode sensor selections and all twenty-three layouts fit bounded preferences");
         var defaults=new OverlayPreferences().Normalize();
         check(!defaults.Widgets && !defaults.TransparentBackground && !defaults.Temperatures.Enabled && !defaults.Temperatures.Onboard && defaults.Temperatures.Selected().Length==0,"optional temperatures, low-level reads and widgets default off for existing installations");
         var only=choices with{Cpu=false,Memory=false,Network=false,DiskSpace=false,Uptime=false};

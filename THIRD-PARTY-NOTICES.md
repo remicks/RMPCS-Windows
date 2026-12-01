@@ -25,3 +25,7 @@ The standard editions do not bundle sensor binaries or a driver. Since v0.14.1, 
 - Optional managed DLLs taken unchanged from the official LHM .NET 10 archive: DiskInfoToolkit 1.1.2, BlackSharp.Core 1.0.7, RAMSPDToolkit-NDD 1.4.2, HidSharp 2.6.4, Mono.Posix.NETStandard 1.0.0, System.Management 10.0.3 and System.IO.Ports 10.0.3. Their respective upstream package metadata/licenses are available at https://www.nuget.org/packages/DiskInfoToolkit/1.1.2 , https://www.nuget.org/packages/BlackSharp.Core/1.0.7 , https://www.nuget.org/packages/RAMSPDToolkit-NDD/1.4.2 , https://www.nuget.org/packages/HidSharp/2.6.4 , https://www.nuget.org/packages/Mono.Posix.NETStandard/1.0.0 , https://www.nuget.org/packages/System.Management/10.0.3 and https://www.nuget.org/packages/System.IO.Ports/10.0.3 . Full upstream LHM third-party notices are supplied for reference, including notices for GUI dependencies which RMPCS does not load.
 
 These optional packages retain their upstream terms and are not relicensed by RMPCS. RMPCS's security pins intentionally reject modified binaries in the normal elevated app; users can review/build this repository and the linked upstream source independently.
+
+## Optional PresentMon frame capture
+
+PresentMon 2.6.0 standalone console (Intel / GameTechDev), MIT license. Official source: https://github.com/GameTechDev/PresentMon/tree/v2.6.0 . Download is optional and not bundled or run automatically. The complete license is included in PresentMon-LICENSE.txt. See GAMING-MONITORING.md for the pinned digest, collection scope and limitations.

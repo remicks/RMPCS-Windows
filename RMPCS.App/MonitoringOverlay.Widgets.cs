@@ -23,6 +23,7 @@ internal partial class MonitoringOverlay
         if(options.Network && options.NetworkView!.Any()) {yield return "Download";yield return "Upload";}
         if(options.DiskSpace && options.DiskView!.Any()) yield return "Drive";
         if(options.Uptime && options.UptimeView!.Any()) yield return "Uptime";
+        foreach(string key in options.Gaming.Keys())yield return key;
         if(options.Temperatures.Enabled && options.Temperatures.Views.Any()) foreach(var source in options.Temperatures.Selected()) yield return "Temp:"+source.Key;
     }
     internal void ShowSession()
@@ -47,13 +48,14 @@ internal partial class MonitoringOverlay
                 activeSession=widgets.Any(w=>w.IsVisible);
             }
             else {foreach(var child in widgets)child.Dispose();widgets.Clear();Show();activeSession=IsVisible;}
-            SyncSampling(); SessionVisibilityChanged?.Invoke();
+            GamingActivity();SyncSampling(); SessionVisibilityChanged?.Invoke();
         }
         finally {changingWidgets=false;}
     }
     internal void HideSession()
     {
         if(widgetKey is not null){Hide();return;}
+        StopGaming();
         changingWidgets=true;
         try {activeSession=false;Hide();foreach(var child in widgets)child.Hide();SyncSampling();temperaturePoller.Reset();ClearReadings();SessionVisibilityChanged?.Invoke();}
         finally {changingWidgets=false;}
@@ -61,13 +63,14 @@ internal partial class MonitoringOverlay
     private void WidgetVisibilityChanged(object sender,DependencyPropertyChangedEventArgs e)
     {
         if(changingWidgets || disposed)return;
-        activeSession=widgets.Any(w=>w.IsVisible);SyncSampling();
+        activeSession=widgets.Any(w=>w.IsVisible);GamingActivity();SyncSampling();
         if(!activeSession){generation++;previous=null;ClearReadings();}
         if(!widgets.Any(w=>w.IsVisible && w.widgetKey!.StartsWith("Temp:",StringComparison.Ordinal)))temperaturePoller.Reset();
         SessionVisibilityChanged?.Invoke();
     }
     private void SyncSampling()
     {
+        GamingActivity(false);
         if(widgetKey is null && activeSession && !testMode && options.HasVisibleMetrics())timer.Start();else timer.Stop();
     }
     internal string CaptureWidgetLayouts()
@@ -87,7 +90,7 @@ internal partial class MonitoringOverlay
         var chosen=options.SamplingChoices();if(!options.Widgets)return chosen;
         var visible=widgets.Where(w=>w.IsVisible).Select(w=>w.widgetKey!).ToHashSet();
         return chosen with{Cpu=chosen.Cpu&&visible.Contains("CPU"),Memory=chosen.Memory&&visible.Contains("RAM"),Network=chosen.Network&&(visible.Contains("Download")||visible.Contains("Upload")),DiskSpace=chosen.DiskSpace&&visible.Contains("Drive"),Uptime=chosen.Uptime&&visible.Contains("Uptime"),
-            Temperatures=chosen.Temperatures with{SelectionJson=System.Text.Json.JsonSerializer.Serialize(chosen.Temperatures.Selected().Where(s=>visible.Contains("Temp:"+s.Key)))}};
+            Gaming=chosen.Gaming.Only(visible),Temperatures=chosen.Temperatures with{SelectionJson=System.Text.Json.JsonSerializer.Serialize(chosen.Temperatures.Selected().Where(s=>visible.Contains("Temp:"+s.Key)))}};
     }
     private bool Owns(string key)=>widgetKey is null || widgetKey==key;
     private void ConfigureTemperatures()

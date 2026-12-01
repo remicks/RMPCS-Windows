@@ -79,6 +79,7 @@ internal partial class MonitoringOverlay
             Item("Network", o.Network, () => Request(o with { Network = !o.Network })),
             Item("System drive", o.DiskSpace, () => Request(o with { DiskSpace = !o.DiskSpace })),
             Item("Windows uptime", o.Uptime, () => Request(o with { Uptime = !o.Uptime })),
+            Item("Gaming metrics", o.Gaming.Enabled, () => Request(o with { Gaming = o.Gaming with { Enabled = !o.Gaming.Enabled } }), "Capture/probes must be started separately in System overlay."),
             temps ? Item("Temperatures", o.Temperatures.Enabled, () => Request(o with { Temperatures = o.Temperatures with { Enabled = !o.Temperatures.Enabled } }))
                   : new MenuItem { Header = "Temperatures (choose sensors in Settings)", IsEnabled = false, IsCheckable = true },
         ]));
@@ -122,6 +123,7 @@ internal partial class MonitoringOverlay
         if (o.Network) yield return o.NetworkView!;
         if (o.DiskSpace) yield return o.DiskView!;
         if (o.Uptime) yield return o.UptimeView!;
+        if (o.Gaming.Keys().Any()) yield return o.Gaming.Views;
         if (o.Temperatures.Enabled && o.Temperatures.Selected().Length > 0) yield return o.Temperatures.Views;
     }
 
@@ -134,6 +136,7 @@ internal partial class MonitoringOverlay
             CpuView = o.Cpu ? Next(o.CpuView!) : o.CpuView, MemoryView = o.Memory ? Next(o.MemoryView!) : o.MemoryView,
             NetworkView = o.Network ? Next(o.NetworkView!) : o.NetworkView, DiskView = o.DiskSpace ? Next(o.DiskView!) : o.DiskView,
             UptimeView = o.Uptime ? Next(o.UptimeView!) : o.UptimeView,
+            Gaming = o.Gaming.Enabled ? o.Gaming with { Views = Next(o.Gaming.Views) } : o.Gaming,
             Temperatures = o.Temperatures.Enabled ? o.Temperatures with { Views = Next(o.Temperatures.Views) } : o.Temperatures,
         };
     }

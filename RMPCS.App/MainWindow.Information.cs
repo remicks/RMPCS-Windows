@@ -19,7 +19,7 @@ public partial class MainWindow
         OverlayMemoryChoice.Content=technical?"Memory usage (RAM)":"Memory usage";
         OverlayUptimeChoice.Content="Time since Windows started";
         bool wasLoading=loadingOverlayViews;int metric=OverlayViewMetricChoice.SelectedIndex;loadingOverlayViews=true;
-        try{OverlayViewMetricChoice.ItemsSource=new[]{technical?"Processor (CPU)":"Processor",technical?"Memory (RAM)":"Memory","Network (download and upload)","Windows drive free space","Time since Windows started","Temperature sensors"};OverlayViewMetricChoice.SelectedIndex=Math.Max(0,metric);}
+        try{OverlayViewMetricChoice.ItemsSource=new[]{technical?"Processor (CPU)":"Processor",technical?"Memory (RAM)":"Memory","Network (download and upload)","Windows drive free space","Time since Windows started","Temperature sensors","Gaming metrics"};OverlayViewMetricChoice.SelectedIndex=Math.Max(0,metric);}
         finally{loadingOverlayViews=wasLoading;}
         OverlayViewNumbers.Content=technical?"Standalone numeric values":"Numbers";
         OverlayViewCircle.Content=technical?"Plain circle gauge":"Circle";
