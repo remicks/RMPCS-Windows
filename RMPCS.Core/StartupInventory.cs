@@ -1,7 +1,38 @@
 namespace RMPCS.Core;
 
 // Read-only view of startup locations beyond the Run entries RMPCS can switch.
-public sealed record StartupLocationItem(string Name, string Location, string Target, string State);
+public sealed record StartupLocationItem(string Name, string Location, string Target, string State, StartupEditSnapshot? Edit = null)
+{
+    public bool Enabled => Edit?.Enabled ?? false;
+    public bool CanEdit => Edit is { Allowed: true };
+    public string SwitchLabel => Edit is { Allowed: true } ? Enabled ? "On" : "Off" : "Locked";
+}
+
+public sealed record StartupEditSnapshot(string Kind, string Scope, string Name, string Fingerprint, bool Enabled, string? Approval, bool Allowed = true);
+
+public static class StartupEditorPolicy
+{
+    public static readonly string[] Locations = ["User64", "Machine64", "Machine32", "UserFolder", "CommonFolder", "Tasks", "Approvals"];
+    public static string Id(StartupEditSnapshot item, string sid) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sid+"|"+item.Kind+"|"+item.Scope+"|"+item.Name+"|"+item.Fingerprint)));
+    public static bool? ApprovalEnabled(byte[]? data) => data is null ? true : data.Length == 12 && data[1] == 0 && data[2] == 0 && data[3] == 0 ? data[0] switch { 2 or 6 => true, 3 or 7 => false, _ => null } : null;
+    public static byte[] SetApproval(byte[]? before, bool enabled, long disabledAt)
+    {
+        if(ApprovalEnabled(before) is null)throw new InvalidOperationException("Windows startup state uses an unrecognized format; no change was made.");
+        var result=before?.ToArray() ?? new byte[12];
+        result[0]=(byte)((before is { Length: 12 } && before[0] is 6 or 7 ? 6 : 2)+(enabled?0:1));
+        BitConverter.GetBytes(enabled?0:disabledAt).CopyTo(result,4);return result;
+    }
+    public static void Validate(StartupEditSnapshot item)
+    {
+        if(!item.Allowed || item.Fingerprint.Length!=64 || !item.Fingerprint.All(Uri.IsHexDigit))throw new InvalidOperationException("This startup entry cannot be changed safely. Refresh the list.");
+        string stem=item.Name.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
+        bool reserved=stem is "CON" or "PRN" or "AUX" or "NUL" || stem.Length==4 && (stem.StartsWith("COM",StringComparison.Ordinal)||stem.StartsWith("LPT",StringComparison.Ordinal)) && stem[3] is >= '1' and <= '9';
+        if(item.Kind=="Folder" && !reserved && item.Scope is "UserFolder" or "CommonFolder" && item.Name.Length is >0 and <=255 && item.Name is not ("." or "..") && !item.Name.Any(char.IsControl) && !item.Name.EndsWith('.') && !item.Name.EndsWith(' ') && item.Name.IndexOfAny(['\\','/',':','"','<','>','|','?','*'])<0 && !item.Name.Equals("desktop.ini",StringComparison.OrdinalIgnoreCase))return;
+        if(item.Kind=="RunApproval" && item.Scope is "User64" or "Machine64" or "Machine32" && item.Name.Length is >0 and <=255 && !item.Name.Any(char.IsControl))return;
+        if(item.Kind=="Task" && item.Scope=="Tasks" && item.Name.Length>1 && item.Name.StartsWith('\\') && !item.Name.EndsWith('\\') && !item.Name.Contains(@"\\",StringComparison.Ordinal) && !item.Name.Contains('/') && !item.Name.StartsWith(@"\Microsoft\",StringComparison.OrdinalIgnoreCase) && !item.Name.Contains("..",StringComparison.Ordinal) && !item.Name.Any(char.IsControl) && item.Name.Length<=1024 && !item.Name.Contains("RMPCS",StringComparison.OrdinalIgnoreCase))return;
+        throw new InvalidOperationException("This is a protected or unsupported startup location.");
+    }
+}
 
 public static class StartupInventory
 {

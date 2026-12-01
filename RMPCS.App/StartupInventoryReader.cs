@@ -10,16 +10,16 @@ namespace RMPCS.App;
 internal static class StartupInventoryReader
 {
     private const string Approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
-    internal static (IReadOnlyList<StartupLocationItem> Items, int HiddenWindowsTasks, string? TaskError) Read(bool includeWindowsTasks)
+    internal static (IReadOnlyList<StartupLocationItem> Items, int HiddenWindowsTasks, string? TaskError) Read(bool includeWindowsTasks,string? selectedLocation=null)
     {
         var items = new List<StartupLocationItem>();
-        RunEntries(items, RegistryHive.CurrentUser, RegistryView.Registry64, "Run", "Registry Run (this user)");
-        RunEntries(items, RegistryHive.LocalMachine, RegistryView.Registry64, "Run", "Registry Run (all users)");
-        RunEntries(items, RegistryHive.LocalMachine, RegistryView.Registry32, "Run32", "Registry Run (all users, 32-bit)");
-        Folder(items, Environment.GetFolderPath(Environment.SpecialFolder.Startup), RegistryHive.CurrentUser, "Startup folder (this user)");
-        Folder(items, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), RegistryHive.LocalMachine, "Startup folder (all users)");
+        if(selectedLocation is null or "User64" or "Approvals")RunEntries(items, RegistryHive.CurrentUser, RegistryView.Registry64, "Run", "Registry Run (this user)");
+        if(selectedLocation is null or "Machine64" or "Approvals")RunEntries(items, RegistryHive.LocalMachine, RegistryView.Registry64, "Run", "Registry Run (all users)");
+        if(selectedLocation is null or "Machine32" or "Approvals")RunEntries(items, RegistryHive.LocalMachine, RegistryView.Registry32, "Run32", "Registry Run (all users, 32-bit)");
+        if(selectedLocation is null or "UserFolder")Folder(items, Environment.GetFolderPath(Environment.SpecialFolder.Startup), RegistryHive.CurrentUser, "Startup folder (this user)");
+        if(selectedLocation is null or "CommonFolder")Folder(items, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), RegistryHive.LocalMachine, "Startup folder (all users)");
         int hidden = 0; string? error = null;
-        try { hidden = Tasks(items, includeWindowsTasks); }
+        try { if(selectedLocation is null or "Tasks"){var result=Tasks(items,includeWindowsTasks);hidden=result.Hidden;if(result.Limited)error="The bounded task inventory or hidden-task count reached its limit; results are partial.";} }
         catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or InvalidOperationException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { error = ex.Message; }
         return (items, hidden, error);
     }
@@ -39,7 +39,10 @@ internal static class StartupInventoryReader
             foreach (string name in run.GetValueNames().Where(n => n.Length > 0).Take(200))
             {
                 string target = run.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? "(not a text value)";
-                items.Add(new(StartupInventory.Clean(name, 120), location, StartupInventory.Clean(target), StartupInventory.ApprovalState(Approval(hive, approvedKey, name))));
+                StartupEditSnapshot? edit=null;
+                try{edit=StartupLocationEditor.RunApprovalSnapshot(hive==RegistryHive.CurrentUser?"User64":view==RegistryView.Registry32?"Machine32":"Machine64",name);}
+                catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException){ }
+                items.Add(new(StartupInventory.Clean(name, 120), location, StartupInventory.Clean(target), edit is not {Allowed:true}?"Unknown / unavailable":edit.Enabled?"On":"Turned off in Windows",edit));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { items.Add(new("(unreadable)", location, ex.Message, "Unknown")); }
@@ -63,20 +66,24 @@ internal static class StartupInventoryReader
                     }
                     catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { target = file.FullName + " (shortcut target unreadable)"; }
                 }
-                items.Add(new(StartupInventory.Clean(Path.GetFileNameWithoutExtension(file.Name), 120), location, StartupInventory.Clean(target), StartupInventory.ApprovalState(Approval(hive, "StartupFolder", file.Name))));
+                StartupEditSnapshot? edit=null;
+                try{edit=StartupLocationEditor.FolderSnapshot(hive==RegistryHive.CurrentUser?"UserFolder":"CommonFolder",file.Name);}
+                catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException){ }
+                items.Add(new(StartupInventory.Clean(Path.GetFileNameWithoutExtension(file.Name), 120), location, StartupInventory.Clean(target), edit is not {Allowed:true}?"Unknown / unavailable":edit.Enabled?"On":"Turned off in Windows",edit));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { items.Add(new("(unreadable)", location, ex.Message, "Unknown")); }
         finally { TemperatureProbe.Release(shell); }
     }
-    private static int Tasks(List<StartupLocationItem> items, bool includeWindows)
+    private static (int Hidden,bool Limited) Tasks(List<StartupLocationItem> items, bool includeWindows)
     {
         dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service", true)!)!;
-        int seen = 0, hidden = 0;
+        int seen = 0, hidden = 0, hiddenSeen=0;
+        var pending = new Stack<(object Folder, int Depth)>();
         try
         {
             service.Connect();
-            var pending = new Stack<(object Folder, int Depth)>(); pending.Push(((object)service.GetFolder("\\"), 0));
+            pending.Push(((object)service.GetFolder("\\"), 0));
             while (pending.TryPop(out var entry) && seen < 1000)
             {
                 dynamic folder = entry.Folder;
@@ -84,7 +91,7 @@ internal static class StartupInventoryReader
                 {
                     string path = folder.Path;
                     bool windows = StartupInventory.IsWindowsTask(path + "\\");
-                    if (windows && !includeWindows) { hidden += Count(folder); continue; }
+                    if (windows && !includeWindows) { hidden += Count(folder,entry.Depth,ref hiddenSeen); continue; }
                     foreach (dynamic task in folder.GetTasks(1)) // TASK_ENUM_HIDDEN
                     {
                         try
@@ -95,7 +102,11 @@ internal static class StartupInventoryReader
                             if (!boot && !logon) continue;
                             string action = "";
                             foreach (dynamic step in task.Definition.Actions) { try { if (action.Length == 0 && (int)step.Type == 0) action = ((string)step.Path + " " + (string)step.Arguments).Trim(); } finally { TemperatureProbe.Release(step); } }
-                            items.Add(new(StartupInventory.Clean((string)task.Path, 160), StartupInventory.TriggerLocation(boot, logon), StartupInventory.Clean(action.Length > 0 ? action : "(not a program action)"), (bool)task.Enabled ? "On" : "Off (task disabled)"));
+                            string taskPath=task.Path;bool enabled=task.Enabled;
+                            var edit=new StartupEditSnapshot("Task","Tasks",taskPath,new string('0',64),enabled,null);
+                            try{StartupEditorPolicy.Validate(edit);}catch(InvalidOperationException){edit=edit with{Allowed=false};}
+                            if(edit.Allowed)edit=edit with{Fingerprint=StartupLocationEditor.TaskFingerprint((string)task.Xml)};
+                            items.Add(new(StartupInventory.Clean(taskPath, 160), StartupInventory.TriggerLocation(boot, logon), StartupInventory.Clean(action.Length > 0 ? action : "(not a program action)"), enabled ? "On" : "Off (task disabled)",edit));
                         }
                         finally { TemperatureProbe.Release(task); }
                     }
@@ -103,16 +114,16 @@ internal static class StartupInventoryReader
                 }
                 finally { TemperatureProbe.Release(entry.Folder); }
             }
-            return hidden;
+            return (hidden,seen>=1000||hiddenSeen>=1000);
         }
-        finally { TemperatureProbe.Release(service); }
+        finally {while(pending.TryPop(out var remaining))TemperatureProbe.Release(remaining.Folder); TemperatureProbe.Release(service); }
     }
     // Counts sign-in/startup tasks in a skipped Windows folder tree without listing them.
-    private static int Count(dynamic folder)
+    private static int Count(dynamic folder,int depth,ref int seen)
     {
         int count = 0;
-        foreach (dynamic task in folder.GetTasks(1)) { try { foreach (dynamic trigger in task.Definition.Triggers) { try { if (StartupInventory.IsStartupTrigger((int)trigger.Type)) { count++; break; } } finally { TemperatureProbe.Release(trigger); } } } finally { TemperatureProbe.Release(task); } }
-        foreach (dynamic child in folder.GetFolders(0)) { try { count += Count(child); } finally { TemperatureProbe.Release(child); } }
+        foreach (dynamic task in folder.GetTasks(1)) { try { if(++seen>1000)break;foreach (dynamic trigger in task.Definition.Triggers) { try { if (StartupInventory.IsStartupTrigger((int)trigger.Type)) { count++; break; } } finally { TemperatureProbe.Release(trigger); } } } finally { TemperatureProbe.Release(task); } }
+        if(depth<10&&seen<1000)foreach (dynamic child in folder.GetFolders(0)) { try { count += Count(child,depth+1,ref seen); } finally { TemperatureProbe.Release(child); } if(seen>=1000)break; }
         return count;
     }
 }

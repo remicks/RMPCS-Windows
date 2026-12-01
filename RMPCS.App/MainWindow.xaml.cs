@@ -55,12 +55,10 @@ public partial class MainWindow : Window
     {
         TestMode = testMode;
         InitializeComponent();
-        AdminStatus.Text = admin ? "Administrator session" : "Standard session";
-        ElevateButton.Visibility = admin ? Visibility.Collapsed : Visibility.Visible;
         SetBusy(false);
         SourceInitialized += (_,_)=>ThemeManager.ApplyTitleBar(this);
         InitializePreferences();
-        InitializePortedOptions();InitializeNavigationLayout();
+        InitializePortedOptions();InitializeNavigationLayout();InitializeStartupLocations();
         Activity.Text="";
     }
     public void CheckAdministrator(bool showWarning = true)
@@ -69,7 +67,7 @@ public partial class MainWindow : Window
         if (!admin)
         {
             Status.Text = "Administrator access required.";
-            if (showWarning) Dialogs.Show(this, "Right-click RMPCS.exe and select Run as administrator, or use the Run as administrator button here. Maintenance and automation changes stay disabled until you relaunch with admin rights.", "Run RMPCS as administrator", MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (showWarning) Dialogs.Show(this, "Relaunch RMPCS using its installed shortcut and approve the Windows administrator prompt. Maintenance and automation changes stay disabled until you relaunch with admin rights.", "Run RMPCS as administrator", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         RefreshAutomation();
         RefreshHistory();
@@ -86,11 +84,11 @@ public partial class MainWindow : Window
     }
     private void SetBusy(bool value)
     {
-        busy = value;CanChangeStartup=!value&&admin;
+        busy = value;RefreshStartupEditMode();
         RefreshTrayLook();
         TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
-        SettingsPanel.IsEnabled = OverlayPanel.IsEnabled = !value;
+        SettingsPanel.IsEnabled = SettingsSaveFooter.IsEnabled = OverlayPanel.IsEnabled = !value;
         FileCleanupPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;
@@ -102,8 +100,6 @@ public partial class MainWindow : Window
         RunButton.IsEnabled = AutomationPanel.IsEnabled = !value && admin;
         CareButton.IsEnabled = !value;
         AutostartSwitch.IsEnabled=ScheduleEnabledSwitch.IsEnabled=!value&&admin&&automationStatusKnown&&TaskSchedulerService.IsInstalled;
-        ElevateButton.IsEnabled = !value && !admin;
-        SidebarElevateButton.IsEnabled = !value && !admin;
         StopButton.IsEnabled = value;
         StopButton.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         Progress.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
@@ -220,10 +216,10 @@ public partial class MainWindow : Window
     }
     private void RefreshStartupApps()
     {
-        try { var entries=TestMode?Array.Empty<StartupItem>():StartupManager.List(Log);StartupEntries.ItemsSource = entries; StartupCommand.Text = "Select an entry to review its stored command. Commands are never launched here.";StartupListStatus.Text=(entries.GroupBy(x=>x.Id).Any(g=>g.Count()>1)?"A live entry and saved backup overlap. Review the details; conflicting values are never overwritten. ":"")+$"{entries.Count} startup entries. On means an entry is present, not that Windows guarantees it will start."+(!admin?" Run as administrator to change these switches.":""); }
+        try { var entries=(TestMode?Array.Empty<StartupItem>():StartupManager.List(Log,StartupLocation)).Where(item=>item.Scope==StartupLocation).ToArray();StartupEntries.ItemsSource = entries; StartupCommand.Text = "Select an entry to review its stored command. Commands are never launched here.";StartupListStatus.Text=(entries.GroupBy(x=>x.Id).Any(g=>g.Count()>1)?"A live entry and saved backup overlap. Review the details; conflicting values are never overwritten. ":"")+$"{entries.Length} startup entries. On means an entry is present, not that Windows guarantees it will start."+(!admin?" Run as administrator to change these switches.":""); }
         catch (Exception ex) { Log("Startup list unavailable: " + ex.Message); }
     }
-    private void StartupAppsRefresh_Click(object sender, RoutedEventArgs e) => RefreshStartupApps();
+    private void StartupAppsRefresh_Click(object sender, RoutedEventArgs e) => RefreshSelectedStartupLocation();
     private void StartupSelection_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     { if (StartupEntries.SelectedItem is StartupItem item) StartupCommand.Text = $"{item.Name}\n{item.Scope} - {item.State}\n{item.Command}"; }
     private void StartupToggle_Click(object sender, RoutedEventArgs e)
@@ -233,7 +229,7 @@ public partial class MainWindow : Window
         toggle.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,item.Enabled);
         try
         {
-            var outcome=StartupSwitchFlow.Change(item,requested,admin&&!busy&&!TestMode,
+            var outcome=StartupSwitchFlow.Change(item,requested,CanChangeStartup&&!TestMode&&item.Scope==StartupLocation,
                 ()=>Confirm($"Turn {(requested?"on":"off")} the startup entry for '{item.Name}'?\n{item.ScopeLabel}\n\n{item.Command}\n\n"+(requested?"Restore the original entry saved by RMPCS. This can allow the app to start at the next sign-in; it will not be launched now.":"A protected backup is kept so you can turn it back on. The running app will not be stopped. Turn off only entries you recognize; vendor utilities may provide hardware features.")),
                 StartupManager.Disable,StartupManager.Restore);
             if(outcome==StartupSwitchResult.Changed){Log("Startup entry " +(requested?"restored: ":"disabled with backup: ")+item.Name);RefreshStartupApps();}
@@ -249,7 +245,7 @@ public partial class MainWindow : Window
         RunButton.Visibility=MainTabs.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
         SyncSidebarPage();
         TrackSection();
-        if(MainTabs.SelectedIndex==3&&!busy&&!TestMode)RefreshStartupApps();
+        if(MainTabs.SelectedIndex==3&&!busy&&!TestMode)RefreshSelectedStartupLocation();
         if(MainTabs.SelectedIndex==5&&!busy&&!TestMode)RefreshAppStartup();
     }
     private void Stop_Click(object sender, RoutedEventArgs e) {if(fileWorkCancel is not null){fileWorkCancel.Cancel();StopButton.IsEnabled=false;FileToolsStatus.Text=CacheStatus.Text="Stopping at the next safe boundary; completed removals remain permanent.";return;}stopRequested = true; StopButton.IsEnabled = false; Log("Stopping after current task; DHCP renewal is still attempted after release."); }

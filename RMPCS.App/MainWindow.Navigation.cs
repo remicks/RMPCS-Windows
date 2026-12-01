@@ -53,8 +53,6 @@ public partial class MainWindow
     }
     private void RefreshNavigation()
     {
-        if (BackButton is null || SidebarBackButton is null) return;
-        BackButton.IsEnabled = SidebarBackButton.IsEnabled = sectionHistory?.CanGoBack == true;
         string key = sectionHistory?.Current ?? "Health";
         SectionTitle.Text = key == "Results" ? "Results & activity" : PageCatalog.All.FirstOrDefault(p => p.Key == key)?.Label ?? "Overview";
         SectionSubtitle.Text = PageCatalog.Description(key);

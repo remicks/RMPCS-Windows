@@ -1,4 +1,12 @@
-# RMPCS 0.14.15 - Rusty's PC Toolkit
+# RMPCS 0.14.16 - Rusty's PC Toolkit
+
+## Startup manager and persistent Settings save v0.14.16
+
+Startup apps now has seven location tabs with independent read-only/editable modes for the current session. Registry Run entries keep protected disable/restore backups; Windows approvals and startup-folder entries use guarded approval changes without moving shortcuts or launching commands. Scheduled tasks use the existing enabled property, without changing their definitions or invoking Run/Stop. Microsoft Windows and RMPCS tasks remain protected. Each change asks for confirmation and revalidates the source/state. Unknown approval formats and conflicting outside changes are refused.
+
+The redundant Back buttons and administrator-session label are removed. Keyboard/mouse Back history remains. Sidebar mode now sits in the navigation footer. Settings has a fixed Save settings bar outside the scrolling content, which saves appearance and general preferences together through the existing save path. Startup and maintenance schedules retain their separate Apply controls.
+
+Live startup changes require elevated VM validation. See DEVELOPMENT-CHECKS-0.14.16.md for the checks and limitations.
 
 ## Installer message hotfix v0.14.15
 

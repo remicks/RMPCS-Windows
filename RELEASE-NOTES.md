@@ -1,9 +1,8 @@
-RMPCS v0.14.15 - Installer message hotfix
+RMPCS v0.14.16 - Startup manager tabs and interface cleanup
 
-- Fixed informational Windows Installer log messages being displayed as error dialogs during installation, upgrade and repair, including Logging started and Action ended / Return value 1.
-- Replaced raw message-type comparisons with named native constants. Actual errors, warnings, user requests and insufficient-space messages retain their correct handling; informational messages cannot overwrite the recorded failure cause.
-- Preserved message-box buttons, icon and default-button flags, and subscribed explicitly to Restart Manager file-in-use messages.
-- Added callback regression checks for a 2,000-message informational stream, real failure categories, user-response return values and source-resolution delegation.
-- Existing installations of 0.14.14 can upgrade normally. No uninstall, version-registry editing or automatic cleanup is required by this fix. An interrupted transaction may still require Windows Installer recovery; use setup's Cancel action and allow rollback to finish.
-
-Live upgrade/repair completion remains to be verified on an administrator test system. Synthetic checks do not install or repair RMPCS.
+- Startup apps now separates current-user Run, all-user Run, 32-bit Run, both startup folders, scheduled tasks and Windows approvals into selectable tabs.
+- Each location starts read-only and has its own session-only Editable switch. Every startup change asks for confirmation and checks that the source/state still matches.
+- Startup-folder and Windows approval changes preserve the original approval bytes and leave shortcuts/commands in place. Unknown approval formats remain locked. Scheduled-task changes only set enabled state; protected Windows and RMPCS tasks remain view-only.
+- Removed redundant Back buttons and the administrator-session label. Keyboard and mouse Back history remain available. Sidebar mode moved into the navigation footer.
+- Added a fixed Settings save bar outside the scroll area, saving appearance and general preferences through the existing save handler.
+- Isolated tests do not change actual startup entries, task states or user preferences. Live elevated startup mutation still requires VM validation before relying on the new editing paths.

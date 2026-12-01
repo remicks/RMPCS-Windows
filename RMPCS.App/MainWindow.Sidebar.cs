@@ -85,7 +85,6 @@ public partial class MainWindow
             }
             SyncSidebarPage();
         }
-        SidebarElevateButton.Visibility = enabled && !admin ? Visibility.Visible : Visibility.Collapsed;
         sidebarDock?.Configure(preferences);
         if (!enabled) SidebarStatus.Text = "Sidebar is off. These choices do not start maintenance.";
         UpdateSidebarPane();

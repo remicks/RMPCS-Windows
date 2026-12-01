@@ -11,6 +11,7 @@ public partial class MainWindow
     internal void VerifyPresentationUi(string output)
     {
         if (!TestMode) throw new InvalidOperationException("Presentation checks require an isolated test session.");
+        VerifyStartupManagerUi(output+".startup.txt");
         int checks = 0;
         void Check(bool value, string label) { if (!value) throw new InvalidDataException(label); checks++; }
         var initial = preferences;
@@ -63,16 +64,16 @@ public partial class MainWindow
         Check(((TabItem)MainTabs.Items[0]).Foreground is SolidColorBrush foreground && foreground.Color != Colors.Yellow, "Selected navigation text colors do not leak into page content");
         Application.Current.Resources["SelectedTextBrush"] = originalSelectedBrush;
         MainTabs.SelectedIndex = 0; InitializeNavigation();
-        Check(!BackButton.IsEnabled && !SidebarBackButton.IsEnabled, "Back begins disabled in both layouts");
+        Check(sectionHistory?.CanGoBack != true, "Back begins disabled in both layouts");
         MainTabs.SelectedIndex = 1; MainTabs.SelectedIndex = 5;
         Back_Click(this, new RoutedEventArgs()); Check(MainTabs.SelectedIndex == 1 && sectionHistory?.Current == "Maintenance", "Desktop Back returns to the previous section");
-        Back_Click(this, new RoutedEventArgs()); Check(MainTabs.SelectedIndex == 0 && !BackButton.IsEnabled, "Back reaches the start without closing or hiding the window");
+        Back_Click(this, new RoutedEventArgs()); Check(MainTabs.SelectedIndex == 0 && sectionHistory?.CanGoBack != true, "Back reaches the start without closing or hiding the window");
         preferences = initial with { SidebarEnabled = true }; PutSidebarControls(); ApplySidebarPreferences();
         MainTabs.SelectedIndex = 0; InitializeNavigation();
         SidebarPageChoice.SelectedValue = "Maintenance"; ShowSidebarResults();
         Check(sectionHistory?.Current == "Results", "Sidebar results are included in navigation history");
         Back_Click(this, new RoutedEventArgs()); Check(MainTabs.IsVisible && MainTabs.SelectedIndex == 1 && SidebarPageChoice.SelectedValue as string == "Maintenance", "Sidebar Back reveals the retained tool page");
-        Back_Click(this, new RoutedEventArgs()); Check(MainTabs.SelectedIndex == 0 && !SidebarBackButton.IsEnabled, "Sidebar Back returns to overview without invoking Quit");
+        Back_Click(this, new RoutedEventArgs()); Check(MainTabs.SelectedIndex == 0 && sectionHistory?.CanGoBack != true, "Sidebar Back returns to overview without invoking Quit");
         preferences = initial; PutSidebarControls(); ApplySidebarPreferences();
         MainTabs.SelectedIndex = 5; UpdatesSection.IsExpanded = false; ShowUpdates_Click(this, new RoutedEventArgs());
         Check(UpdatesSection.IsExpanded, "Updates shortcut expands the grouped settings section");
@@ -91,7 +92,7 @@ public partial class MainWindow
         }
         else Check(false, "Desktop navigation and page frame are present");
         // v0.14.8 sections: present, read-only by default, and the update download stays off in test sessions.
-        Check(!DownloadUpdateButton.IsEnabled && !RunUpdateButton.IsEnabled && DriveHealthText.Text == "Not checked yet." && DriveHealthText.IsReadOnly && StartupInventoryList.IsReadOnly && StartupInventoryList.Columns.Count == 2 && StartupInventoryWindowsTasks.IsChecked != true, "new update, drive health and startup sections start idle and read-only");
+        Check(!DownloadUpdateButton.IsEnabled && !RunUpdateButton.IsEnabled && DriveHealthText.Text == "Not checked yet." && DriveHealthText.IsReadOnly && StartupInventoryList.IsReadOnly && StartupInventoryList.Columns.Count == 3 && StartupInventoryWindowsTasks.IsChecked != true, "new update, drive health and startup sections start idle and read-only");
         var offer = new ReleaseOffer("v99.0.0", ProductInfo.Releases + "/tag/v99.0.0", "", new ReleaseVersion(99, 0, 0, ""), false, [new("RMPCS-Setup-99.0.0-x64.exe", UpdatePackage.AssetUrl("v99.0.0", "RMPCS-Setup-99.0.0-x64.exe"), 10)]);
         ResetUpdateDownload(offer, true);
         Check(!DownloadUpdateButton.IsEnabled && DownloadStatus.Text.Contains("v99.0.0"), "a newer release with a setup offers download outside test sessions only");

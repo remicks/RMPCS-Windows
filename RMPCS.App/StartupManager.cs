@@ -15,10 +15,10 @@ internal static class StartupManager
     private static RegistryKey BackupBase() => RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
     private static void RequireAdmin()
     { if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)) throw new UnauthorizedAccessException("Administrator rights are required for startup changes."); }
-    public static IReadOnlyList<StartupItem> List(Action<string> warning)
+    public static IReadOnlyList<StartupItem> List(Action<string> warning,string? selectedScope=null)
     {
         var items = new List<StartupItem>();
-        foreach (var scope in new[] { "User64", "Machine64", "Machine32" })
+        foreach (var scope in new[] { "User64", "Machine64", "Machine32" }.Where(s=>selectedScope is null || s==selectedScope))
         {
             try
             {
@@ -41,10 +41,12 @@ internal static class StartupManager
             using var registry = BackupBase(); using var backups = registry.OpenSubKey(BackupsKey);
             if (backups is not null) foreach (var name in backups.GetValueNames())
             {
+                if(name.StartsWith("Location-",StringComparison.Ordinal))continue;
                 try
                 {
                     var item = JsonSerializer.Deserialize<StartupItem>((string)backups.GetValue(name)!) ?? throw new InvalidDataException("Empty startup backup.");
                     if (item.Scope == "User64" && item.OwnerSid != Sid) continue;
+                    if(selectedScope is not null && item.Scope!=selectedScope)continue;
                     StartupPolicy.Validate(item, Sid);
                     if (name != item.Id || item.Enabled) throw new InvalidDataException("Invalid startup backup identity.");
                     // A crash after backup but before deletion leaves the live entry present.
@@ -59,7 +61,7 @@ internal static class StartupManager
     }
     public static void Disable(StartupItem snapshot)
     {
-        RequireAdmin(); StartupBackupSecurity.Protect(true); StartupPolicy.Validate(snapshot, Sid);
+        RequireAdmin();using var lease=RunLease.AcquireStartup()??throw new InvalidOperationException("Another startup change is in progress."); StartupBackupSecurity.Protect(true); StartupPolicy.Validate(snapshot, Sid);
         if (!snapshot.Enabled) throw new InvalidOperationException("Entry is already disabled.");
         using var registry = Base(snapshot.Scope); using var key = registry.OpenSubKey(RunKey, true) ?? throw new InvalidOperationException("Startup key no longer exists.");
         var expectedKind = snapshot.Expand ? RegistryValueKind.ExpandString : RegistryValueKind.String;
@@ -76,7 +78,7 @@ internal static class StartupManager
     }
     public static void Restore(StartupItem snapshot)
     {
-        RequireAdmin(); StartupBackupSecurity.Protect(false); StartupPolicy.Validate(snapshot, Sid);
+        RequireAdmin();using var lease=RunLease.AcquireStartup()??throw new InvalidOperationException("Another startup change is in progress."); StartupBackupSecurity.Protect(false); StartupPolicy.Validate(snapshot, Sid);
         using var backupRegistry = BackupBase(); using var backups = backupRegistry.OpenSubKey(BackupsKey, true) ?? throw new InvalidOperationException("Backup no longer exists.");
         var saved = JsonSerializer.Deserialize<StartupItem>((string?)backups.GetValue(snapshot.Id) ?? "null") ?? throw new InvalidOperationException("Backup no longer exists.");
         StartupPolicy.Validate(saved, Sid);

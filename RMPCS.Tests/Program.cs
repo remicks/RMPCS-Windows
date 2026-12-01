@@ -110,6 +110,7 @@ try
     Version01410Checks.Run(Check);
     GamingChecks.Run(Check);
     NavigationLayoutChecks.Run(Check);
+    StartupEditorChecks.Run(Check);
     RustyLlamaPortChecks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }

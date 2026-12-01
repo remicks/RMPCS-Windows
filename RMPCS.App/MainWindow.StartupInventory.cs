@@ -37,22 +37,45 @@ public partial class MainWindow
         { if (Equals(StartupInventoryList.SelectedItem, item)) StartupExplanationText.Text = basis + "\n\nInspection unavailable: " + ex.Message; }
         finally { readingStartupSignature = false; StartupSignatureButton.IsEnabled = true; }
     }
-    // #9: read-only, so it runs off the UI thread even while other work is active.
+    private string? pendingStartupChangeMessage;
     private async void StartupInventory_Click(object sender, RoutedEventArgs e)
     {
-        if (TestMode || readingStartup) return;
-        readingStartup = true; StartupInventoryButton.IsEnabled = false; StartupInventoryStatus.Text = "Reading startup locations…";
-        bool windows = StartupInventoryWindowsTasks.IsChecked == true;
+        if(TestMode || readingStartup || busy)return;
+        readingStartup=true;RefreshStartupEditMode();StartupInventoryButton.IsEnabled=false;
+        StartupInventoryStatus.Text=pendingStartupChangeMessage??"Reading the selected startup location.";
+        string location=StartupLocation;bool windows=StartupInventoryWindowsTasks.IsChecked==true;
+        var token=windowLifetime.Token;
+        var worker=Task.Run(()=>StartupInventoryReader.Read(windows,location));
         try
         {
-            var (items, hidden, error) = await Task.Run(() => StartupInventoryReader.Read(windows)).WaitAsync(TimeSpan.FromSeconds(30), windowLifetime.Token);
-            StartupInventoryList.ItemsSource = items;
-            int off = items.Count(i => i.State.StartsWith("Off", StringComparison.Ordinal) || i.State.StartsWith("Turned off", StringComparison.Ordinal));
-            StartupInventoryStatus.Text = $"{items.Count} items, {off} turned off. " + (windows ? "Microsoft Windows tasks included. " : hidden > 0 ? $"{hidden} Microsoft Windows sign-in/startup tasks hidden. " : "") +
-                (error is null ? "" : "Scheduled tasks could not be read: " + error + " ") + "Hover an item to see its full command. Read only: use Task Manager or Task Scheduler to change these.";
+            var (items,hidden,error)=await worker.WaitAsync(TimeSpan.FromSeconds(30),token);
+            ApplyStartupInventoryResult(items,hidden,error,location);
         }
-        catch (TimeoutException) { StartupInventoryStatus.Text = "Windows did not answer within 30 seconds. Nothing was changed; try again."; }
-        catch (OperationCanceledException) { }
-        finally { readingStartup = false; StartupInventoryButton.IsEnabled = true; }
+        catch(TimeoutException){StartupInventoryStatus.Text="Windows has not answered within 30 seconds. This read remains in progress; no additional worker will be started and no startup entry was changed.";}
+        catch(OperationCanceledException){ }
+        catch(Exception ex)when(ex is not OutOfMemoryException){StartupInventoryStatus.Text="Startup location could not be read: "+ex.Message;}
+        finally
+        {
+            if(worker.IsCompleted)FinishStartupRead(location,windows,token);
+            else _=FinishPendingStartupRead(worker,location,windows,token);
+        }
+    }
+    private void ApplyStartupInventoryResult(IReadOnlyList<StartupLocationItem> items,int hidden,string? error,string location)
+    {
+        startupInventoryItems=startupInventoryItems.Where(x=>!MatchesStartupLocation(x,location)).Concat(items).ToArray();FilterStartupInventory();
+        StartupInventoryStatus.Text=(pendingStartupChangeMessage is null?"":pendingStartupChangeMessage+" ")+$"{items.Count} entries in this location. "+(hidden>0?$"{hidden} protected Windows tasks hidden. ":"")+(error is null?"":"Some entries could not be read: "+error+" ");
+        pendingStartupChangeMessage=null;
+    }
+    private async Task FinishPendingStartupRead(Task<(IReadOnlyList<StartupLocationItem> Items,int HiddenWindowsTasks,string? TaskError)> worker,string location,bool windows,CancellationToken token)
+    {
+        try{var result=await worker;if(!token.IsCancellationRequested)ApplyStartupInventoryResult(result.Items,result.HiddenWindowsTasks,result.TaskError,location);}
+        catch(Exception ex)when(ex is not OutOfMemoryException){if(!token.IsCancellationRequested)StartupInventoryStatus.Text="Startup location could not be read: "+ex.Message;}
+        FinishStartupRead(location,windows,token);
+    }
+    private void FinishStartupRead(string location,bool windows,CancellationToken token)
+    {
+        if(token.IsCancellationRequested)return;
+        readingStartup=false;RefreshStartupEditMode();StartupInventoryButton.IsEnabled=!busy;
+        if(!busy && (location!=StartupLocation || StartupLocation=="Tasks" && windows!=(StartupInventoryWindowsTasks.IsChecked==true)))RefreshSelectedStartupLocation();
     }
 }
