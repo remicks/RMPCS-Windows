@@ -1,0 +1,38 @@
+name: Send requested release announcement
+on:
+  push:
+    branches: [main]
+    paths: [.github/release-announcement.json]
+permissions:
+  contents: read
+concurrency:
+  group: rmpcs-requested-announcement
+  cancel-in-progress: false
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.request.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Read explicit announcement request
+        id: request
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { versionTag } = require('./.github/scripts/prepare-discord-release.cjs');
+          const request = JSON.parse(fs.readFileSync('.github/release-announcement.json', 'utf8'));
+          versionTag(request.tag);
+          if (typeof request.request !== 'string' || !/^[A-Za-z0-9._-]{1,100}$/.test(request.request)) throw new Error('Invalid announcement request identity');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=${request.tag}\n`);
+          NODE
+  announce:
+    needs: request
+    uses: ./.github/workflows/discord-release.yml
+    with:
+      release_tag: ${{ needs.request.outputs.tag }}
+      announce: true
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
