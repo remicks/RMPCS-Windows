@@ -9,6 +9,10 @@ public sealed record AppPreferences
     public bool CloseToTray { get; init; } = true;
     public bool MinimizeToTray { get; init; } = true;
     public bool TrayNotifications { get; init; } = true;
+    // Window options ported from RustyLlama. Without a taskbar button, minimizing always goes to the tray.
+    public bool ShowTaskbarButton { get; init; } = true;
+    public bool ConfirmExit { get; init; }
+    public bool RememberWindow { get; init; } = true;
     public bool CompletionNotifications { get; init; }
     public bool RestoreBeforeRepair { get; init; }
     public bool CheckUpdatesOnLaunch { get; init; }

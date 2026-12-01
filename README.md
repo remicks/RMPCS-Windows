@@ -1,4 +1,13 @@
-# RMPCS 0.14.10 - Rusty's PC Toolkit
+# RMPCS 0.14.11 - Rusty's PC Toolkit
+
+## Navigation icons, tray status and Pause care v0.14.11
+
+- **Navigation:** grouped like RustyLlama, with small capital group headers, an icon for every page and an accent bar on the current page. Keyboard use, Back (Alt+Left) and the sidebar page picker are unchanged.
+- **Tray status icon:** a blue badge while a task runs, red when a run needs review (cleared when you open RMPCS) and grey while automatic care is paused. The tooltip names the state.
+- **Pause automatic care:** in the tray menu and at the bottom of the navigation. While paused, scheduled maintenance is skipped and logged as "No maintenance started"; manual tools keep working. If the setting cannot be read, scheduled runs skip rather than run.
+- **Window options** (Settings > Window, notifications & defaults): show RMPCS on the taskbar (on; when off, minimizing goes to the tray), ask before exiting (off) and remember window size and position (on; placed back on a visible monitor, not used in sidebar mode).
+
+RustyLlama's Restore previous version is not included: RMPCS updates through Windows Installer, which blocks downgrades by design.
 
 ## App inventory and clearer maintenance previews v0.14.10
 

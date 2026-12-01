@@ -9,6 +9,7 @@ public partial class MainWindow
     private long? lastCompletionNotice;
     internal void NotifyCompletion(CompletionNotice notice)
     {
+        MarkAttention(notice);
         if (TestMode || !preferences.CompletionNotifications || tray?.Available != true || !Enum.IsDefined(notice)) return;
         long now = Environment.TickCount64;
         if (lastCompletionNotice is long previous && now - previous < 10000) return;

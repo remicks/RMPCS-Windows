@@ -100,6 +100,8 @@ internal sealed class SidebarDock : IDisposable
         else if (!options.SidebarEnabled) FitDesktopWindow(!desktopPlaced);
         else Queue();
     }
+    /// <summary>A remembered window position was applied: keep it (still clamped to a monitor) instead of centering on first show.</summary>
+    internal void KeepRestoredPlacement() => desktopPlaced = true;
     internal void FitDesktopWindow(bool center = false)
     {
         if (disposed || positioning || options.SidebarEnabled || window.WindowState != WindowState.Normal) return;

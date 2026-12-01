@@ -125,6 +125,13 @@ public partial class App : Application
                 if (!TaskSchedulerService.IsInstalled) throw new InvalidOperationException("Scheduled care only runs from the protected installed copy.");
                 if (!ScheduleLaunch.TryParse(e.Args, out var launch)) throw new InvalidOperationException("Invalid scheduled launch arguments.");
                 using var log = new SessionLog(e.Args[0]);
+                // A deliberate pause sends no tray notice: the user asked for quiet. Unknown pause state skips, like other unknown start signals.
+                bool? carePaused = SettingsStore.CarePaused();
+                if (carePaused != false)
+                {
+                    log.Write(carePaused is null ? CarePause.UnreadableMessage : CarePause.SkippedMessage);
+                    Shutdown(log.Error is null ? 0 : 1); return;
+                }
                 if (!await ScheduledStartGuard.MayStartAsync(launch, log.Write)) { CompletionRelay.Send(log.Error is null ? CompletionNotice.Deferred : CompletionNotice.NeedsReview); Shutdown(log.Error is null ? 0 : 1); return; }
                 using var lease = RunLease.Acquire();
                 if (lease is null) { log.Write("Skipped: another maintenance session is active."); CompletionRelay.Send(CompletionNotice.Skipped); exit = 0; }
@@ -186,7 +193,7 @@ public partial class App : Application
         if(preview)window.PreviewAppearance(e.Args.Length>=4?e.Args[3]:"Light",e.Args.Length>=5?e.Args[4]:"Crimson Red",e.Args.Length>=6&&e.Args[5]=="compact",e.Args.Length>=6&&e.Args[5]=="sidebar",e.Args.Length==7?e.Args[6]:"Barlow");
         if (!smoke && !preview && !themeCheck && !sidebarCheck && !presentationCheck && !driveCheck && !monitoringCheck && !wizardCheck && !trayCheck && !fileToolsCheck)
         {
-            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray, window.BuildTrayMenuItems, window.ToggleWindowFromTray, checkUpdates: window.CheckUpdatesFromTray); window.AttachTray(tray); }
+            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray, window.BuildTrayMenuItems, window.ToggleWindowFromTray, checkUpdates: window.CheckUpdatesFromTray, carePaused: window.CarePausedForTray, toggleCarePause: window.ToggleCarePauseFromTray); window.AttachTray(tray); }
             catch (Exception ex) { window.TrayUnavailable(); if (traySmoke && e.Args.Length == 2) System.IO.File.WriteAllText(e.Args[1], "Tray creation failed: " + ex); }
         }
         desktop?.Listen(() => Dispatcher.BeginInvoke(window.ShowFromTray));
@@ -266,7 +273,7 @@ public partial class App : Application
                 window.ShowFromTray();
                 window.WindowState = WindowState.Minimized;
                 if (window.IsVisible) { Report("Minimize did not hide window"); Shutdown(1); return; }
-                window.ShowFromTray(); tray.Status(true); tray.Status(false);
+                window.ShowFromTray(); tray.Status(TrayLook.Busy); tray.Status(TrayLook.Attention); tray.Status(TrayLook.Paused); tray.Status(TrayLook.Ready);
                 tray.HandleLeftButtonMessage(0x202);
                 if (window.IsVisible) { Report("Single tray click did not hide the window"); Shutdown(1); return; }
                 tray.HandleLeftButtonMessage(0x203);

@@ -18,13 +18,14 @@ public partial class MainWindow : Window
     private bool exitRequested, trayNoticeShown;
     internal bool TestMode { get; set; }
     internal bool SessionEnding { get; set; }
-    internal void AttachTray(TrayService service) { tray = service; RefreshTrayHint(); }
+    internal void AttachTray(TrayService service) { tray = service; RefreshTrayHint(); ApplyWindowOptions(); RefreshTrayLook(); }
     private void RefreshTrayHint()
     {
         if (tray is null) return;
         if (!tray.Available) { TrayHint("Tray unavailable. Closing exits RMPCS when no task is active."); return; }
         TrayHint((preferences.CloseToTray ? "Close hides to tray. " : "Close exits when idle. ") +
-            (preferences.MinimizeToTray ? "Minimize hides to tray. " : "Minimize keeps the taskbar window. ") + "Use Settings to change window behavior.");
+            (MinimizeGoesToTray ? "Minimize hides to tray. " : "Minimize keeps the taskbar window. ") +
+            (preferences.ShowTaskbarButton ? "" : "No taskbar button: reopen from the tray. ") + "Use Settings to change window behavior.");
     }
     internal void TrayUnavailable() => TrayHint("Tray unavailable. Closing will exit RMPCS.");
     // Tray behavior is explained where it applies: on the Hide to tray buttons.
@@ -36,17 +37,19 @@ public partial class MainWindow : Window
     internal void HideToTray()
     {
         if (tray?.Available != true) return;
+        RememberPlacement();
         Hide();
         if (!trayNoticeShown && preferences.TrayNotifications) { tray.Notify("Still running in the system tray. Click the icon to reopen, or right-click it to Exit."); trayNoticeShown = true; }
     }
     internal void RequestExit()
     {
         if (!DesktopPolicy.CanExit(busy)) { ShowFromTray(); Dialogs.Show(this, "Wait for the active task to finish. Stop after current task prevents later tasks from starting.", "Task running"); return; }
+        if (!ExitConfirmed()) return;
         exitRequested = true; Close();
     }
     private void Tray_Click(object sender, RoutedEventArgs e) => HideToTray();
     private void Exit_Click(object sender, RoutedEventArgs e) => RequestExit();
-    private void Window_StateChanged(object? sender, EventArgs e) { if (WindowState == WindowState.Minimized && !TestMode && preferences.MinimizeToTray) HideToTray(); }
+    private void Window_StateChanged(object? sender, EventArgs e) { if (WindowState == WindowState.Minimized && !TestMode && MinimizeGoesToTray) HideToTray(); }
     private readonly bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
     public MainWindow(bool testMode = false)
     {
@@ -57,6 +60,7 @@ public partial class MainWindow : Window
         SetBusy(false);
         SourceInitialized += (_,_)=>ThemeManager.ApplyTitleBar(this);
         InitializePreferences();
+        InitializePortedOptions();
         Activity.Text="";
     }
     public void CheckAdministrator(bool showWarning = true)
@@ -83,7 +87,7 @@ public partial class MainWindow : Window
     private void SetBusy(bool value)
     {
         busy = value;CanChangeStartup=!value&&admin;
-        tray?.Status(value);
+        RefreshTrayLook();
         TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
         SettingsPanel.IsEnabled = OverlayPanel.IsEnabled = !value;
@@ -334,8 +338,11 @@ public partial class MainWindow : Window
     }
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
-        if (SessionEnding) return;
+        if (SessionEnding) { RememberPlacement(); return; }
         if (DesktopPolicy.HideOnClose(tray?.Available == true && preferences.CloseToTray, exitRequested, TestMode)) { e.Cancel = true; HideToTray(); return; }
-        if (busy) { e.Cancel = true; Dialogs.Show(this, "Wait for the active task to finish. Stop after current task prevents later tasks from starting.", "Task running"); }
+        if (busy) { e.Cancel = true; Dialogs.Show(this, "Wait for the active task to finish. Stop after current task prevents later tasks from starting.", "Task running"); return; }
+        // The title-bar close exits when close-to-tray is off; ask first if that is turned on (RequestExit has already asked).
+        if (!exitRequested && !ExitConfirmed()) { e.Cancel = true; return; }
+        RememberPlacement();
     }
 }

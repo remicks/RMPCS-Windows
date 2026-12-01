@@ -26,6 +26,34 @@ internal static class SettingsStore
         key.SetValue("InterfaceUndo", new PreferenceUndo(before, after).ToJson(), RegistryValueKind.String);
         key.SetValue("PreferencesJson", after.ToJson(), RegistryValueKind.String);
     }
+    // Automatic-care pause and window placement are session state, stored beside the preferences
+    // (not inside them) so toggling them never replaces the one-step interface undo record.
+    /// <summary>True/false when known; null when the stored value cannot be read (scheduled runs then skip).</summary>
+    public static bool? CarePaused()
+    {
+        try { using var key = Registry.CurrentUser.OpenSubKey(UserKey); return CarePause.Interpret(key?.GetValue("AutomaticCarePaused")); }
+        catch { return null; }
+    }
+    public static void SetCarePaused(bool paused)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(UserKey, true);
+        key.SetValue("AutomaticCarePaused", paused ? 1 : 0, RegistryValueKind.DWord);
+    }
+    public static WindowBounds? LoadWindowBounds()
+    {
+        try { using var key = Registry.CurrentUser.OpenSubKey(UserKey); return WindowBounds.Parse(key?.GetValue("WindowBounds") as string); }
+        catch { return null; }
+    }
+    public static void SaveWindowBounds(WindowBounds? bounds)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(UserKey, true);
+            if (bounds is null) key.DeleteValue("WindowBounds", false);
+            else key.SetValue("WindowBounds", bounds.Format(), RegistryValueKind.String);
+        }
+        catch { } // Best effort: the window simply opens centered next time.
+    }
     // First-run setup wizard state for this Windows identity.
     public static bool HasSavedPreferences()
     {

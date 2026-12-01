@@ -82,7 +82,7 @@ public partial class MainWindow
             using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(path)! })
                 ?? throw new IOException("Setup did not start.");
             Log("Started verified setup " + Path.GetFileName(path) + "; closing RMPCS.");
-            RequestExit();
+            skipExitConfirmation = true; RequestExit(); // the setup confirmation already covered closing RMPCS
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { DownloadStatus.Text = "Setup was cancelled at the Windows permission prompt. RMPCS stays open."; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Win32Exception)

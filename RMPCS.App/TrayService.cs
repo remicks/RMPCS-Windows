@@ -12,17 +12,22 @@ internal sealed class TrayService : IDisposable
     private readonly Action show, exit;
     private readonly Action toggleWindow;
     private readonly Func<uint, bool>? notificationOverride;
-    private readonly Action? toggleOverlay, checkUpdates;
+    private readonly Action? toggleOverlay, checkUpdates, toggleCarePause;
+    private readonly Func<bool?>? carePaused;
     private readonly Func<IReadOnlyList<Control>>? actions;
     private readonly Action<RMPCS.Core.CompletionNotice>? completion;
     private readonly uint taskbarCreated;
     private IntPtr icon;
+    // Status variants are drawn on first use; the shipped icon is the Ready look and the fallback.
+    private readonly Dictionary<RMPCS.Core.TrayLook, IntPtr> looks = [];
+    private RMPCS.Core.TrayLook look = RMPCS.Core.TrayLook.Ready;
     private bool added, disposed;
     private const int Callback = 0x8001;
     public bool Available => added && !disposed;
     public string Diagnostic { get; private set; } = "Not initialized";
-    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null, Func<IReadOnlyList<Control>>? actions = null, Action? toggleWindow = null, Func<uint, bool>? notificationOverride = null, Action? checkUpdates = null)
+    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null, Func<IReadOnlyList<Control>>? actions = null, Action? toggleWindow = null, Func<uint, bool>? notificationOverride = null, Action? checkUpdates = null, Func<bool?>? carePaused = null, Action? toggleCarePause = null)
     {
+        this.carePaused = carePaused; this.toggleCarePause = toggleCarePause;
         this.actions = actions;
         this.show = show; this.exit = exit;
         this.toggleWindow = toggleWindow ?? show;
@@ -38,14 +43,26 @@ internal sealed class TrayService : IDisposable
         if (icon != IntPtr.Zero) Add();
     }
     private NotifyData Data() => new() { Size = (uint)Marshal.SizeOf<NotifyData>(), Window = source.Handle, Id = 1,
-        Flags = 1 | 2 | 4, CallbackMessage = Callback, Icon = icon, Tip = "Rusty's PC Toolkit • Ready", Info = "", InfoTitle = "" };
+        Flags = 1 | 2 | 4, CallbackMessage = Callback, Icon = IconFor(look), Tip = RMPCS.Core.TrayStatus.Tip(look), Info = "", InfoTitle = "" };
+    private IntPtr IconFor(RMPCS.Core.TrayLook wanted)
+    {
+        if (wanted == RMPCS.Core.TrayLook.Ready || disposed) return icon;
+        if (looks.TryGetValue(wanted, out var drawn)) return drawn;
+        try { drawn = TrayIconFactory.Create(wanted); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { Diagnostic = "Tray status icon unavailable: " + ex.Message; drawn = IntPtr.Zero; }
+        if (drawn == IntPtr.Zero) return icon; // the tooltip still names the state
+        looks[wanted] = drawn; return drawn;
+    }
+    public RMPCS.Core.TrayLook Look => look;
+    /// <summary>True when the given look has a drawn status icon (checks only).</summary>
+    internal bool HasDrawnIcon(RMPCS.Core.TrayLook wanted) => IconFor(wanted) != icon;
     private bool Send(uint message, ref NotifyData data) => notificationOverride?.Invoke(message) ?? ShellNotifyIcon(message, ref data);
     private void Add() { var data = Data(); added = Send(0, ref data); Diagnostic = "Tray registered: " + added + "; Win32 error: " + Marshal.GetLastWin32Error(); }
-    public void Status(bool busy)
+    public void Status(RMPCS.Core.TrayLook next)
     {
-        if (!Available) return;
-        var data = Data(); data.Tip = busy ? "Rusty's PC Toolkit • Task running" : "Rusty's PC Toolkit • Ready";
-        Send(1, ref data);
+        bool changed = next != look; look = next;
+        if (!Available || !changed) return;
+        var data = Data(); Send(1, ref data);
     }
     public void Notify(string text)
     {
@@ -87,6 +104,13 @@ internal sealed class TrayService : IDisposable
         menu.Items.Add(open);
         if (toggleOverlay is not null) { var overlay = new MenuItem { Header = "Show / hide system overlay" }; overlay.Click += (_, _) => toggleOverlay(); menu.Items.Add(overlay); }
         if (checkUpdates is not null) { var updates = new MenuItem { Header = "Check for updates" }; updates.Click += (_, _) => checkUpdates(); menu.Items.Add(updates); }
+        if (toggleCarePause is not null)
+        {
+            bool? paused = carePaused?.Invoke();
+            var pause = new MenuItem { Header = paused == true ? "Resume automatic care" : "Pause automatic care", IsEnabled = paused is not null,
+                ToolTip = paused is null ? "The pause setting could not be read." : "Holds scheduled maintenance until you resume it. Manual tools keep working." };
+            pause.Click += (_, _) => toggleCarePause(); menu.Items.Add(pause);
+        }
         // User-configured actions (Settings > Tray menu actions), built fresh on each right-click.
         try { var extra = actions?.Invoke() ?? []; if (extra.Count > 0) { menu.Items.Add(new Separator()); foreach (var item in extra) menu.Items.Add(item); } }
         catch (Exception ex) when (ex is not OutOfMemoryException) { Diagnostic = "Tray actions unavailable: " + ex.Message; }
@@ -99,6 +123,8 @@ internal sealed class TrayService : IDisposable
         if (added) { var data = Data(); Send(2, ref data); }
         disposed = true; added = false; source.Dispose();
         if (icon != IntPtr.Zero) { DestroyIcon(icon); icon = IntPtr.Zero; }
+        foreach (var drawn in looks.Values) DestroyIcon(drawn);
+        looks.Clear();
     }
     internal bool HandleLeftButtonMessage(int message)
     {

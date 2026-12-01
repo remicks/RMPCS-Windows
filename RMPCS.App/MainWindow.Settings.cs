@@ -42,6 +42,7 @@ public partial class MainWindow
         PutAppearanceControls(); PutSidebarControls(); PutOverlayControls(); PutTrayControls();
         CloseToTrayChoice.IsChecked = preferences.CloseToTray;
         MinimizeToTrayChoice.IsChecked = preferences.MinimizeToTray;
+        ShowTaskbarButtonChoice.IsChecked = preferences.ShowTaskbarButton; ConfirmExitChoice.IsChecked = preferences.ConfirmExit; RememberWindowChoice.IsChecked = preferences.RememberWindow;
         TrayNotificationsChoice.IsChecked = preferences.TrayNotifications;
         CompletionNotificationsChoice.IsChecked = preferences.CompletionNotifications;
         RestoreBeforeRepairChoice.IsChecked = preferences.RestoreBeforeRepair;
@@ -60,7 +61,7 @@ public partial class MainWindow
         Activity.FontSize = preferences.ActivityFontSize;
         if(appliedCleanupAge!=preferences.CleanupAgeDays)Age.SelectedIndex = preferences.CleanupAgeDays switch { 1 => 1, 30 => 3, _ => 2 };
         appliedCleanupAge=preferences.CleanupAgeDays;
-        RefreshTrayHint();
+        RefreshTrayHint(); ApplyWindowOptions();
         ApplySidebarPreferences();
         ApplyOverlayPreferences();
     }
@@ -74,6 +75,7 @@ public partial class MainWindow
             UiFont = AppearancePreview().UiFont,
             ShowTechnicalNames=TechnicalNamesChoice.IsChecked==true,ExpandTechnicalDetails=ExpandDetailsChoice.IsChecked==true,
             CloseToTray = CloseToTrayChoice.IsChecked == true, MinimizeToTray = MinimizeToTrayChoice.IsChecked == true,
+            ShowTaskbarButton = ShowTaskbarButtonChoice.IsChecked == true, ConfirmExit = ConfirmExitChoice.IsChecked == true, RememberWindow = RememberWindowChoice.IsChecked == true,
             TrayNotifications = TrayNotificationsChoice.IsChecked == true, CheckUpdatesOnLaunch = AutoUpdatesChoice.IsChecked == true,
             CompletionNotifications = CompletionNotificationsChoice.IsChecked == true,
             RestoreBeforeRepair = RestoreBeforeRepairChoice.IsChecked == true,

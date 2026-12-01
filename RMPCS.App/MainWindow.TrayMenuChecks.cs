@@ -65,6 +65,32 @@ public partial class MainWindow
                 menu.Items.OfType<MenuItem>().First(m => m.Header as string == "Check for updates").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Check(updateChecks == 1, "the tray Check for updates item runs the update check");
             }
+            // Ported from RustyLlama: pause item and status icons. In-memory state only; nothing is written.
+            bool? fixturePaused = false; int toggles = 0;
+            using (var fixture = new TrayService(() => { }, () => { }, toggleOverlay: () => { }, checkUpdates: () => { }, notificationOverride: _ => true,
+                carePaused: () => fixturePaused, toggleCarePause: () => { toggles++; fixturePaused = !fixturePaused; }))
+            {
+                string[] Headers() => fixture.BuildMenu().Items.OfType<MenuItem>().Select(m => m.Header as string ?? "").ToArray();
+                var headers = Headers();
+                Check(headers[2] == "Check for updates" && headers[3] == "Pause automatic care", "tray menu offers Pause automatic care under Check for updates");
+                fixture.BuildMenu().Items.OfType<MenuItem>().First(m => m.Header as string == "Pause automatic care").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Check(toggles == 1 && Headers()[3] == "Resume automatic care", "the tray pause item toggles and then offers Resume");
+                fixturePaused = null;
+                Check(fixture.BuildMenu().Items.OfType<MenuItem>().First(m => (m.Header as string ?? "").EndsWith("automatic care")).IsEnabled == false, "an unreadable pause state disables the tray item");
+                foreach (var look in new[] { TrayLook.Busy, TrayLook.Attention, TrayLook.Paused })
+                {
+                    Check(fixture.HasDrawnIcon(look), "a status icon is drawn for " + look);
+                    fixture.Status(look); Check(fixture.Look == look, "the tray shows the " + look + " look");
+                }
+                fixture.Status(TrayLook.Ready); Check(fixture.Look == TrayLook.Ready, "the tray returns to the Ready look");
+            }
+            Check(TrayIconFactory.Create(TrayLook.Attention, 16) is var small && small != IntPtr.Zero && DestroyIcon(small), "status icons also draw at the 16-pixel tray size");
+            Check(MainTabs.Template.FindName("NavCarePause", MainTabs) is Button { IsEnabled: true } && MainTabs.Template.FindName("NavVersion", MainTabs) is TextBlock version && version.Text == "v" + AppVersion,
+                "navigation footer shows the pause action and the version");
+            bool pausedBefore = carePausedState == true; NavCarePause_Click(this, new RoutedEventArgs());
+            Check(carePausedState == !pausedBefore && MainTabs.Template.FindName("NavCarePauseLabel", MainTabs) is TextBlock label && label.Text == (pausedBefore ? "Pause care" : "Resume care"),
+                "the navigation pause action toggles its label (test session: nothing saved)");
+            NavCarePause_Click(this, new RoutedEventArgs());
             var withUpdates = new TrayMenuPreferences { Items = [new("app.updates", ""), new("app.settings", "")] }.Normalize();
             var listed = BuildTrayMenuItems(withUpdates).OfType<MenuItem>().Select(m => m.Header as string).ToArray();
             Check(listed.SequenceEqual(new[] { "RMPCS settings" }), "the optional updates action is not repeated beside the built-in item");
@@ -80,4 +106,5 @@ public partial class MainWindow
             using var stream = File.Create(Path.ChangeExtension(output, "." + name + ".png")); encoder.Save(stream);
         }
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr icon);
 }
