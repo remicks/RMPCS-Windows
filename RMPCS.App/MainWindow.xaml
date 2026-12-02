@@ -394,7 +394,7 @@
      <Expander Header="Reviewed cache targets"><TextBlock Text="Chrome / Edge / Brave standard Default and Profile folders: Cache/Cache_Data, Code Cache and GPUCache only. Firefox local profiles: cache2/entries only. Discord / Visual Studio Code / Code Insiders: Cache/Cache_Data, Code Cache and GPUCache only. Custom profiles, portable-app caches, arbitrary app-data folders and unknown layouts are not guessed. Running apps and changed/locked/linked files are skipped. Scan limits and skipped entries can leave additional cache files untouched. No app-data reset, process termination, browser login integration or external cleanup tool is used." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
     </StackPanel></ScrollViewer></TabItem>
 
-    <TabItem Header="System overlay"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="OverlayPanel">
+    <TabItem Header="System overlay"><Grid x:Name="OverlayPageLayout"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ScrollViewer x:Name="OverlayPageScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="OverlayPanel">
      <TextBlock Text="SYSTEM OVERLAY" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
      <TextBlock Text="A small on-screen readout of CPU, memory, network, drive space, uptime and optional temperatures. Right-click the overlay itself for quick options." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,14"/>
      <TextBlock Text="Optional local monitoring, off by default. Show / hide previews the choices below. Apply overlay settings saves them separately from other preferences." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,12"/>
@@ -444,7 +444,11 @@
      <TextBlock Text="Update interval (seconds)"/><ComboBox x:Name="OverlayIntervalChoice" AutomationProperties.Name="Overlay update interval in seconds"/>
      <TextBlock Text="Text size"/><ComboBox x:Name="OverlayTextChoice" AutomationProperties.Name="Overlay text size"/>
      <TextBlock Text="Font"/><ComboBox x:Name="OverlayFontChoice" AutomationProperties.Name="Overlay font"/>
-     <TextBlock Text="Width (scaled with Windows)"/><ComboBox x:Name="OverlayWidthChoice" AutomationProperties.Name="Overlay width"/>
+     <TextBlock Text="Width (scaled with Windows)"/><ComboBox IsEditable="True" x:Name="OverlayWidthChoice" AutomationProperties.Name="Overlay width"/>
+     <TextBlock Text="Height (0 = fit content)"/><ComboBox x:Name="OverlayHeightChoice" IsEditable="True" AutomationProperties.Name="Overlay height"/>
+     <TextBlock Text="Metric layout"/><ComboBox x:Name="OverlayLayoutChoice" AutomationProperties.Name="Overlay layout"/>
+     <TextBlock Text="Icons and text alignment"/><ComboBox x:Name="OverlayAlignmentChoice" AutomationProperties.Name="Overlay alignment"/>
+     <TextBlock Text="Drag the right edge, bottom edge or corner of an unlocked overlay to resize it. Horizontal metrics wrap into rows; vertical metrics stay in one column. Width/height changes here apply to all widgets. Each resized widget remembers its own dimensions." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,10"/>
      <TextBlock Text="Opacity (%)"/><ComboBox x:Name="OverlayOpacityChoice" AutomationProperties.Name="Overlay opacity percent"/>
      <CheckBox x:Name="OverlayTransparentChoice" Style="{StaticResource SettingSwitch}" Content="Fully transparent background (keep metrics visible)"/>
      <CheckBox x:Name="OverlayWidgetsChoice" Style="{StaticResource SettingSwitch}" Content="Display metrics as separate movable widgets"/>
@@ -455,12 +459,12 @@
      <TextBlock Text="Position"/><ComboBox x:Name="OverlayPositionChoice" AutomationProperties.Name="Overlay position"/>
      <CheckBox x:Name="OverlayTopmostChoice" Style="{StaticResource SettingSwitch}" Content="Keep above ordinary windows"/>
      <CheckBox x:Name="OverlayDesktopChoice" Style="{StaticResource SettingSwitch}" Content="Pin to desktop (behind application windows)" Checked="OverlayDesktop_Checked" Unchecked="OverlayDesktop_Checked"/>
-     <CheckBox x:Name="OverlayLockedChoice" Style="{StaticResource SettingSwitch}" Content="Lock position (disable dragging)"/>
+     <CheckBox x:Name="OverlayLockedChoice" Style="{StaticResource SettingSwitch}" Content="Lock position and size"/>
      <CheckBox x:Name="OverlayClickThroughChoice" Style="{StaticResource SettingSwitch}" Content="Click through to apps underneath"/>
      <CheckBox x:Name="OverlayHotkeyChoice" Style="{StaticResource SettingSwitch}" Content="Enable Ctrl+Alt+O to show / hide"/>
      <TextBlock Text="Drag the frame when unlocked. Use current position copies its location into this form; Apply saves it. The tray and Settings remain available when click-through is on. A shortcut already used by another app may be unavailable." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
-     <WrapPanel><Button Content="Show / hide overlay" Click="OverlayToggle_Click"/><Button Content="Remember positions &amp; locks" Click="OverlayRemember_Click"/><Button Content="Apply overlay settings" Click="OverlayApply_Click"/></WrapPanel>
-     <TextBlock x:Name="OverlayStatus" Text="Overlay is off by default. Monitoring never starts maintenance." TextWrapping="Wrap" Margin="0,8,0,10"/>
+     <WrapPanel><Button Content="Show / hide overlay" Click="OverlayToggle_Click"/><Button Content="Remember positions &amp; locks" Click="OverlayRemember_Click"/></WrapPanel>
+
      <Expander Header="Temperature sources &amp; optional driver"><StackPanel>
       <CheckBox x:Name="TemperatureEnabledChoice" Style="{StaticResource SettingSwitch}" Content="Display selected temperature sensors"/>
       <TextBlock Text="Provider"/><ComboBox x:Name="TemperatureProviderChoice" SelectionChanged="TemperatureFilter_Changed" AutomationProperties.Name="Temperature sensor provider"/>
@@ -474,7 +478,7 @@
       <TextBlock Text="In-app CPU/GPU/motherboard sensors require an administrator session, reviewed LibreHardwareMonitor components and PawnIO 2.2.0+. The component setup button downloads pinned official packages, verifies hashes, protected storage and the driver's trusted publisher signature, then opens visible vendor setup. No silent installation, driver-blocklist bypass, Memory Integrity/Secure Boot change, fan/voltage control or automatic sensor enablement. Kernel code can still have bugs or anti-cheat/firmware conflicts. Other software may share PawnIO; removing RMPCS does not remove it. Licences: LibreHardwareMonitor MPL-2.0; PawnIO GPL-2.0 with its linking exception. Official sources: github.com/LibreHardwareMonitor/LibreHardwareMonitor and github.com/namazso/PawnIO.Setup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,12"/>
      </StackPanel></Expander>
      <TextBlock Text="Basic monitoring needs no driver. Missing readings stay unavailable. Full-screen games may cover the overlay; High Contrast keeps a solid background." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/><Expander x:Name="OverlayDetails" Header="Monitoring details"><TextBlock Text="Processor, memory, network, system-drive space and uptime use local Windows counters. Temperature sources are enabled separately; optional in-app sensors can use the reviewed driver package. Gaming metrics use separate optional ETW capture and explicit ICMP probes. No game injection or input tracking is used. Network totals may overlap with virtual/VPN adapters. Sampling is shared and stops when hidden; readings are not saved or uploaded." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
-    </StackPanel></ScrollViewer></TabItem>
+    </StackPanel></ScrollViewer><Border x:Name="OverlaySaveFooter" Grid.Row="1" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceBrush}" Margin="0,10,0,0" Padding="0,12,0,0"><StackPanel><WrapPanel><Button x:Name="SaveOverlayButton" Content="Apply overlay settings" Style="{StaticResource PrimaryButton}" Click="OverlayApply_Click"/></WrapPanel><TextBlock x:Name="OverlayStatus" Text="Overlay settings are saved separately. Monitoring never starts maintenance." Foreground="{DynamicResource MutedBrush}" FontSize="11" TextWrapping="Wrap" MaxHeight="60" Margin="0,6,0,0"/></StackPanel></Border></Grid></TabItem>
     <TabItem Header="Installed apps"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="AppsPanel">
      <TextBlock Text="INSTALLED APP INVENTORY" Style="{StaticResource HeadingText}"/>
      <TextBlock Text="Read registered desktop apps for this Windows user and all users, plus this identity's packaged apps. No uninstallers, repair operations or app executables are run. Inventory stays in this window." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>

@@ -20,7 +20,10 @@ public partial class MainWindow
     {
         OverlayIntervalChoice.ItemsSource = new[] { 1, 2, 5 };
         OverlayTextChoice.ItemsSource = new[] { 12, 14, 16, 18 };
-        OverlayWidthChoice.ItemsSource = new[] { 220, 280, 340 };
+        OverlayWidthChoice.ItemsSource = new[] { 220, 280, 340,640,960,1280 };
+        OverlayHeightChoice.ItemsSource=new[]{0,200,400,640,960};
+        OverlayLayoutChoice.ItemsSource=new[]{"Vertical","Horizontal"};
+        OverlayAlignmentChoice.ItemsSource=new[]{"Left","Center","Right"};
         OverlayOpacityChoice.ItemsSource = new[] { 50, 60, 70, 80, 90, 100 };
         OverlayFontChoice.ItemsSource = new[] { "App font" }.Concat(FontCatalog.Names).ToArray();
         OverlayPositionChoice.ItemsSource = OverlayPreferences.Positions;
@@ -54,6 +57,9 @@ public partial class MainWindow
     private void PutOverlayControls()
     {
         var options = preferences.Overlay.Normalize();PutGamingControls(); overlayX = options.X; overlayY = options.Y;
+        OverlayWidthChoice.ItemsSource=new[]{220,280,340,640,960,1280,options.Width}.Distinct().OrderBy(v=>v).ToArray();
+        OverlayHeightChoice.ItemsSource=new[]{0,200,400,640,960,options.Height}.Distinct().OrderBy(v=>v).ToArray();
+        OverlayHeightChoice.SelectedItem=options.Height;OverlayLayoutChoice.SelectedItem=options.Layout;OverlayAlignmentChoice.SelectedItem=options.Alignment;
         OverlayTransparentChoice.IsChecked=options.TransparentBackground;OverlayWidgetsChoice.IsChecked=options.Widgets;widgetLayoutDraft=options.WidgetLayoutJson;PutTemperatureControls();
         OverlayStartupChoice.IsChecked = options.Enabled; OverlayCpuChoice.IsChecked = options.Cpu;
         OverlayMemoryChoice.IsChecked = options.Memory; OverlayNetworkChoice.IsChecked = options.Network;
@@ -91,7 +97,7 @@ public partial class MainWindow
     private OverlayPreferences OverlayChoices()
     {
         CaptureOverlayViews();
-        return new OverlayPreferences
+        var result = new OverlayPreferences
         {
         TransparentBackground=OverlayTransparentChoice.IsChecked==true,Widgets=OverlayWidgetsChoice.IsChecked==true,WidgetLayoutJson=widgetLayoutDraft,Temperatures=TemperatureChoices(overlayViewDraft.Temperatures.Views),
         Gaming=GamingChoices(), Enabled = OverlayStartupChoice.IsChecked == true, Cpu = OverlayCpuChoice.IsChecked == true,
@@ -100,12 +106,14 @@ public partial class MainWindow
         CpuView = overlayViewDraft.CpuView, MemoryView = overlayViewDraft.MemoryView, NetworkView = overlayViewDraft.NetworkView,
         DiskView = overlayViewDraft.DiskView, UptimeView = overlayViewDraft.UptimeView,
         NetworkScaleMiB = OverlayNetworkScaleChoice.SelectedItem is int scale ? scale : 10, Topmost = OverlayTopmostChoice.IsChecked == true, PinToDesktop = OverlayDesktopChoice.IsChecked == true,
+        Height=int.TryParse(OverlayHeightChoice.Text,out int height)?height:preferences.Overlay.Height,Layout=OverlayLayoutChoice.SelectedItem as string??"Vertical",Alignment=OverlayAlignmentChoice.SelectedItem as string??"Left",
         Locked = OverlayLockedChoice.IsChecked == true, ClickThrough = OverlayClickThroughChoice.IsChecked == true,
         Hotkey = OverlayHotkeyChoice.IsChecked == true, IntervalSeconds = OverlayIntervalChoice.SelectedItem is int interval ? interval : 2,
-        TextSize = OverlayTextChoice.SelectedItem is int text ? text : 14, Width = OverlayWidthChoice.SelectedItem is int width ? width : 280,
+        TextSize = OverlayTextChoice.SelectedItem is int text ? text : 14, Width = int.TryParse(OverlayWidthChoice.Text,out int width)?width:preferences.Overlay.Width,
         OpacityPercent = OverlayOpacityChoice.SelectedItem is int opacity ? opacity : 90, Font = OverlayFontChoice.SelectedItem as string ?? "App font",
         Monitor = OverlayMonitorChoice.SelectedValue as string ?? "Current", Position = OverlayPositionChoice.SelectedItem as string ?? "Top right", X = overlayX, Y = overlayY
         }.Normalize();
+        return result.Width!=preferences.Overlay.Width||result.Height!=preferences.Overlay.Height?result.WithDimensions(result.Width,result.Height):result;
     }
     private void ApplyOverlayPreferences(bool startup = false)
     {
@@ -130,6 +138,7 @@ public partial class MainWindow
                 monitoringOverlay = new MonitoringOverlay(this, false);
                 monitoringOverlay.Issue += message => OverlayStatus.Text = message;
                 monitoringOverlay.ChangeRequested += ApplyOverlayFromMenu;
+                monitoringOverlay.GeometryChangeRequested += ApplyOverlayGeometry;
                 monitoringOverlay.SettingsRequested += OpenOverlaySettings;
                 monitoringOverlay.SessionVisibilityChanged += () => { if (monitoringOverlay?.SessionVisible == false) OverlayStatus.Text = "Overlay/widgets hidden; sampling stopped. Reopen from Settings, tray or shortcut."; };
             }
@@ -157,6 +166,16 @@ public partial class MainWindow
         if (!TestMode) ShowOverlay(preferences.Overlay);
         OverlayStatus.Text = saved ? "Overlay updated from its right-click menu and saved." : "Overlay updated for this session only; the change could not be saved. Previous saved choices remain on disk.";
     }
+    private void ApplyOverlayGeometry(OverlayPreferences choice)
+    {
+        var geometry=preferences.Overlay with{Width=choice.Width,Height=choice.Height,Monitor=choice.Monitor,Position=choice.Position,X=choice.X,Y=choice.Y,WidgetLayoutJson=choice.WidgetLayoutJson};
+        var next=preferences with{Overlay=geometry.Normalize()};
+        bool saved=true;try{if(!TestMode)SettingsStore.Save(next);}catch{saved=false;}
+        preferences=next;
+        OverlayWidthChoice.Text=geometry.Width.ToString();OverlayHeightChoice.Text=geometry.Height.ToString();widgetLayoutDraft=geometry.WidgetLayoutJson;
+        overlayX=geometry.X;overlayY=geometry.Y;OverlayPositionChoice.SelectedItem=geometry.Position;RefreshOverlayDisplays(geometry.Monitor);
+        OverlayStatus.Text=saved?"Overlay size and position saved.":"Overlay resized for this session. The size and position could not be saved.";
+    }
     // The overlay has its own page (Monitoring > System overlay); Settings keeps a pointer to it.
     private void OpenOverlaySettings()
     {
@@ -181,13 +200,17 @@ public partial class MainWindow
     }
     private void OverlayApply_Click(object sender, RoutedEventArgs e)
     {
-        if (busy || TestMode) return;
+        if (busy) return;
+        if(!int.TryParse(OverlayWidthChoice.Text,out int width)||width is <180 or >1600||!int.TryParse(OverlayHeightChoice.Text,out int height)||height!=0&&height is <120 or >1600)
+        {OverlayStatus.Text="Enter a width from 180 to 1600 and a height of 0 (fit content) or 120 to 1600. Sizes are scaled with Windows.";return;}
         try
         {
             var next = preferences with { Overlay = OverlayChoices() };
-            SettingsStore.Save(next); preferences = next.Normalize(); PutOverlayControls();
-            if (next.Overlay.Enabled || monitoringOverlay?.SessionVisible == true) ShowOverlay(preferences.Overlay);
-            else SetOverlayHotkey(preferences.Overlay.Hotkey && overlayHotkeyRegistered);
+            if(next.Overlay.Width!=preferences.Overlay.Width||next.Overlay.Height!=preferences.Overlay.Height)next=next with{Overlay=next.Overlay.WithDimensions(next.Overlay.Width,next.Overlay.Height)};
+            if(!TestMode)SettingsStore.Save(next); preferences = next.Normalize(); PutOverlayControls();
+            if (!TestMode && (next.Overlay.Enabled || monitoringOverlay?.SessionVisible == true)) ShowOverlay(preferences.Overlay);
+            else if(!TestMode)SetOverlayHotkey(preferences.Overlay.Hotkey && overlayHotkeyRegistered);
+            OverlayStatus.Text="Overlay settings saved.";
             if (!next.Overlay.Enabled) OverlayStatus.Text = "Overlay settings saved. Automatic display is off. " + (monitoringOverlay?.SessionVisible == true ? "The current overlay/widgets stay visible until hidden." : "Show / hide opens them for this session.");
         }
         catch { OverlayStatus.Text = "Overlay settings could not be saved. Previous saved choices remain active."; }
@@ -199,6 +222,7 @@ public partial class MainWindow
         {
             if(OverlayWidgetsChoice.IsChecked==true){widgetLayoutDraft=monitoringOverlay.CaptureWidgetLayouts();OverlayStatus.Text="Widget positions and individual locks copied into the form. Apply overlay settings to keep them.";return;}
             var position = monitoringOverlay.CapturePosition(); overlayX = position.X; overlayY = position.Y;
+            OverlayWidthChoice.Text=position.Width.ToString();OverlayHeightChoice.Text=position.Height.ToString();
             OverlayLockedChoice.IsChecked=position.Locked;
             RefreshOverlayDisplays(position.Monitor); OverlayPositionChoice.SelectedItem = "Custom";
             OverlayStatus.Text = "Current position copied into the form. Apply overlay settings to keep it.";

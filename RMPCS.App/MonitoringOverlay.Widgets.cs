@@ -42,7 +42,7 @@ internal partial class MonitoringOverlay
                     string key=desired[i]; var child=widgets.FirstOrDefault(w=>w.widgetKey==key);
                     if(child is null){child=new(main,testMode,key){host=this};child.Issue+=text=>Issue?.Invoke(text);child.IsVisibleChanged+=WidgetVisibilityChanged;widgets.Add(child);}
                     var saved=WidgetLayout.Parse(options.WidgetLayoutJson).FirstOrDefault(p=>p.Key==key);
-                    child.Configure(options with { Widgets=false, Position="Custom", Monitor=saved?.Monitor??options.Monitor, X=saved?.X??(.04+(i%3)*.32),Y=saved?.Y??(.04+(i/3)*.2),Locked=saved?.Locked??options.Locked });
+                    child.Configure(options with { Widgets=false, Position="Custom", Monitor=saved?.Monitor??options.Monitor, X=saved?.X??(.04+(i%3)*.32),Y=saved?.Y??(.04+(i/3)*.2),Width=saved?.Width>0?saved.Width:options.Width,Height=saved?.Height>0?saved.Height:options.Height,Locked=saved?.Locked??options.Locked });
                     child.Show();if(child.Error is not null)throw new InvalidOperationException(child.Error);
                 }
                 activeSession=widgets.Any(w=>w.IsVisible);
@@ -77,11 +77,12 @@ internal partial class MonitoringOverlay
     {
         var selected=options.Temperatures.Selected().Select(s=>"Temp:"+s.Key).ToHashSet();
         var saved=WidgetLayout.Parse(options.WidgetLayoutJson).Where(p=>WidgetLayout.Metrics.Contains(p.Key)||selected.Contains(p.Key)).ToDictionary(p=>p.Key);
-        foreach(var child in widgets){var position=child.CapturePosition();saved[child.widgetKey!]=new(child.widgetKey!,position.Monitor,position.X,position.Y,child.options.Locked);}
+        foreach(var child in widgets){var position=child.CapturePosition();saved[child.widgetKey!]=new(child.widgetKey!,position.Monitor,position.X,position.Y,child.options.Locked,child.options.Width,child.options.Height);}
         return WidgetLayout.Save(saved.Values);
     }
     internal void UnlockWidgets()
     {
+        options=options with{ClickThrough=false};
         foreach(var child in widgets)child.Configure(child.options with{Locked=false,ClickThrough=false});
     }
     private void Lock_Click(object sender,RoutedEventArgs e){e.Handled=true;options=options with{Locked=!options.Locked};ApplyVisuals();}
@@ -96,10 +97,10 @@ internal partial class MonitoringOverlay
     private void ConfigureTemperatures()
     {
         var selected=options.Temperatures.Selected().Where(s=>options.Temperatures.Enabled && options.Temperatures.Views.Any() && Owns("Temp:"+s.Key)).ToArray();
-        foreach(var stale in temperatureDisplays.Keys.Where(k=>!selected.Any(s=>s.Key==k)).ToArray()){TemperaturePanel.Children.Remove(temperatureDisplays[stale]);temperatureDisplays.Remove(stale);}
+        foreach(var stale in temperatureDisplays.Keys.Where(k=>!selected.Any(s=>s.Key==k)).ToArray()){MetricsPanel.Children.Remove(temperatureDisplays[stale]);temperatureDisplays.Remove(stale);}
         foreach(var source in selected)
         {
-            if(!temperatureDisplays.TryGetValue(source.Key,out var display)){display=new();temperatureDisplays.Add(source.Key,display);TemperaturePanel.Children.Add(display);}
+            if(!temperatureDisplays.TryGetValue(source.Key,out var display)){display=new();temperatureDisplays.Add(source.Key,display);MetricsPanel.Children.Add(display);}
             display.Configure(source.Category+" · "+source.Name+" ["+source.Provider+"]","°C · display reference 0–120, not a safety limit",true,options.Temperatures.Views);
         }
     }

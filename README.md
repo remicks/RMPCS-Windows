@@ -1,4 +1,12 @@
-# RMPCS 0.14.16 - Rusty's PC Toolkit
+# RMPCS 0.14.17 - Rusty's PC Toolkit
+
+## Resizable overlay layouts v0.14.17
+
+Unlocked overlays and widgets have resize handles on the right edge, bottom edge and corner. Releasing a drag saves geometry once without resetting graph history, restarting sensors or reopening hidden widgets. Locked and click-through windows cannot be resized interactively; their settings remain available on the overlay page.
+
+Choose Vertical for a single metric column or Horizontal for rows that wrap to the available width. Left/Center/Right aligns labels, values and gauges inside each metric cell. These controls are available on the page and right-click menu. Custom width is 180-1600 scaled pixels; height is 120-1600 or 0 for automatic content fitting. Windows fit to the selected monitor work area. Each widget can keep its own size; global size choices reset size overrides and keep saved positions/locks. Layout controls organize combined overlays; detached widgets retain individual placement.
+
+The overlay page now has a fixed Apply overlay settings bar below its scrolling content. Saving geometry does not enable monitoring or capture, and monitoring settings remain separate from general Settings.
 
 ## Startup manager and persistent Settings save v0.14.16
 

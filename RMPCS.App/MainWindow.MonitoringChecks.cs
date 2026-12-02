@@ -12,6 +12,7 @@ public partial class MainWindow
         int checks = 0;
         void Check(bool value, string label) { if (!value) throw new InvalidDataException(label); checks++; }
         var initial = preferences;
+        await VerifyOverlayLayoutUiAsync(output+".layout.txt");
         await VerifyGamingUiAsync(output+".gaming.txt");
         await VerifyNavigationLayoutUiAsync(output+".navigation.txt");
         try

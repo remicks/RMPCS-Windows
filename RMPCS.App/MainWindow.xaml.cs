@@ -88,7 +88,7 @@ public partial class MainWindow : Window
         RefreshTrayLook();
         TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
-        SettingsPanel.IsEnabled = SettingsSaveFooter.IsEnabled = OverlayPanel.IsEnabled = !value;
+        SettingsPanel.IsEnabled = SettingsSaveFooter.IsEnabled = OverlaySaveFooter.IsEnabled = OverlayPanel.IsEnabled = !value;
         FileCleanupPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;

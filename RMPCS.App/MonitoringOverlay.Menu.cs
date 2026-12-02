@@ -92,7 +92,10 @@ internal partial class MonitoringOverlay
         menu.Items.Add(new Separator());
         menu.Items.Add(Choice("Update interval", new[] { 1, 2, 5 }, v => v == 1 ? "Every second" : $"Every {v} seconds", o.IntervalSeconds, v => o with { IntervalSeconds = v }));
         menu.Items.Add(Choice("Text size", new[] { 12, 14, 16, 18 }, v => v switch { 12 => "Small", 14 => "Standard", 16 => "Large", _ => "Extra large" }, o.TextSize, v => o with { TextSize = v }));
-        menu.Items.Add(Choice("Width", new[] { 220, 280, 340 }, v => v switch { 220 => "Narrow", 280 => "Standard", _ => "Wide" }, o.Width, v => o with { Width = v }));
+        menu.Items.Add(Choice("Width", new[] { 220, 280, 340,640,960,1280 }.Append(o.Width).Distinct(), v => v switch { 220 => "Narrow", 280 => "Standard", 340=>"Wide",_=>v+" px" }, o.Width, v => o.WithDimensions(v,o.Height)));
+        menu.Items.Add(Choice("Height", new[] { 0,200,400,640,960 }.Append(o.Height).Distinct(), v => v==0?"Fit content":v+" px", o.Height, v => o.WithDimensions(o.Width,v)));
+        menu.Items.Add(Choice("Metric layout", new[]{"Vertical","Horizontal"},v=>v,o.Layout,v=>o with{Layout=v}));
+        menu.Items.Add(Choice("Alignment", new[]{"Left","Center","Right"},v=>v,o.Alignment,v=>o with{Alignment=v}));
         menu.Items.Add(Choice("Opacity", new[] { 50, 60, 70, 80, 90, 100 }, v => v + "%", o.OpacityPercent, v => o with { OpacityPercent = v }));
         menu.Items.Add(Choice("Font", new[] { "App font" }.Concat(FontCatalog.Names), v => v, o.Font, v => o with { Font = v }));
         menu.Items.Add(Choice("Network scale", new[] { 1, 10, 100, 1000 }, v => $"{v} MiB/s", o.NetworkScaleMiB, v => o with { NetworkScaleMiB = v }));

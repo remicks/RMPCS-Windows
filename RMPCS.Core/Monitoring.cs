@@ -39,6 +39,9 @@ public sealed record OverlayPreferences
     public int IntervalSeconds { get; init; } = 2;
     public int TextSize { get; init; } = 14;
     public int Width { get; init; } = 280;
+    public int Height { get; init; } // 0 fits the content, subject to the monitor work area.
+    public string Layout { get; init; } = "Vertical";
+    public string Alignment { get; init; } = "Left";
     public int OpacityPercent { get; init; } = 90;
     public string Font { get; init; } = "App font";
     public string Monitor { get; init; } = "Current";
@@ -55,7 +58,10 @@ public sealed record OverlayPreferences
         NetworkScaleMiB = NetworkScaleMiB is 1 or 10 or 100 or 1000 ? NetworkScaleMiB : 10,
         IntervalSeconds = IntervalSeconds is 1 or 2 or 5 ? IntervalSeconds : 2,
         TextSize = TextSize is 12 or 14 or 16 or 18 ? TextSize : 14,
-        Width = Width is 220 or 280 or 340 ? Width : 280,
+        Width = Math.Clamp(Width,180,1600),
+        Height = Height<=0?0:Math.Clamp(Height,120,1600),
+        Layout = Layout is "Horizontal" ? "Horizontal" : "Vertical",
+        Alignment = Alignment is "Center" or "Right" ? Alignment : "Left",
         OpacityPercent = (int)Math.Round(Math.Clamp(OpacityPercent, 50, 100) / 10d, MidpointRounding.AwayFromZero) * 10,
         Font = Font == "App font" ? Font : FontCatalog.Normalize(Font),
         Monitor = SidebarLayout.ValidMonitor(Monitor) ? Monitor : "Current",
@@ -68,6 +74,7 @@ public sealed record OverlayPreferences
     public OverlayPreferences SamplingChoices() => this with { Cpu = Cpu && (CpuView?.Any() ?? true),
         Memory = Memory && (MemoryView?.Any() ?? true), Network = Network && (NetworkView?.Any() ?? true),
         DiskSpace = DiskSpace && (DiskView?.Any() ?? true), Uptime = Uptime && (UptimeView?.Any() ?? true) };
+    public OverlayPreferences WithDimensions(int width,int height)=> (this with{Width=width,Height=height,WidgetLayoutJson=WidgetLayout.Save(WidgetLayout.Parse(WidgetLayoutJson).Select(p=>p with{Width=0,Height=0}))}).Normalize();
 }
 
 public readonly record struct CpuTimes(ulong Idle, ulong Kernel, ulong User);

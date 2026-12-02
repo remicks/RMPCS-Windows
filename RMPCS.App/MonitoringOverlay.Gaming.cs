@@ -44,10 +44,10 @@ internal partial class MonitoringOverlay
     private void ConfigureGaming()
     {
         var keys=options.Gaming.Keys().Where(Owns).ToHashSet(StringComparer.Ordinal);
-        foreach(var old in gamingDisplays.Keys.Where(k=>!keys.Contains(k)).ToArray()){GamingPanel.Children.Remove(gamingDisplays[old]);gamingDisplays.Remove(old);}
+        foreach(var old in gamingDisplays.Keys.Where(k=>!keys.Contains(k)).ToArray()){MetricsPanel.Children.Remove(gamingDisplays[old]);gamingDisplays.Remove(old);}
         foreach(string key in keys)
         {
-            if(!gamingDisplays.TryGetValue(key,out var display)){display=new();gamingDisplays.Add(key,display);GamingPanel.Children.Add(display);}
+            if(!gamingDisplays.TryGetValue(key,out var display)){display=new();gamingDisplays.Add(key,display);MetricsPanel.Children.Add(display);}
             string detail=key switch{"GameLow"=>"At least 100 frames; slowest 1% mean reciprocal", "GameP95"=>"At least 20 frames; 95th percentile", "GameDisplayLatency"=>"CPU frame start to display; not click/input latency", "GameJitter"=>"Mean adjacent successful RTT difference", "GameLoss"=>"Last 30 ICMP attempts; blocking can look like loss",_=>""};
             display.Configure(GamingLabel(key),$"Reference {GamingScale(key)} {(key is "GameFPS" or "GameLow"?"FPS":key=="GameLoss"?"%":"ms")} (not a limit). "+detail,true,options.Gaming.Views);
         }

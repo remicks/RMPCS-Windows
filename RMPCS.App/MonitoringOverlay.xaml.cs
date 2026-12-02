@@ -49,7 +49,8 @@ internal partial class MonitoringOverlay : Window, IDisposable
         timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
         timer.Tick += Tick;
         SourceInitialized += (_, _) => { source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle); source?.AddHook(Hook); ApplyVisuals(); };
-        SizeChanged += (_, _) => QueuePosition();
+        SizeChanged += (_, _) => {ReflowMetrics();QueuePosition();};
+        MetricsScroll.SizeChanged += (_,_)=>ReflowMetrics();
         IsVisibleChanged += (_, _) =>
         {
             generation++; previous = null; ClearReadings();
@@ -90,7 +91,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
         Opacity = SystemParameters.HighContrast ? 1 : options.OpacityPercent / 100d;
         FontSize = options.TextSize;
         if (options.Font == "App font") SetResourceReference(FontFamilyProperty, "UiFontFamily"); else FontFamily = FontManager.Family(options.Font);
-        Topmost = options.Topmost; Width = options.Width;
+        Topmost = options.Topmost;
         bool transparent=options.TransparentBackground && !SystemParameters.HighContrast;
         if(transparent){OverlayFrame.Background=HitBackground;OverlayFrame.BorderBrush=Brushes.Transparent;OverlayFrame.BorderThickness=new(0);}
         else{OverlayFrame.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty,"SurfaceBrush");OverlayFrame.SetResourceReference(System.Windows.Controls.Border.BorderBrushProperty,"BorderBrush");OverlayFrame.BorderThickness=new(1);}
@@ -104,7 +105,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
         UploadDisplay.Configure("NETWORK UPLOAD", networkScale, options.Network && Owns("Upload"), options.NetworkView!);
         DiskDisplay.Configure("SYSTEM DRIVE AVAILABLE", "Available space · % of total capacity", options.DiskSpace && Owns("Drive"), options.DiskView!);
         UptimeDisplay.Configure("WINDOWS UPTIME", "Current 24-hour uptime cycle", options.Uptime && Owns("Uptime"), options.UptimeView!);
-        ConfigureTemperatures();ConfigureGaming();
+        ConfigureTemperatures();ConfigureGaming();ApplyGeometry();
         NoViews.Visibility = options.HasVisibleMetrics() ? Visibility.Collapsed : Visibility.Visible;
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != IntPtr.Zero)
@@ -174,7 +175,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
     private void Hide_Click(object sender, RoutedEventArgs e) { e.Handled = true; HideSession(); }
     private void Frame_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (options.Locked || options.ClickThrough || e.OriginalSource is System.Windows.Controls.Button) return;
+        if (options.Locked || options.ClickThrough || InteractiveChild(e.OriginalSource)) return;
         moving = true;
         try { DragMove(); options = CapturePosition(); }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ArgumentException) { }
@@ -191,7 +192,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
     }
     private void QueuePosition()
     {
-        if (disposed || queued || placing || moving || !IsVisible) return;
+        if (disposed || queued || placing || moving || resizing || !IsVisible) return;
         queued = true;
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
         {
@@ -203,7 +204,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
     }
     private void Place()
     {
-        if (disposed || !IsVisible || placing || moving) return;
+        if (disposed || !IsVisible || placing || moving || resizing) return;
         placing = true;
         try
         {
@@ -214,7 +215,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
             var scale = VisualTreeHelper.GetDpi(this);
             MaxWidth = Math.Max(1, screen.Work.Width / scale.DpiScaleX); MaxHeight = Math.Max(1, screen.Work.Height / scale.DpiScaleY);
             MetricsScroll.MaxHeight = Math.Max(1, MaxHeight - 100);
-            Width = Math.Min(options.Width, MaxWidth); UpdateLayout();
+            ApplyGeometry(); UpdateLayout();
             var current = Rectangle(this);
             var target = Monitoring.Place(screen.Work, current.Width, current.Height, options);
             if (!SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(options.PinToDesktop ? 1 : options.Topmost ? -1 : -2), target.Left, target.Top, target.Width, target.Height, 0x10)) throw new Win32Exception();

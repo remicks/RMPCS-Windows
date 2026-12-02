@@ -89,6 +89,7 @@ try
     PresentationChecks.Run(Check);
     DriveOptimizationChecks.Run(Check);
     MonitoringChecks.Run(Check);
+    OverlayLayoutChecks.Run(Check);
     MetricViewChecks.Run(Check);
     TemperatureWidgetChecks.Run(Check);
     FriendlyNamesChecks.Run(Check);

@@ -13,6 +13,7 @@ public sealed class MetricDisplay : StackPanel
     private readonly TextBlock title = new() { FontSize = 11, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock number = new() { TextWrapping = TextWrapping.Wrap, Margin = new(0, 3, 0, 4) };
     private readonly MetricRing circle = new(false), valueCircle = new(true);
+    private readonly WrapPanel rings=new();
     private readonly MetricBar bar = new();
     private readonly Polyline graph = new() { Height = 26, Stretch = Stretch.None, StrokeThickness = 1.5, Margin = new(0, 5, 0, 4), IsHitTestVisible = false };
     private readonly TextBlock legend = new() { FontSize = 10, TextWrapping = TextWrapping.Wrap, Margin = new(0, 3, 0, 0) };
@@ -28,10 +29,18 @@ public sealed class MetricDisplay : StackPanel
         title.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         legend.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         graph.SetResourceReference(Shape.StrokeProperty, "AccentTextBrush");
-        var rings = new WrapPanel(); rings.Children.Add(circle); rings.Children.Add(valueCircle);
+        rings.Children.Add(circle); rings.Children.Add(valueCircle);
         Children.Add(title); Children.Add(number); Children.Add(rings); Children.Add(bar); Children.Add(graph); Children.Add(legend);
         Clear();
     }
+    internal void Align(string alignment)
+    {
+        title.TextAlignment=number.TextAlignment=alignment switch{"Center"=>TextAlignment.Center,"Right"=>TextAlignment.Right,_=>TextAlignment.Left};
+        rings.HorizontalAlignment=alignment switch{"Center"=>HorizontalAlignment.Center,"Right"=>HorizontalAlignment.Right,_=>HorizontalAlignment.Left};
+    }
+    internal TextAlignment TextAlignmentForChecks=>number.TextAlignment;
+    internal HorizontalAlignment GaugeAlignmentForChecks=>rings.HorizontalAlignment;
+    internal Point GaugePositionForChecks=>valueCircle.TranslatePoint(new Point(),this);
     internal void Configure(string label, string scale, bool enabled, MetricViewPreferences selected)
     {
         views = selected; reference = scale; title.Text = label;
@@ -60,6 +69,11 @@ public sealed class MetricDisplay : StackPanel
         circle.Update(level, ""); valueCircle.Update(level, inside); bar.Update(level);
         if (!views.Graph || Visibility != Visibility.Visible || level is not double value) { history.Clear(); graph.Points = new(); return; }
         history.Enqueue(Math.Clamp(value, 0, 100)); while (history.Count > 60) history.Dequeue();
+        DrawHistory();
+    }
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo){base.OnRenderSizeChanged(sizeInfo);DrawHistory();}
+    private void DrawHistory()
+    {
         var points = new PointCollection(); double width = Math.Max(1, ActualWidth); int i = 0;
         foreach (double sample in history) points.Add(new(i++ * width / 59, 25 - sample * .24));
         graph.Points = points;
