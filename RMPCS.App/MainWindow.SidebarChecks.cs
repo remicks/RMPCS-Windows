@@ -44,7 +44,10 @@ public partial class MainWindow
                 if (shellAvailable)
                 {
                     Check(sidebarDock.Reserved && reserved.Width < screen.Work.Width && reserved.Height == screen.Work.Height, $"Windows reserves the chosen edge: registered={sidebarDock.Reserved}, before={screen.Work}, after={reserved}, window={sidebarDock.WindowArea}, status={SidebarStatus.Text}");
-                    Check(edge == "Left" ? reserved.Left == sidebarDock.WindowArea.Right : reserved.Right == sidebarDock.WindowArea.Left, "Reserved work area matches sidebar width");
+                    // The shell moves the window after the reservation is accepted; slow sessions (CI) can lag behind the fixed delay above.
+                    bool EdgeMatches() => edge == "Left" ? reserved.Left == sidebarDock.WindowArea.Right : reserved.Right == sidebarDock.WindowArea.Left;
+                    for (int wait = 0; wait < 30 && !EdgeMatches(); wait++) { await Task.Delay(100); reserved = SidebarDock.Screens().Single(s => s.Device == screen.Device).Work; }
+                    Check(EdgeMatches(), $"Reserved work area matches sidebar width: edge={edge}, reserved={reserved}, window={sidebarDock.WindowArea}");
                 }
                 else Check(!sidebarDock.Reserved && reserved == screen.Work && SidebarStatus.Text.Contains("unavailable"), "Shell-less session safely reports overlay fallback");
                 int positions = sidebarDock.PositionCount;
