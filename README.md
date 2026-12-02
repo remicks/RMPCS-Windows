@@ -436,4 +436,4 @@ Copyright (C) 2026 remicks (Degenerates Inc.)
 
 RMPCS (Rusty's PC Toolkit) is free, open-source software licensed under the [GNU General Public License v3.0](LICENSE). You may use, study, change and share it. Anyone who distributes a modified version must also make its source available under GPL-3.0. RMPCS is provided without any warranty; see the license for details.
 
-Bundled fonts and the optional LibreHardwareMonitor and PawnIO sensor packages keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [SENSOR-SECURITY.md](SENSOR-SECURITY.md). The license covers the code, not the RMPCS, Rusty's PC Toolkit or Degenerates Inc. names and artwork.
+Bundled fonts and the optional LibreHardwareMonitor and PawnIO sensor packages keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [SENSOR-SECURITY.md](SENSOR-SECURITY.md). The license covers the code, not the RMPCS, Rusty's PC Toolkit or Degenerates Inc. names and artwork. How releases will be signed is described in the [code signing policy](CODE-SIGNING-POLICY.md).
