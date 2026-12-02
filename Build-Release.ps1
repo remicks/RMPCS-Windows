@@ -9,7 +9,11 @@ function Run-Dotnet([string[]]$Arguments) { & dotnet @Arguments; if($LASTEXITCOD
 function Check-Exe([string]$File,[string[]]$Arguments) {
     $process=Start-Process -FilePath $File -ArgumentList $Arguments -PassThru -WindowStyle Hidden
     if(-not $process.WaitForExit(30000)){throw ('Self-check timed out: '+$File)}
-    if($process.ExitCode -ne 0){throw ('Self-check failed: '+$File+' (exit '+$process.ExitCode+')')}
+    if($process.ExitCode -ne 0){
+        # Show the failing check's own report so CI logs say which check failed and why.
+        foreach($argument in $Arguments){ $path=$argument.Trim('"'); if($path.EndsWith('.txt') -and (Test-Path -LiteralPath $path)){ Write-Host ('--- '+$path); Get-Content -LiteralPath $path -TotalCount 40 | Write-Host } }
+        throw ('Self-check failed: '+$File+' '+$Arguments[0]+' (exit '+$process.ExitCode+')')
+    }
 }
 Run-Dotnet @('run','--project','RMPCS.Tests\RMPCS.Tests.csproj','-c','Release')
 Run-Dotnet @('publish','RMPCS.App\RMPCS.App.csproj','-c','Release','--self-contained','false','-o',$app)
