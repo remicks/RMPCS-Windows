@@ -59,10 +59,13 @@ public partial class MainWindow
         if(!Confirm("Permanently remove the previewed older cache files for:\n"+string.Join('\n',selected.Select(r=>r.Name))+"\n\nClose these apps and background processes first. Only reviewed cache subfolders are included; settings, cookies, passwords, history and app profiles stay untouched. Caches rebuild and first loads may be slower; cached offline content can be lost. Files bypass the Recycle Bin. No folders are deleted."))return;
         await FileWork(async token=>{using var lease=RunLease.Acquire();if(lease is null)throw new IOException("Another RMPCS maintenance operation is active.");foreach(var row in selected){if(token.IsCancellationRequested)break;var preview=row.Preview!;row.Preview=null;CacheReviewText.Text="Preview consumed. Rescan before reviewing or cleaning again.";var result=await Task.Run(()=>AppCacheService.Clean(preview,token));row.Result=$"Removed {result.Deleted}; skipped {result.Skipped} · {result.Bytes/1048576d:N2} MiB";CacheApps.Items.Refresh();}foreach(var row in cacheRows)row.Preview=null;CacheStatus.Text="Cache cleanup finished or stopped. Running apps and changed/locked files are skipped. Rescan before cleaning again. No app settings were reset.";});
     }
-    private async Task FileWork(Func<CancellationToken,Task> action)
+    // status: the finder section reporting this work (broken shortcuts, empty folders); null for duplicates and app caches.
+    private async Task FileWork(Func<CancellationToken,Task> action,System.Windows.Controls.TextBlock? status=null)
     {
         fileWorkCancel=new();SetBusy(true);StopButton.Content="Cancel file operation";
-        try{await action(fileWorkCancel.Token);}catch(OperationCanceledException){FileToolsStatus.Text=CacheStatus.Text="Operation stopped. Completed removals are permanent; rescan before another cleanup.";duplicateScan=null;DuplicateFiles.ItemsSource=null;foreach(var row in cacheRows)row.Preview=null;}
+        try{await action(fileWorkCancel.Token);}catch(OperationCanceledException)when(status is not null){status.Text="Stopped. Items already moved stay in the Recycle Bin; scan again before continuing.";ClearFinderScans();}
+        catch(Exception ex)when(status is not null&&ex is not OutOfMemoryException){status.Text="Stopped: "+ex.Message+" Scan again before continuing.";ClearFinderScans();}
+        catch(OperationCanceledException){FileToolsStatus.Text=CacheStatus.Text="Operation stopped. Completed removals are permanent; rescan before another cleanup.";duplicateScan=null;DuplicateFiles.ItemsSource=null;foreach(var row in cacheRows)row.Preview=null;}
         catch(Exception ex)when(ex is not OutOfMemoryException){FileToolsStatus.Text=CacheStatus.Text="Operation stopped: "+ex.Message+" Earlier completed removals remain permanent; rescan before continuing.";duplicateScan=null;DuplicateFiles.ItemsSource=null;foreach(var row in cacheRows)row.Preview=null;}
         finally{fileWorkCancel.Dispose();fileWorkCancel=null;StopButton.Content="Stop after current task";SetBusy(false);}
     }

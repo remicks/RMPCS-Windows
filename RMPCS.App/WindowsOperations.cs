@@ -53,25 +53,36 @@ internal sealed class WindowsOperations(Action<string> log) : IMaintenanceOperat
     public async Task<int> RunAsync(SystemCommand command)
     {
         var (executable, args) = CommandLine(command);
-        log(command + ": " + executable + " " + string.Join(' ', args));
+        return (await RunFixedAsync(executable, args, command.ToString(), log)).ExitCode;
+    }
+
+    // Runs one of RMPCS's fixed System32 commands (never a user- or registry-supplied command line), streaming
+    // its output to the activity log. The captured output (bounded) is returned for parsing.
+    public static async Task<(int ExitCode, string Output)> RunFixedAsync(string executable, IReadOnlyList<string> args, string label, Action<string> log)
+    {
+        log(label + ": " + executable + " " + string.Join(' ', args));
         var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         var start = new ProcessStartInfo(Path.Combine(system, executable))
         { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = system };
         foreach (var arg in args) start.ArgumentList.Add(arg);
+        // Do not import user PowerShell modules or read a user profile in an administrator process.
+        start.Environment["PSModulePath"] = Path.Combine(system, @"WindowsPowerShell\v1.0\Modules");
         using var process = new Process { StartInfo = start };
         process.Start();
+        var captured = new System.Text.StringBuilder();
         async Task Pump(StreamReader reader)
         {
             char[] buffer = new char[1024];
             var lines = new OutputLines();
             int count;
+            void Emit(string line) { log(line); lock (captured) if (captured.Length < 200_000) captured.AppendLine(line); }
             while ((count = await reader.ReadAsync(buffer)) > 0)
-                foreach (var line in lines.Push(buffer.AsSpan(0, count))) log(line);
-            foreach (var line in lines.Flush()) log(line);
+                foreach (var line in lines.Push(buffer.AsSpan(0, count))) Emit(line);
+            foreach (var line in lines.Flush()) Emit(line);
         }
         await Task.WhenAll(Pump(process.StandardOutput), Pump(process.StandardError), process.WaitForExitAsync());
-        log($"{command}: exit code {process.ExitCode}." + (process.ExitCode == 3010 ? " Restart requested by Windows." : ""));
-        return process.ExitCode;
+        log($"{label}: exit code {process.ExitCode}." + (process.ExitCode == 3010 ? " Restart requested by Windows." : ""));
+        return (process.ExitCode, captured.ToString());
     }
 
     public Task ResetSearchAsync()

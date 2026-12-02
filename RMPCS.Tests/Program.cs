@@ -115,6 +115,7 @@ try
     RustyLlamaPortChecks.Run(Check);
     AppActionChecks.Run(Check);
     HealthSummaryChecks.Run(Check);
+    CleanupFinderChecks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

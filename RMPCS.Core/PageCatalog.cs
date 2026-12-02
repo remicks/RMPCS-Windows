@@ -10,7 +10,7 @@ public static class PageCatalog
     public static string Description(string key) => key switch
     {
         "Health" => "A read-only summary of restarts, updates, drives, free space, crashes and startup apps.",
-        "Maintenance" => "Choose cleanup and repair tasks, preview them, then run only what you select.",
+        "Maintenance" => "Choose cleanup, repair and Windows component tasks, preview them, then run only what you select.",
         "Automation" => "Start RMPCS when you sign in and schedule automatic maintenance.",
         "Startup" => "Turn common Windows startup entries off or back on, with protected backups.",
         "History" => "Saved run logs, log archives and the current activity text.",
@@ -19,7 +19,7 @@ public static class PageCatalog
         "Diagnostics" => "Recent crash and error summaries, and connection checks.",
         "Protection" => "Restore points and undo for RMPCS preference changes.",
         "Drives" => "Check drives and run Windows' safe optimization for hard drives and SSDs.",
-        "FileCleanup" => "Review personal-file duplicates and selected app caches before removing anything.",
+        "FileCleanup" => "Review duplicates, app caches, broken shortcuts and empty folders before removing anything.",
         "Overlay" => "Live CPU, memory, network, drive and temperature readouts on screen, and how they look.",
         "Apps" => "Review registered apps, run an app's own uninstaller, and check for and start app updates.",
         "Results" => "Output from checks, cleanup and maintenance.",

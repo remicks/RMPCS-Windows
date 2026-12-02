@@ -40,6 +40,8 @@ internal static class WindowsFile
     // One GetFileAttributesW call: null when the item is missing or unreadable (callers treat that exactly
     // as they did File.Exists=false / a failed File.GetAttributes), without exceptions or extra existence probes.
     internal static FileAttributes? Attributes(string path){uint a=GetFileAttributesW(path);return a==uint.MaxValue?null:(FileAttributes)a;}
+    // true = present, false = Windows says the file or a parent folder is missing, null = could not tell (access, device or path errors).
+    internal static bool? Exists(string path){if(GetFileAttributesW(path)!=uint.MaxValue)return true;int error=Marshal.GetLastWin32Error();return error is 2 or 3?false:null;}
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]private static extern uint GetFileAttributesW(string path);
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)]private static extern IntPtr FindFirstStreamW(string path,int level,out StreamData data,uint flags);
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true,SetLastError=true)][return:MarshalAs(UnmanagedType.Bool)]private static extern bool FindNextStreamW(IntPtr find,out StreamData data);

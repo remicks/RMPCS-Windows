@@ -1,5 +1,10 @@
-# RMPCS 0.15.1 - Rusty's PC Toolkit
+# RMPCS 0.15.2 - Rusty's PC Toolkit
 
+## Component cleanup, broken shortcuts and empty folders v0.15.2
+
+**Clean up & repair > Windows component cleanup** checks reclaimable space read-only (DISM /AnalyzeComponentStore, the Delivery Optimization cache size and old update downloads), then cleans only what you select: DISM /StartComponentCleanup without /ResetBase (installed updates stay removable), Windows' Delete-DeliveryOptimizationCache, and Windows Update downloads older than 10 days. It is refused while Windows is waiting for a restart or servicing is busy, and never runs from presets, schedules or the tray.
+
+**Disk cleanup > Broken shortcuts** lists Start menu and desktop shortcuts whose target is missing from a connected local drive; network, unplugged-drive, Store app and Windows Installer shortcuts are left alone. **Empty folders** lists folders that hold nothing and have not changed for 7 days in Desktop, Downloads, Pictures, Music and Videos (choose Documents or another personal folder explicitly). Nothing is preselected; each selected item is checked again and then moved to the Recycle Bin.
 ## Check my PC summary v0.15.1
 
 **Overview > Check my PC** now opens with **At a glance**: one line per area, ordered Needs attention, Watch, Info and OK, and each item that is not OK names the RMPCS page to open next. It covers a pending Windows restart, the last Windows Update installation (Watch after a failure or more than 45 days), drive health as Windows reports it, low free space (under 10% or 10 GB), blue screens, unexpected shutdowns and app crashes in the last 7 days, how many apps start with Windows, and app updates from the WinGet list already checked this session. The summary is read-only and never contacts WinGet, Windows Update or the internet; an area that does not answer in time is listed as timed out instead of OK. The detailed snapshot follows below it.

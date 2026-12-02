@@ -88,6 +88,15 @@
       <DataGrid.Columns><DataGridTextColumn Header="Category" Binding="{Binding Area}" Width="*"/><DataGridTextColumn Header="Files" Binding="{Binding Files}" Width="55"/><DataGridTextColumn Header="MB" Binding="{Binding Megabytes}" Width="65"/><DataGridTextColumn Header="Skipped" Binding="{Binding Skipped}" Width="60"/></DataGrid.Columns>
      </DataGrid>
      <TextBlock Text="Files bypass the Recycle Bin. Locked files, protected files, links and hard-linked files are skipped. Folders and access permissions are left in place." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+     <StackPanel x:Name="ComponentCleanupPanel">
+      <TextBlock Text="WINDOWS COMPONENT CLEANUP" Style="{StaticResource HeadingText}" Margin="0,22,0,8"/>
+      <TextBlock Text="Frees space used by superseded Windows components and update downloads, using Windows' own tools. Separate from the tasks above: it never runs from presets, schedules or the tray, and it is unavailable while Windows is waiting for a restart." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+      <CheckBox x:Name="ComponentStoreChoice" Content="Clean up the Windows component store (DISM, keeps update uninstall)"/>
+      <CheckBox x:Name="DeliveryCacheChoice" Content="Clear the Delivery Optimization cache"/>
+      <CheckBox x:Name="UpdateDownloadsChoice" Content="Remove Windows Update downloads older than 10 days"/>
+      <WrapPanel Margin="0,8,0,8"><Button x:Name="ComponentAnalyzeButton" Content="Check reclaimable space" Click="ComponentAnalyze_Click"/><Button x:Name="ComponentCleanButton" Content="Clean selected components" Click="ComponentClean_Click"/></WrapPanel>
+      <TextBlock x:Name="ComponentStatus" Text="Not checked yet. Checking is read-only; DISM's analysis can take a few minutes." TextWrapping="Wrap" Margin="0,0,0,12"/>
+     </StackPanel>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Schedules"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
      <TextBlock Text="START AT SIGN-IN" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
@@ -392,7 +401,29 @@
      <TextBox x:Name="CacheReviewText" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Text="Scan, then select an app row to review its eligible cache paths and effects." AutomationProperties.Name="Cache category and eligible file paths"/>
      <TextBlock x:Name="CacheStatus" Text="Nothing selected. These tools are separate from one-click and scheduled maintenance." TextWrapping="Wrap" Margin="0,0,0,12"/>
      <Expander Header="Reviewed cache targets"><TextBlock Text="Chrome / Edge / Brave standard Default and Profile folders: Cache/Cache_Data, Code Cache and GPUCache only. Firefox local profiles: cache2/entries only. Discord / Visual Studio Code / Code Insiders: Cache/Cache_Data, Code Cache and GPUCache only. Custom profiles, portable-app caches, arbitrary app-data folders and unknown layouts are not guessed. Running apps and changed/locked/linked files are skipped. Scan limits and skipped entries can leave additional cache files untouched. No app-data reset, process termination, browser login integration or external cleanup tool is used." TextWrapping="Wrap" Margin="0,8,0,12"/></Expander>
-    </StackPanel></ScrollViewer></TabItem>
+     <TextBlock Text="BROKEN SHORTCUTS" Style="{StaticResource HeadingText}" Margin="0,20,0,8"/>
+     <TextBlock Text="Finds Start menu and desktop shortcuts whose target is missing from a connected local drive. Shortcuts to network locations, unplugged drives, Store apps and Windows Installer items are left alone. Nothing is selected for you; selected shortcuts are checked again, then moved to the Recycle Bin." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+     <Button x:Name="ShortcutScanButton" Content="Find broken shortcuts" Click="ShortcutScan_Click"/>
+     <DataGrid x:Name="ShortcutRows" Height="200" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" AutomationProperties.Name="Broken shortcuts"><DataGrid.Columns>
+      <DataGridTemplateColumn Header="Remove" Width="70"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Select this broken shortcut"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+      <DataGridTextColumn Header="Shortcut" Binding="{Binding Name}" IsReadOnly="True" Width="*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding File}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+      <DataGridTextColumn Header="Location" Binding="{Binding Location}" IsReadOnly="True" Width="150"/>
+      <DataGridTextColumn Header="Missing target" Binding="{Binding Target}" IsReadOnly="True" Width="2*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding Target}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+     </DataGrid.Columns></DataGrid>
+     <Button x:Name="ShortcutRemoveButton" Content="Move selected shortcuts to the Recycle Bin" Click="ShortcutRemove_Click" Margin="0,12,0,8"/>
+     <TextBlock x:Name="ShortcutStatus" Text="No scan has run." TextWrapping="Wrap" Margin="0,0,0,12"/>
+     <TextBlock Text="EMPTY FOLDERS" Style="{StaticResource HeadingText}" Margin="0,20,0,8"/>
+     <TextBlock Text="Finds folders that hold nothing (or only other empty folders) and have not changed for 7 days. The standard scan covers Desktop, Downloads, Pictures, Music and Videos. Documents is left out because apps and games keep settings, save and cache folders there that they may expect; choose it, or another personal folder, only if you will review each result. Hidden, system, linked, cloud and project (.git) folders are skipped." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+     <WrapPanel><Button x:Name="EmptyScanButton" Content="Scan my personal folders" Click="EmptyScan_Click"/><Button Content="Choose a folder to scan" Click="EmptyFolderChoose_Click"/></WrapPanel>
+     <DataGrid x:Name="EmptyFolderRows" Height="200" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" AutomationProperties.Name="Empty folders"><DataGrid.Columns>
+      <DataGridTemplateColumn Header="Remove" Width="70"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Select this empty folder"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+      <DataGridTextColumn Header="Folder" Binding="{Binding Folder}" IsReadOnly="True" Width="*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding Folder}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+      <DataGridTextColumn Header="Location" Binding="{Binding Location}" IsReadOnly="True" Width="120"/>
+      <DataGridTextColumn Header="Empty subfolders" Binding="{Binding Subfolders}" IsReadOnly="True" Width="120"/>
+      <DataGridTextColumn Header="Unchanged since" Binding="{Binding Changed}" IsReadOnly="True" Width="120"/>
+     </DataGrid.Columns></DataGrid>
+     <Button x:Name="EmptyRemoveButton" Content="Move selected folders to the Recycle Bin" Click="EmptyRemove_Click" Margin="0,12,0,8"/>
+     <TextBlock x:Name="EmptyFolderStatus" Text="No scan has run." TextWrapping="Wrap" Margin="0,0,0,12"/>    </StackPanel></ScrollViewer></TabItem>
 
     <TabItem Header="System overlay"><Grid x:Name="OverlayPageLayout"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ScrollViewer x:Name="OverlayPageScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="OverlayPanel">
      <TextBlock Text="SYSTEM OVERLAY" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
