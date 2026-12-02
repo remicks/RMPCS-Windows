@@ -38,9 +38,9 @@ public partial class MainWindow
         if (TestMode || thirdPartyRead is not null) return;
         if (!Confirm("Check available app updates using WinGet's configured winget source?\n\nThis contacts that package source and may refresh WinGet's metadata/logs. The provider sees your connection and package queries. Checking installs nothing and accepts no agreements; you can then choose one app at a time to update.")) return;
         thirdPartyRead = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token);
-        wingetUpdates = []; ThirdPartyList.ItemsSource = null;
+        wingetUpdates = []; wingetCheckedUtc = null; ThirdPartyList.ItemsSource = null;
         ThirdPartyButton.IsEnabled = false; ThirdPartyStatus.Text = "Asking WinGet for available updates. No installers will run."; ThirdPartyActionStatus.Text = "Checking…";
-        try { var report = await Task.Run(() => ThirdPartyUpdates.Read(thirdPartyRead.Token)); ThirdPartyStatus.Text = report.Text; ShowWingetUpdates(report.Output); }
+        try { var report = await Task.Run(() => ThirdPartyUpdates.Read(thirdPartyRead.Token)); ThirdPartyStatus.Text = report.Text; ShowWingetUpdates(report.Output); if (report.Output.Length > 0) wingetCheckedUtc = DateTime.UtcNow; }
         catch (OperationCanceledException) { ThirdPartyStatus.Text = "Update report stopped."; ThirdPartyActionStatus.Text = ""; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or System.Security.SecurityException) { ThirdPartyStatus.Text = "Report unavailable: " + ex.Message; ThirdPartyActionStatus.Text = ""; }
         finally { thirdPartyRead.Dispose(); thirdPartyRead = null; ThirdPartyButton.IsEnabled = true; }

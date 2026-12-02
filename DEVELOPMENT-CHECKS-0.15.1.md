@@ -1,0 +1,11 @@
+# RMPCS 0.15.1 Check my PC summary verification
+
+Added an At a glance section to the top of Overview > Check my PC (RMPCS.Core/HealthSummary.cs, wired in RMPCS.App/HealthScanner.cs). It summarizes pending restart, the last Windows Update installation, drive health, low free space, blue screens / unexpected shutdowns / app crashes in the last 7 days, the number of enabled startup items and the app-update list from a successful WinGet check earlier in the session. It is read-only and never runs WinGet, Windows Update or network requests. Each reader runs off the UI thread with a 30-45 second limit and is reported as timed out, never OK; the Windows Update history query falls back to the registry-only restart check. Crash collection was split out of SystemHistoryReader.ReadCrashes without changing the Troubleshooting output.
+
+Validation:
+- Release build succeeded with zero warnings and errors for Core, App and Tests.
+- Core suite: 1,152 checks passed (40 new): restart and update rules including the 45-day boundary, failed installs, unavailable history and clock skew; drive verdict mapping and unreported drives; free-space thresholds matching HealthRules.StorageAdvice; crash severities and incomplete logs; startup and app-update wording (no "unnecessary" labels, no WinGet contact without a session check); ordering, overall counts and next-step lines.
+- Administrator UI suites: monitoring/native windows 271, overlay layout 35, gaming 9, navigation/pause 14, presentation 82, startup tabs 38, sidebar 195 across 3 displays, theme 161, tray menu 37, setup wizard 17, file tools 27; light and dark previews rendered.
+- Real-data read-only scan on the developer PC (elevated `--read-only-check`, which now saves the full report): completed in 5 seconds with exit 0. At a glance matched the details: no restart pending (pending file renames alone are not treated as a Windows restart), today's update OK, 6 drives healthy, 6 fixed drives with enough space, 14 app crashes/hangs as Info, 27 startup items, app updates not checked. Nothing was changed.
+
+An earlier run of the scan was closed manually before it finished because the windowless check looked idle; the check script now shows progress.

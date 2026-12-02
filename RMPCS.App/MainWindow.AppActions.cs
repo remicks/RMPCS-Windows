@@ -12,6 +12,7 @@ public partial class MainWindow
     private CancellationTokenSource? uninstallWatch;
     private IReadOnlyList<WingetUpdate> wingetUpdates = [];
     private DateTime wingetReportTime;
+    private DateTime? wingetCheckedUtc; // set only when WinGet answered, for the Check my PC summary
     private static readonly TimeSpan WingetReportLifetime = TimeSpan.FromMinutes(30);
     internal bool appActionStarted; // set only when a real launch happened; checked by isolated UI checks
 

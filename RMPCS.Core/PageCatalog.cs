@@ -9,7 +9,7 @@ public static class PageCatalog
     // One-line description shown under each page title, so every page explains itself consistently.
     public static string Description(string key) => key switch
     {
-        "Health" => "A read-only snapshot of memory, storage and recent Windows errors.",
+        "Health" => "A read-only summary of restarts, updates, drives, free space, crashes and startup apps.",
         "Maintenance" => "Choose cleanup and repair tasks, preview them, then run only what you select.",
         "Automation" => "Start RMPCS when you sign in and schedule automatic maintenance.",
         "Startup" => "Turn common Windows startup entries off or back on, with protected backups.",

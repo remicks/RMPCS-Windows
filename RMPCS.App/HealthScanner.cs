@@ -9,9 +9,13 @@ namespace RMPCS.App;
 
 internal static class HealthScanner
 {
-    public static async Task<string> ScanAsync()
+    // appUpdates/appUpdatesCheckedUtc come from the Installed apps list the user already checked this session;
+    // the scan itself never runs WinGet.
+    public static async Task<string> ScanAsync(int? appUpdates = null, DateTime? appUpdatesCheckedUtc = null)
     {
         var text = new StringBuilder($"Rusty's PC Toolkit health snapshot - {DateTimeOffset.Now:O}\n\n");
+        text.AppendLine(await GlanceAsync(appUpdates, appUpdatesCheckedUtc));
+        text.AppendLine("DETAILS");
         try
         {
             if (!GetSystemTimes(out var idle0, out var kernel0, out var user0)) throw new IOException("CPU counters unavailable.");
@@ -82,6 +86,47 @@ internal static class HealthScanner
         text.AppendLine("\nRecorded failures are clues, not a diagnosis. This scan makes no settings changes, performs no repairs, and does not assess physical disk health. Export the displayed report if you want to keep it.");
         return text.ToString();
     }
+    // Each reader runs off the UI thread; a reader that does not answer in time is reported as "timed out".
+    private static async Task<(T? Value, string? Error)> Within<T>(Func<T> read, int seconds)
+    {
+        try { return (await Task.Run(read).WaitAsync(TimeSpan.FromSeconds(seconds)), null); }
+        catch (TimeoutException) { return (default, "timed out"); }
+        catch (Exception ex) { return (default, ex.Message); }
+    }
+
+    private static async Task<string> GlanceAsync(int? appUpdates, DateTime? appUpdatesCheckedUtc)
+    {
+        var findings = new List<HealthFinding>();
+        var restartTask = Within(() => SystemHistoryReader.ReadRestart(true), 30);
+        var driveTask = Within(() => DriveHealthReader.Read(false).Drives.Select(d => (d.Name, DriveHealth.Verdict(d))).ToList(), 30);
+        var crashTask = Within(() => SystemHistoryReader.CollectCrashes(7), 45);
+        var startupTask = Within(() => (int?)StartupInventoryReader.Read(false).Items.Count(i => i.State == "On"), 30);
+        var (restart, restartError) = await restartTask;
+        if (restart is null)
+        {
+            // The Windows Update history query is the slow part; fall back to the registry-only restart check.
+            var (quick, quickError) = await Within(() => SystemHistoryReader.ReadRestart(false), 10);
+            if (quick is not null) { restart = quick with { HistoryError = restartError }; restartError = null; }
+            else restartError = quickError;
+        }
+        var (drives, driveError) = await driveTask;
+        var (crashes, _) = await crashTask;
+        var (startup, startupError) = await startupTask;
+        var volumes = new List<VolumeSpace>(); string? spaceError = null;
+        foreach (var drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed))
+        {
+            try { if (drive.IsReady && drive.TotalSize > 0) volumes.Add(new(drive.Name, drive.AvailableFreeSpace, drive.TotalSize)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { spaceError = ex.Message; }
+        }
+        findings.AddRange(HealthSummary.Restart(restart, restartError, DateTime.UtcNow));
+        findings.AddRange(HealthSummary.Drives(drives, driveError));
+        findings.AddRange(HealthSummary.Space(volumes, spaceError));
+        findings.AddRange(HealthSummary.Crashes(crashes.Events, 7, crashes.Warnings is { Count: > 0 }));
+        findings.AddRange(HealthSummary.Startup(startup, startupError));
+        findings.AddRange(HealthSummary.AppUpdates(appUpdates, appUpdatesCheckedUtc, DateTime.UtcNow));
+        return HealthSummary.Format(findings);
+    }
+
     [StructLayout(LayoutKind.Sequential)] private struct MemoryStatus
     { public uint Length, Load; public ulong TotalPhysical, AvailablePhysical, TotalPage, AvailablePage, TotalVirtual, AvailableVirtual, AvailableExtended; }
     [DllImport("kernel32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool GetSystemTimes(out ulong idle, out ulong kernel, out ulong user);

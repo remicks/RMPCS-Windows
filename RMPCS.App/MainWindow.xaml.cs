@@ -210,7 +210,7 @@ public partial class MainWindow : Window
     private async void HealthScan_Click(object sender, RoutedEventArgs e)
     {
         if (busy) return; SetBusy(true); ShowSidebarResults(); Status.Text = "Reading health indicators...";
-        try { Activity.Text = await HealthScanner.ScanAsync(); Status.Text = "Health snapshot complete. No settings changed."; }
+        try { Activity.Text = await HealthScanner.ScanAsync(wingetCheckedUtc is null ? null : wingetUpdates.Count, wingetCheckedUtc); Status.Text = "Health snapshot complete. No settings changed."; }
         catch (Exception ex) { Log("Health scan could not finish: " + ex.Message); }
         finally { SetBusy(false); }
     }

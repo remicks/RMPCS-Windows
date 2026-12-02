@@ -1,4 +1,8 @@
-# RMPCS 0.15.0 - Rusty's PC Toolkit
+# RMPCS 0.15.1 - Rusty's PC Toolkit
+
+## Check my PC summary v0.15.1
+
+**Overview > Check my PC** now opens with **At a glance**: one line per area, ordered Needs attention, Watch, Info and OK, and each item that is not OK names the RMPCS page to open next. It covers a pending Windows restart, the last Windows Update installation (Watch after a failure or more than 45 days), drive health as Windows reports it, low free space (under 10% or 10 GB), blue screens, unexpected shutdowns and app crashes in the last 7 days, how many apps start with Windows, and app updates from the WinGet list already checked this session. The summary is read-only and never contacts WinGet, Windows Update or the internet; an area that does not answer in time is listed as timed out instead of OK. The detailed snapshot follows below it.
 
 ## Help refresh v0.15.0
 
@@ -294,7 +298,7 @@ Windows Installed apps/basic UI uses native Windows Installer progress. Explicit
 
 Current patch: v0.11.0 includes visible setup progress and retains v0.9.1 native Windows-library loading restrictions to System32.
 
-- **Guided Overview:** Check my PC performs a read-only health scan; Review recommended care opens the maintenance selection without running it. Startup apps is a separate clear next step. The run action appears only while reviewing Maintenance. Less-used tools and raw startup-command details stay expandable. The window adapts to smaller work areas and content scrolls.
+- **Guided Overview:** Check my PC performs a read-only health scan that opens with an At a glance summary; Review recommended care opens the maintenance selection without running it. Startup apps is a separate clear next step. The run action appears only while reviewing Maintenance. Less-used tools and raw startup-command details stay expandable. The window adapts to smaller work areas and content scrolls.
 - **Startup-entry switches:** On means a common Run entry is present; Off means RMPCS has a saved disabled-entry backup. The switch does not claim Task Manager or Windows approval status. Administrator rights, confirmation, protected backups, current-value revalidation and conflicting-restore protection remain required. Loading/refreshing the list never invokes a write. Cancelled/denied changes return to the prior state; failures refresh the inventory rather than show unverified success. Stored commands are displayed only and never launched.
 - **Theme-aware switches:** Window/tray, update and repair preferences, administrator prompting, sign-in startup, schedule enablement and idle/AC conditions use restrained switches. General settings still require Save settings; administrator prompting uses its separate Apply button. Startup and schedule switches apply only after confirmation, while Save & enable schedule applies the reviewed schedule form. Unknown task status disables its switches. Maintenance task selections remain checkboxes with a separate run confirmation.
 - **Appearance in Settings:** System (follow Windows), Light and Dark modes; Midnight Purple, Electric Blue, Neon Cyan, Emerald Green, Crimson Red, Sunset Orange, Hot Pink and Gold accent presets; or custom HEX/RGB. Midnight Purple uses LootDrop's #D58AFF accent and a related dark palette. Save settings saves appearance and all general choices together. Preview is immediate; Discard appearance preview restores saved appearance. App-owned views, controls, dropdowns, grids, text, scrollbars, confirmations and tray menus share dynamic colors. Windows High Contrast overrides custom colors, and Windows theme changes are observed in System mode. Accent text and labels choose contrasting colors. Windows-owned file/UAC dialogs and installer surfaces retain their OS/installer styling.

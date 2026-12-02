@@ -51,6 +51,12 @@ internal static class SystemHistoryReader
 
     internal static string ReadCrashes(int days)
     {
+        var (events, dumps, warnings) = CollectCrashes(days);
+        return CrashHistory.Format(events, dumps, days, warnings);
+    }
+
+    internal static (List<CrashEvent> Events, List<(string, DateTime, long)> Dumps, List<string> Warnings) CollectCrashes(int days)
+    {
         if (days is not (1 or 7 or 30)) throw new ArgumentException("Invalid period.");
         var events = new List<CrashEvent>(); var warnings = new List<string>();
         var shutdowns = new List<(DateTime At, uint Code)>(); var bugchecks = new List<(DateTime At, string Code)>(); var oldShutdowns = new List<DateTime>();
@@ -89,6 +95,6 @@ internal static class SystemHistoryReader
             var full = new FileInfo(Path.Combine(windows, "MEMORY.DMP")); if (full.Exists) dumps.Add((full.Name, full.LastWriteTimeUtc, full.Length));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { warnings.Add("Crash dump folder could not be read: " + ex.Message); }
-        return CrashHistory.Format(events, dumps, days, warnings);
+        return (events, dumps, warnings);
     }
 }

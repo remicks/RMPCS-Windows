@@ -114,6 +114,7 @@ try
     StartupEditorChecks.Run(Check);
     RustyLlamaPortChecks.Run(Check);
     AppActionChecks.Run(Check);
+    HealthSummaryChecks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally
