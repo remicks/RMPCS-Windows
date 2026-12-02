@@ -1,4 +1,4 @@
-# RMPCS 0.14.17 - Rusty's PC Toolkit
+# RMPCS 0.14.19 - Rusty's PC Toolkit
 
 ## Resizable overlay layouts v0.14.17
 
@@ -52,11 +52,11 @@ RustyLlama's Restore previous version is not included: RMPCS updates through Win
 
 ## App inventory and clearer maintenance previews v0.14.10
 
-- **System > Installed apps:** searchable, sortable desktop and current-user packaged-app inventory. Review versions, reported publishers, scope, size estimates, install dates and recorded locations without running uninstallers or MSI repair queries.
+- **System > Installed apps:** searchable, sortable desktop and current-user packaged-app inventory. Review versions, reported publishers, scope, size estimates, install dates and recorded locations; reading runs no uninstallers or MSI repair queries. **Uninstall selected app** shows the exact command, then starts that app's own uninstaller as your normal Windows account (never with RMPCS's administrator token). Windows Installer apps use `msiexec /x`; script hosts, silent switches, non-removable entries and RMPCS itself are refused, and Store apps open Windows Settings.
 - **Disk cleanup > Disk space breakdown:** sortable numeric size tables, folder drill-down, parent navigation and path copying. Partial results and skipped coverage stay explicit; this tool never deletes anything.
 - **Startup apps:** select an inventory entry to explain its trigger, state and command. Inspect a direct local EXE's reported company and Windows signature status without launching it. Unknown entries are not automatically disabled.
 - **Cache previews:** category effects and eligible file paths (first 500 with a truncation notice), plus fixed Brave stable and VS Code Insiders cache layouts. The existing age, closed-app, path and deletion safeguards remain in force.
-- **Available app updates:** explicit report-only WinGet check with an embedded result and cancellation. No installers run or agreements get accepted automatically. RMPCS self-updates remain separate.
+- **Available app updates:** explicit WinGet check with an embedded report and cancellation; checking installs nothing. Select a listed app and choose **Update selected app** to open one interactive `winget upgrade` in a console as your normal Windows account. WinGet checks the installer hash; you answer any agreement prompts yourself. RMPCS self-updates remain separate.
 
 Versioning: future updates increment only the third number (0.14.10 -> 0.14.11) unless explicitly requested otherwise.
 

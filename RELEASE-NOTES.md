@@ -1,8 +1,7 @@
-RMPCS v0.14.18 - Custom overlay labels
+RMPCS v0.14.19 - Uninstall and update apps safely
 
-- Added configurable names for system metrics, gaming metrics and individual discovered temperature sensors. For example, rename CPU to AMD 9800X3D or a detailed temperature source to CPU temperature.
-- Find Metric and sensor labels on the System overlay page. Switch between metrics to edit several names, then use the fixed Apply overlay settings bar to save them together.
-- Custom names appear in the combined overlay and separate widgets. Leave a label blank or choose Use original name to restore the default.
-- Names remain separate from sensor identifiers, readings, units and saved positions. Renaming a temperature sensor does not reopen its provider. Previously saved preferences keep their original labels.
-
-Build and synthetic validation are recorded in DEVELOPMENT-CHECKS-0.14.18.md.
+- **Uninstall selected app** on System > Installed apps starts that app's own uninstaller after you confirm the exact command. It runs as your normal Windows account through the desktop shell, never with RMPCS's administrator token. If it needs administrator rights, Windows asks you in the uninstaller's own prompt.
+- Windows Installer apps use Windows' own `msiexec /x` with its full interface. Other apps use their registered uninstaller only when it's one existing local program. Script hosts (cmd, PowerShell, rundll32 and similar), silent switches, entries marked not removable and RMPCS itself are refused with an explanation, and Store apps open Windows Settings > Apps instead. RMPCS notices when the app leaves the list and removes nothing itself.
+- **Update selected app**: after Check for app updates, apps whose WinGet rows can be read exactly appear in a list. Choosing one opens a console as your normal Windows account running an interactive `winget upgrade` for that single package. WinGet checks the installer hash; you answer any agreement prompts yourself. RMPCS never passes silent or agreement-accepting options, and the list expires after 30 minutes.
+- Nothing runs from scheduled or automatic care, and one app is handled at a time.
+- Checked against this developer PC's real registrations and WinGet output: 254 uninstall commands planned, 5 refused for the documented reasons, and all 11 available WinGet updates read correctly. Live uninstalls and updates still need VM validation with MSI, Inno Setup and NSIS sample apps before relying on them.

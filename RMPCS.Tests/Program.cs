@@ -113,6 +113,7 @@ try
     NavigationLayoutChecks.Run(Check);
     StartupEditorChecks.Run(Check);
     RustyLlamaPortChecks.Run(Check);
+    AppActionChecks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

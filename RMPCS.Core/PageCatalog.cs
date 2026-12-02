@@ -21,7 +21,7 @@ public static class PageCatalog
         "Drives" => "Check drives and run Windows' safe optimization for hard drives and SSDs.",
         "FileCleanup" => "Review personal-file duplicates and selected app caches before removing anything.",
         "Overlay" => "Live CPU, memory, network, drive and temperature readouts on screen, and how they look.",
-        "Apps" => "Review registered apps and request a report of available third-party updates.",
+        "Apps" => "Review registered apps, run an app's own uninstaller, and check for and start app updates.",
         "Results" => "Output from checks, cleanup and maintenance.",
         _ => ""
     };

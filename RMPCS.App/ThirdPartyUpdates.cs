@@ -5,7 +5,8 @@ namespace RMPCS.App;
 internal static class ThirdPartyUpdates
 {
     internal static readonly string[] ReportArguments = ["list", "--upgrade-available", "--source", "winget", "--disable-interactivity"];
-    internal static async Task<string> Read(CancellationToken cancel)
+    internal sealed record Report(string Text, string Output);
+    internal static async Task<Report> Read(CancellationToken cancel)
     {
         // Never search PATH or execute the writable per-user WindowsApps alias while elevated.
         string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
@@ -20,11 +21,12 @@ internal static class ThirdPartyUpdates
             SensorComponents.AssertProtected(candidate.Path); SensorComponents.AssertProtected(executable);
             using var held = new FileStream(executable, FileMode.Open, FileAccess.Read, FileShare.Read);
             var result = await ReadOnlyProcess.Run(executable, ReportArguments, cancel, TimeSpan.FromSeconds(90));
-            return $"Checked {DateTime.Now:g}. WinGet {candidate.Version}; configured source: winget.\n\n" +
+            return new($"Checked {DateTime.Now:g}. WinGet {candidate.Version}; configured source: winget.\n\n" +
                 result.Output + (string.IsNullOrWhiteSpace(result.Error) ? "" : "\n" + result.Error) +
                 $"\nWinGet exit code: {result.ExitCode}.\n" +
-                "This is WinGet's report, not an independent security or version assessment. No listed app was downloaded or updated. An empty/failed report does not mean every app is current. Unmatched apps, unknown versions and pinned packages may be omitted. " +
-                "If source agreements or App Installer setup are needed, complete them in your normal Windows session and retry. RMPCS does not accept agreements automatically. Use the app's own updater or Microsoft Store to install reviewed updates.";
+                "This is WinGet's report, not an independent security or version assessment. Checking downloaded or updated nothing. An empty/failed report does not mean every app is current. Unmatched apps, unknown versions and pinned packages may be omitted. " +
+                "If source agreements or App Installer setup are needed, complete them in your normal Windows session and retry. RMPCS does not accept agreements automatically.",
+                result.ExitCode == 0 ? result.Output : "");
         }
         throw new IOException("A protected x64 Microsoft App Installer copy of WinGet was not found. User aliases and other executables are not run.");
     }
