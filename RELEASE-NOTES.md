@@ -1,10 +1,8 @@
-RMPCS v0.14.17 - Resizable overlay layouts
+RMPCS v0.14.18 - Custom overlay labels
 
-- Added drag handles for overlay width, height and the bottom-right corner. Size and position save on release; graph history and sensor sessions stay intact. Position/size locks and click-through disable interactive resizing.
-- Added horizontal and vertical metric arrangements. Horizontal cells wrap into rows as the window changes size, with the same layout for system, temperature and gaming metrics.
-- Added Left, Center and Right alignment for metric labels, numbers and gauge groups, available on the overlay page and right-click menu.
-- Width and height accept custom scaled sizes; height 0 fits the content. Individual widgets remember their own dimensions. Global size choices reset individual size overrides while retaining positions and locks.
-- Added a fixed Apply overlay settings bar outside the overlay page's scroll area.
-- Kept desktop pinning, non-activating window behavior, monitor fitting, sampling limits and opt-in monitoring/capture behavior.
+- Added configurable names for system metrics, gaming metrics and individual discovered temperature sensors. For example, rename CPU to AMD 9800X3D or a detailed temperature source to CPU temperature.
+- Find Metric and sensor labels on the System overlay page. Switch between metrics to edit several names, then use the fixed Apply overlay settings bar to save them together.
+- Custom names appear in the combined overlay and separate widgets. Leave a label blank or choose Use original name to restore the default.
+- Names remain separate from sensor identifiers, readings, units and saved positions. Renaming a temperature sensor does not reopen its provider. Previously saved preferences keep their original labels.
 
-Local build and synthetic checks are recorded in DEVELOPMENT-CHECKS-0.14.17.md. Actual pointer resizing and mixed-DPI monitor transitions still require hands-on validation.
+Build and synthetic validation are recorded in DEVELOPMENT-CHECKS-0.14.18.md.

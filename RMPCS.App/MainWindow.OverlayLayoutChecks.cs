@@ -69,8 +69,41 @@ public partial class MainWindow
             ApplyOverlayGeometry(new OverlayPreferences{Width=742,Height=396,Layout="Vertical",Alignment="Left",Cpu=false,Enabled=!saved.Overlay.Enabled});
             Check(preferences.Overlay.Width==742&&preferences.Overlay.Height==396&&preferences.Overlay.Layout==saved.Overlay.Layout&&preferences.Overlay.Enabled==saved.Overlay.Enabled&&preferences.Overlay.Cpu==saved.Overlay.Cpu&&OverlayLayoutChoice.SelectedItem as string=="Vertical"&&monitoringOverlay is null,"geometry saves preserve monitoring choices and unrelated unsaved form edits");
             PutOverlayControls();SetBusy(true);Check(!SaveOverlayButton.IsEnabled,"busy state disables the fixed overlay save action");SetBusy(false);
+            VerifyOverlayLabelUi(Check);
         }
         finally{SetBusy(false);Height=beforeHeight;Width=beforeWidth;preferences=initial;PutOverlayControls();MainTabs.SelectedIndex=tab;}
         File.WriteAllText(output,$"{checks} overlay resize/layout/alignment and fixed-save UI checks passed. Synthetic metrics only; no monitoring, sensor reads, capture, preferences writes or system changes.\n");
+    }
+    private void VerifyOverlayLabelUi(Action<bool,string> check)
+    {
+        var source=new TemperatureSource("In-app hardware","CPU",TemperaturePolicy.Key("In-app hardware","label-check"),"CPU Package (Tctl/Tdie)");
+        string key="Temp:"+source.Key;
+        var sensors=new TemperaturePreferences{Enabled=true,SelectionJson=System.Text.Json.JsonSerializer.Serialize(new[]{source})};
+        preferences=preferences with{Overlay=preferences.Overlay with{Temperatures=sensors}};PutOverlayControls();
+        OverlayLabelMetricChoice.SelectedValue="CPU";OverlayLabelText.Text="AMD 9800X3D";
+        OverlayLabelMetricChoice.SelectedValue=key;OverlayLabelText.Text="CPU temperature";
+        OverlayLabelMetricChoice.SelectedValue="GameFPS";OverlayLabelText.Text="Game FPS";
+        RefreshOverlayLabels();
+        OverlayLabelMetricChoice.SelectedValue="CPU";
+        check(OverlayLabelText.Text=="AMD 9800X3D","changing metrics and refreshing discovery preserves label drafts");
+        SaveOverlayButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var named=preferences.Overlay;
+        check(named.Label("CPU","CPU")=="AMD 9800X3D"&&named.Label(key,"raw")=="CPU temperature"&&named.Label("GameFPS","fps")=="Game FPS","fixed apply bar saves multiple system, sensor and gaming renames together");
+        check(named.Temperatures.Selected().Single()==source,"renaming a sensor preserves the provider source and identifier");
+        PutOverlayControls();OverlayLabelMetricChoice.SelectedValue=key;
+        check(OverlayLabelText.Text=="CPU temperature","saved sensor labels reload into the editor");
+        using var overlay=new MonitoringOverlay(this,true);overlay.Configure(named);int starts=overlay.SensorRestartsForChecks;
+        check(overlay.DisplaysForChecks.Any(d=>d.LabelForChecks=="AMD 9800X3D")&&overlay.DisplaysForChecks.Any(d=>d.LabelForChecks=="CPU temperature"),"custom system and sensor labels reach the displayed metrics");
+        overlay.Configure(named with{LabelsJson=OverlayLabels.Save(new Dictionary<string,string>{{"CPU","Another name"},{key,"Simple temperature"}})});
+        check(overlay.SensorRestartsForChecks==starts&&overlay.DisplaysForChecks.Any(d=>d.LabelForChecks=="Simple temperature"),"editing labels does not reopen sensor providers");
+        overlay.Configure(named with{Widgets=true});overlay.ShowSession();
+        check(overlay.WidgetsForChecks.Any(w=>w.DisplaysForChecks.Any(d=>d.IsVisible&&d.LabelForChecks=="CPU temperature")),"temperature widgets display the same custom sensor name");
+        overlay.HideSession();
+        OverlayLabelReset_Click(this,new RoutedEventArgs());SaveOverlayButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        check(preferences.Overlay.Label(key,"original")=="original"&&preferences.Overlay.Label("CPU","CPU")=="AMD 9800X3D","reset restores one original name while preserving other custom names");
+        OverlayLabelMetricChoice.SelectedValue="CPU";OverlayLabelText.Text="Unsaved CPU name";
+        ApplyOverlayGeometry(preferences.Overlay with{Width=700});
+        check(OverlayLabelText.Text=="Unsaved CPU name"&&preferences.Overlay.Label("CPU","CPU")=="AMD 9800X3D","drag size saves preserve unsaved label drafts and saved labels independently");
+        sensorCatalog.Remove(source.Key);
     }
 }

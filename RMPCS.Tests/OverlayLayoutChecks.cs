@@ -4,6 +4,20 @@ internal static class OverlayLayoutChecks
     internal static void Run(Action<bool,string> check)
     {
         var old=AppPreferences.Parse("{\"Overlay\":{\"Width\":340}}").Overlay;
+        check(old.Label("CPU","CPU")=="CPU","older preferences retain original overlay labels");
+        var key="Temp:"+TemperaturePolicy.Key("In-app hardware","cpu-package");
+        var labels=new Dictionary<string,string>{{"CPU"," AMD 9800X3D "},{key,"CPU temperature"},{"RAM"," \n "},{"not-a-metric","ignored"},{"GameFPS","Game FPS"}};
+        var named=new OverlayPreferences{LabelsJson=OverlayLabels.Save(labels)}.Normalize();
+        check(named.Label("CPU","CPU")=="AMD 9800X3D"&&named.Label(key,"raw")=="CPU temperature"&&named.Label("RAM","RAM")=="RAM","custom labels are trimmed, stable-keyed and fall back when blank");
+        check(OverlayLabels.Parse(named.LabelsJson).Count==3,"invalid label keys and blank overrides are removed");
+        check(AppPreferences.Parse(new AppPreferences{Overlay=named}.ToJson()).Overlay==named,"custom system, gaming and temperature labels survive settings round trip");
+        foreach(string? invalid in new string?[]{null,"null","[]","{","{\"CPU\":{}}",new string('x',32769)})
+            check(new OverlayPreferences{LabelsJson=invalid!}.Normalize().Label("CPU","CPU")=="CPU","malformed label settings safely restore original names");
+        check(OverlayLabels.Clean("C\u202eP\nU\t")=="CPU"&&OverlayLabels.Clean(new string('x',100)).Length==48,"custom labels remove controls and directional formatting and have bounded length");
+        var many=Enumerable.Range(0,80).ToDictionary(i=>"Temp:"+TemperaturePolicy.Key("In-app hardware",i.ToString()),_=>new string('\u754c',48));
+        check(OverlayLabels.Parse(OverlayLabels.Save(many)).Count==64,"saved sensor labels are bounded and fully escaped Unicode labels round trip");
+        var second="Temp:"+TemperaturePolicy.Key("In-app hardware","gpu");
+        check(OverlayLabels.Parse(OverlayLabels.Save(new Dictionary<string,string>{{key,"Temperature"},{second,"Temperature"}})).Count==2,"identical labels do not merge distinct sensors");
         check(old.Width==340&&old.Height==0&&old.Layout=="Vertical"&&old.Alignment=="Left"&&!old.Enabled,"older overlay preferences keep automatic height and vertical left alignment");
         var bad=new OverlayPreferences{Width=int.MaxValue,Height=int.MaxValue,Layout="file://bad",Alignment="wrong"}.Normalize();
         check(bad.Width==1600&&bad.Height==1600&&bad.Layout=="Vertical"&&bad.Alignment=="Left","invalid layout values and extreme geometry are bounded");

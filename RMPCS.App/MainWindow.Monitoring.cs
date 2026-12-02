@@ -74,6 +74,7 @@ public partial class MainWindow
         OverlayTextChoice.SelectedItem = options.TextSize; OverlayWidthChoice.SelectedItem = options.Width;
         OverlayOpacityChoice.SelectedItem = options.OpacityPercent; OverlayFontChoice.SelectedItem = options.Font;
         OverlayPositionChoice.SelectedItem = options.Position; RefreshOverlayDisplays(options.Monitor);
+        RefreshOverlayLabels(reload: true);
     }
     private MetricViewPreferences DraftViews() => overlayViewIndex switch { 1 => overlayViewDraft.MemoryView!, 2 => overlayViewDraft.NetworkView!, 3 => overlayViewDraft.DiskView!, 4 => overlayViewDraft.UptimeView!, 5 => overlayViewDraft.Temperatures.Views, 6 => overlayViewDraft.Gaming.Views, _ => overlayViewDraft.CpuView! };
     private void LoadOverlayViews()
@@ -99,6 +100,7 @@ public partial class MainWindow
         CaptureOverlayViews();
         var result = new OverlayPreferences
         {
+        LabelsJson = CaptureOverlayLabels(),
         TransparentBackground=OverlayTransparentChoice.IsChecked==true,Widgets=OverlayWidgetsChoice.IsChecked==true,WidgetLayoutJson=widgetLayoutDraft,Temperatures=TemperatureChoices(overlayViewDraft.Temperatures.Views),
         Gaming=GamingChoices(), Enabled = OverlayStartupChoice.IsChecked == true, Cpu = OverlayCpuChoice.IsChecked == true,
         Memory = OverlayMemoryChoice.IsChecked == true, Network = OverlayNetworkChoice.IsChecked == true,

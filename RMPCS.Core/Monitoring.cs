@@ -16,6 +16,8 @@ public sealed record OverlayPreferences
     public bool TransparentBackground { get; init; }
     public bool Widgets { get; init; }
     public string WidgetLayoutJson { get; init; } = "[]";
+    public string LabelsJson { get; init; } = "{}";
+    public string Label(string key, string fallback) => OverlayLabels.Parse(LabelsJson).TryGetValue(key, out var label) ? label : fallback;
     public TemperaturePreferences Temperatures { get; init; } = new();
     public GamingPreferences Gaming { get; init; } = new();
     public bool Cpu { get; init; } = true;
@@ -52,6 +54,7 @@ public sealed record OverlayPreferences
     public OverlayPreferences Normalize() => this with
     {
         Topmost = Topmost && !PinToDesktop,
+        LabelsJson = OverlayLabels.Save(OverlayLabels.Parse(LabelsJson)),
         Temperatures = (Temperatures ?? new()).Normalize(), Gaming = (Gaming ?? new()).Normalize(), WidgetLayoutJson = WidgetLayout.Save(WidgetLayout.Parse(WidgetLayoutJson)),
         CpuView = CpuView ?? new() { Graph = Graphs }, MemoryView = MemoryView ?? new() { Graph = Graphs },
         NetworkView = NetworkView ?? new(), DiskView = DiskView ?? new(), UptimeView = UptimeView ?? new(),

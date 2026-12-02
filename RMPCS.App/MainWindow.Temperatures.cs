@@ -42,7 +42,7 @@ public partial class MainWindow
         }
         finally{loadingSensors=false;}
     }
-    private void TemperatureFilter_Changed(object sender,SelectionChangedEventArgs e)=>RefreshSensorRows();
+    private void TemperatureFilter_Changed(object sender,SelectionChangedEventArgs e){RefreshSensorRows();RefreshOverlayLabels();}
     private void TemperatureSelection_Changed(object sender,SelectionChangedEventArgs e)
     {
         if(loadingSensors)return;
@@ -70,7 +70,7 @@ public partial class MainWindow
             foreach(var row in readings)sensorCatalog[row.Source.Key]=row.Source;
             // A previous category filter must not hide a successful new discovery.
             TemperatureCategoryChoice.SelectedIndex=0;
-            RefreshSensorRows();TemperatureStatus.Text=readings.Count==0
+            RefreshSensorRows();RefreshOverlayLabels();TemperatureStatus.Text=readings.Count==0
                 ? "This provider returned no temperature sources. Check that the chosen provider is available; for external WMI, start that monitor first. Try another provider or review optional sensor components for in-app hardware."
                 : $"{readings.Count} sensor entries reported. Select sources, then Apply overlay settings. Provider values are not independently hardware-verified.";
         }

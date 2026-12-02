@@ -101,7 +101,7 @@ internal partial class MonitoringOverlay
         foreach(var source in selected)
         {
             if(!temperatureDisplays.TryGetValue(source.Key,out var display)){display=new();temperatureDisplays.Add(source.Key,display);MetricsPanel.Children.Add(display);}
-            display.Configure(source.Category+" · "+source.Name+" ["+source.Provider+"]","°C · display reference 0–120, not a safety limit",true,options.Temperatures.Views);
+            display.Configure(options.Label("Temp:"+source.Key, source.Category+" · "+source.Name+" ["+source.Provider+"]"),"°C · display reference 0–120, not a safety limit",true,options.Temperatures.Views);
         }
     }
     private void RenderTemperatures(IReadOnlyDictionary<string,double?> values)

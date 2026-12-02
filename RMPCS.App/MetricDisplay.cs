@@ -21,6 +21,7 @@ public sealed class MetricDisplay : StackPanel
     private MetricViewPreferences views = new();
     private string reference = "";
     internal int HistoryCount => history.Count;
+    internal string LabelForChecks => title.Text;
     internal bool[] VisibleViews => new[] { number.Visibility, circle.Visibility, valueCircle.Visibility, bar.Visibility, graph.Visibility }.Select(v => v == Visibility.Visible).ToArray();
     internal bool UnknownGauge => circle.Level is null && valueCircle.Level is null && bar.Level is null;
     public MetricDisplay()

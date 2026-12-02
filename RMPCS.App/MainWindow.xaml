@@ -429,7 +429,14 @@
       <WrapPanel><Button Content="Start latency probe" Click="GamingPing_Click"/><Button Content="Stop frame capture and latency probe" Click="GamingStop_Click"/></WrapPanel>
       <TextBlock x:Name="GamingProcessStatus" Text="Gaming capture and network probing are off. Choose metrics, then start only what you need." TextWrapping="Wrap" Margin="0,10,0,12"/>
      </StackPanel></Expander>
-     <Expander Header="Metric display styles — combine any options"><StackPanel>
+     <Expander Header="Metric and sensor labels"><StackPanel>
+      <TextBlock Text="Give metrics a custom name, such as AMD 9800X3D or CPU temperature. Temperature sensors appear after discovery. Leave the label empty to use its original name. Apply overlay settings below to save all label changes." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <ComboBox x:Name="OverlayLabelMetricChoice" DisplayMemberPath="Name" SelectedValuePath="Key" SelectionChanged="OverlayLabelMetric_Changed" AutomationProperties.Name="Metric or sensor to rename"/>
+      <TextBlock Text="Custom label (up to 48 characters)"/>
+      <TextBox x:Name="OverlayLabelText" MaxLength="48" AutomationProperties.Name="Custom overlay label"/>
+      <Button Content="Use original name" Click="OverlayLabelReset_Click" HorizontalAlignment="Left" Margin="0,6,0,12"/>
+     </StackPanel></Expander>
+     <Expander Header="Metric display styles - combine any options"><StackPanel>
       <TextBlock Text="Choose a metric to edit its views. These independent checkboxes can be combined, for example Numbers + Circle with value + Bar. They never change the metric's on/off switch above." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
       <ComboBox x:Name="OverlayViewMetricChoice" SelectionChanged="OverlayViewMetric_Changed" AutomationProperties.Name="Metric whose display styles are being edited"/>
       <CheckBox x:Name="OverlayViewNumbers" Style="{StaticResource SettingSwitch}" Content="Standalone numeric values"/>

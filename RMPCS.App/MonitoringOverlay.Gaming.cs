@@ -34,7 +34,7 @@ internal partial class MonitoringOverlay
         gamingMessage=(EffectiveSampling().Gaming.Frames?gameCapture.Status+" ":"")+
             (EffectiveSampling().Gaming.Network?latencyProbe.Active?$"ICMP to {latencyProbe.Target}; {gameLatency.Attempts}/30 recent attempts. Not game-server telemetry.":"Latency probe off; start it in System overlay.":"");
     }
-    private static string GamingLabel(string key)=>key switch
+    internal static string GamingLabel(string key)=>key switch
     {
         "GameFPS"=>"APP FPS (ROLLING)","GameFrameTime"=>"FRAME TIME (MEAN)","GameLow"=>"1% LOW FPS", "GameP95"=>"FRAME TIME (P95)",
         "GameGPU"=>"GPU BUSY PER FRAME", "GameDisplayLatency"=>"FRAME-TO-DISPLAY LATENCY", "GamePing"=>"NETWORK RTT (ICMP)",
@@ -49,7 +49,7 @@ internal partial class MonitoringOverlay
         {
             if(!gamingDisplays.TryGetValue(key,out var display)){display=new();gamingDisplays.Add(key,display);MetricsPanel.Children.Add(display);}
             string detail=key switch{"GameLow"=>"At least 100 frames; slowest 1% mean reciprocal", "GameP95"=>"At least 20 frames; 95th percentile", "GameDisplayLatency"=>"CPU frame start to display; not click/input latency", "GameJitter"=>"Mean adjacent successful RTT difference", "GameLoss"=>"Last 30 ICMP attempts; blocking can look like loss",_=>""};
-            display.Configure(GamingLabel(key),$"Reference {GamingScale(key)} {(key is "GameFPS" or "GameLow"?"FPS":key=="GameLoss"?"%":"ms")} (not a limit). "+detail,true,options.Gaming.Views);
+            display.Configure(options.Label(key, GamingLabel(key)),$"Reference {GamingScale(key)} {(key is "GameFPS" or "GameLow"?"FPS":key=="GameLoss"?"%":"ms")} (not a limit). "+detail,true,options.Gaming.Views);
         }
         GamingStatus.Visibility=gamingDisplays.Count>0?Visibility.Visible:Visibility.Collapsed;
     }
