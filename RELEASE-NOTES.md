@@ -1,7 +1,7 @@
-RMPCS v0.14.19 - Uninstall and update apps safely
+RMPCS v0.15.0 - Help refresh
 
-- **Uninstall selected app** on System > Installed apps starts that app's own uninstaller after you confirm the exact command. It runs as your normal Windows account through the desktop shell, never with RMPCS's administrator token. If it needs administrator rights, Windows asks you in the uninstaller's own prompt.
-- Windows Installer apps use Windows' own `msiexec /x` with its full interface. Other apps use their registered uninstaller only when it's one existing local program. Script hosts (cmd, PowerShell, rundll32 and similar), silent switches, entries marked not removable and RMPCS itself are refused with an explanation, and Store apps open Windows Settings > Apps instead. RMPCS notices when the app leaves the list and removes nothing itself.
-- **Update selected app**: after Check for app updates, apps whose WinGet rows can be read exactly appear in a list. Choosing one opens a console as your normal Windows account running an interactive `winget upgrade` for that single package. WinGet checks the installer hash; you answer any agreement prompts yourself. RMPCS never passes silent or agreement-accepting options, and the list expires after 30 minutes.
-- Nothing runs from scheduled or automatic care, and one app is handled at a time.
-- Checked against this developer PC's real registrations and WinGet output: 254 uninstall commands planned, 5 refused for the documented reasons, and all 11 available WinGet updates read correctly. Live uninstalls and updates still need VM validation with MSI, Inno Setup and NSIS sample apps before relying on them.
+- In-app Help now covers every recent feature. New articles: **Window, taskbar and tray status options** (taskbar button, ask before exiting, remember window size and position, tray status icons and Pause automatic care) and **Custom overlay metric and sensor labels**.
+- The recent-feature guide in Help starts with uninstalling and updating apps, the startup location tabs, overlay resizing, overlay labels and window options. Help search also finds uninstall, labels and taskbar topics.
+- Help and the README now use the current button names (**Save settings** in the fixed Settings bar, **Discard appearance preview**) and describe keyboard and mouse Back history instead of the removed Back buttons.
+- The README gains sections for v0.14.18 and v0.14.19, and the roadmap is current again.
+- No app behaviour changed in this release. It includes everything from v0.14.19: uninstalling an app with its own uninstaller and updating apps through WinGet, both run as your normal Windows account.
