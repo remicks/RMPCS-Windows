@@ -1,4 +1,8 @@
-# RMPCS 1.0.1 - Rusty's PC Toolkit
+# RMPCS 1.0.2 - Rusty's PC Toolkit
+
+## Update fix v1.0.2
+
+Fixes updates to v1.0.0 and v1.0.1 that left out RMPCS.Core.dll, so RMPCS wouldn't start. Installing v1.0.2 restores it.
 
 ## Repair explanations, previous Windows files and old installers v1.0.1
 

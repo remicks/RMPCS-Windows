@@ -1,10 +1,7 @@
-RMPCS v1.0.1 - Repair explanations, previous Windows files and old installers
+RMPCS v1.0.2 - Fix for updates that wouldn't start
 
-- **Clean up & repair** now explains repair results in plain language. After **Repair Windows components (DISM)** or **Check Windows system files (SFC)**, the run summary has a **Repair results** section that says, for example, that nothing needed repairing, that damaged files were repaired and a restart is needed, or that DISM couldn't get repair files from Windows Update. It also names the Windows log with the details.
-- **Clean up & repair > Previous Windows installation**: **Check for previous Windows files** measures Windows.old and Windows upgrade leftovers without changing anything.
-  - It tells you if you can still go back to your previous Windows version.
-  - **Open Windows Storage settings** takes you to Windows' own safe cleanup for these files. RMPCS doesn't delete them itself.
-- **Disk cleanup > Old installers in Downloads** lists setup files (.exe, .msi, .msix, .appx) over 30 days old whose app is already installed, and says how each one was matched.
-  - Only the top level of Downloads is searched, and nothing is selected for you.
-  - Installers you pick are checked again and moved to the Recycle Bin.
-- New Help article: **Repair results, previous Windows files and old installers**.
+- **Fixed:** updating to v1.0.0 or v1.0.1 with the installer could leave out RMPCS.Core.dll, so RMPCS showed an error and wouldn't start.
+  - RMPCS.Core.dll's version number had gone down at v1.0.0. Windows Installer then kept the old copy of the file, and removed it along with the previous version.
+  - Installing v1.0.2 puts the file back. Your settings are not affected.
+- RMPCS.Core.dll now has a version number above every earlier release. The installer build now refuses to create an installer that would downgrade it.
+- Everything from v1.0.1 is included: plain-language repair results, the previous Windows installation check and the old installer review in Downloads.

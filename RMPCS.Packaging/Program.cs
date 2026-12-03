@@ -420,7 +420,9 @@ static class MsiVerification
         Check(components.All(c => (int.Parse(c[2]) & 256) != 0 && Guid.TryParse(c[1], out _)), "all installed components are x64 and have valid identities");
         var fileRows = db.Query("SELECT `File`,`Component_`,`FileName`,`FileSize` FROM `File`");
         Check(new[]{"LibreHardwareMonitor-MPL-2.0.txt","LibreHardwareMonitor-THIRD-PARTY-NOTICES.txt","PawnIO-GPL-2.0.txt","PawnIO-license-and-exception.txt","SENSOR-SECURITY.md"}.All(name=>fileRows.Any(r=>r[2].Split('|').Last()==name)),"MSI includes optional sensor sources/licenses and security guidance as flat payload files");
-        Check(fileRows.Count + 2 == components.Count && fileRows.All(f => components.Any(c => c[0] == f[1] && c[3] == f[0])), "files and optional shortcuts have separate keyed components");
+        var coreVersion = db.Query("SELECT `FileName`,`Version` FROM `File`").SingleOrDefault(r => r[0].Split('|').Last().Equals("RMPCS.Core.dll", StringComparison.OrdinalIgnoreCase))?[1];
+        Check(Version.TryParse(coreVersion, out var core) && core > new Version(1, 0, 15, 7), "RMPCS.Core.dll file version is above every earlier release (1.0.15.7), so upgrades replace it instead of losing it");
+        Check(fileRows.Count + 2 == components.Count &&fileRows.All(f => components.Any(c => c[0] == f[1] && c[3] == f[0])), "files and optional shortcuts have separate keyed components");
         var sequence = db.Query("SELECT `Action`,`Condition`,`Sequence` FROM `InstallExecuteSequence`");
         Check(sequence.Single(r => r[0] == "CleanupTasks")[1] == "REMOVE~=\"ALL\" AND NOT UPGRADINGPRODUCTCODE", "uninstall removes automation without removing it during upgrades");
         Check(int.Parse(sequence.Single(r => r[0] == "CleanupTasks")[2]) < int.Parse(sequence.Single(r => r[0] == "RemoveFiles")[2]), "automation removal precedes file removal");

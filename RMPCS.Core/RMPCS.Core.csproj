@@ -1,11 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
   <!-- Version follows release-version.txt (validated by release.yml). AssemblyVersion stays fixed for binding stability;
-       FileVersion keeps the existing 1.0.<minor>.<patch> scheme so it only increases (0.9.2 was 1.0.9.2). -->
+       FileVersion must only ever increase, or Windows Installer keeps the "newer" installed file during an upgrade and then
+       removes it with the previous version. 0.x releases used 1.0.<minor>.<patch> (0.15.7 was 1.0.15.7); 1.0.0 and 1.0.1
+       wrongly used 1.0.0.0 and 1.0.0.1. From 1.0.2 it is <major+1>.<minor>.<patch>.0 (1.0.2 is 2.0.2.0), above every
+       earlier value. RMPCS.Packaging refuses to build an MSI whose RMPCS.Core.dll version is not above 1.0.15.7. -->
   <PropertyGroup>
     <ReleaseVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../release-version.txt').Trim())</ReleaseVersion>
     <Version>$(ReleaseVersion)</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.$(ReleaseVersion.Split('.')[1]).$(ReleaseVersion.Split('.')[2])</FileVersion>
+    <FileVersion>$([MSBuild]::Add($(ReleaseVersion.Split('.')[0]), 1)).$(ReleaseVersion.Split('.')[1]).$(ReleaseVersion.Split('.')[2]).0</FileVersion>
   </PropertyGroup>
 </Project>
