@@ -19,7 +19,7 @@ public static class PageCatalog
         "Diagnostics" => "Recent crash and error summaries, and connection checks.",
         "Protection" => "Create and list restore points, back up drivers and undo RMPCS preference changes.",
         "Drives" => "Check drives and run Windows' safe optimization for hard drives and SSDs.",
-        "FileCleanup" => "Review duplicates, app caches, broken shortcuts and empty folders before removing anything.",
+        "FileCleanup" => "Review duplicates, large files, caches, broken shortcuts and empty folders before removing.",
         "Overlay" => "Live CPU, memory, network, drive and temperature readouts on screen, and how they look.",
         "Apps" => "Review apps, run an app's own uninstaller, review its leftovers and start app updates.",
         "Results" => "Output from checks, cleanup and maintenance.",

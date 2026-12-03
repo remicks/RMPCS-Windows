@@ -39,7 +39,7 @@ public partial class MainWindow
     }
     [DllImport("shell32.dll", ExactSpelling = true)] private static extern int SHGetKnownFolderPath(in Guid id, uint flags, nint token, out nint path);
 
-    private void ClearFinderScans() { shortcutScan = null; ShortcutRows.ItemsSource = null; emptyFolderScan = null; EmptyFolderRows.ItemsSource = null; }
+    private void ClearFinderScans() { largeFileScan = null; LargeFileRows.ItemsSource = null; shortcutScan = null; ShortcutRows.ItemsSource = null; emptyFolderScan = null; EmptyFolderRows.ItemsSource = null; }
 
     private async void ShortcutScan_Click(object sender, RoutedEventArgs e)
     {

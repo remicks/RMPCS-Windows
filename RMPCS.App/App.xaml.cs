@@ -110,7 +110,9 @@ public partial class App : Application
                 var warnings = new List<string>();
                 var entries = StartupManager.List(warnings.Add);
                 string extra;
-                try { var points = await RestorePoints.ListAsync(); var runs = RMPCS.App.MainWindow.ReadScheduledRuns(); extra = $"\nRestore points listed read-only: {points.Count}" + (points.Count > 0 ? $" (newest {points[0].CreatedUtc:u}, {points[0].Type})" : "") + $". Scheduled runs found in logs: {runs.Count}." + (runs.Count > 0 ? $" Newest: {runs[0].Started:u} {runs[0].Outcome}." : ""); }
+                try { var points = await RestorePoints.ListAsync(); var runs = RMPCS.App.MainWindow.ReadScheduledRuns(); extra = $"\nRestore points listed read-only: {points.Count}" + (points.Count > 0 ? $" (newest {points[0].CreatedUtc:u}, {points[0].Type})" : "") + $". Scheduled runs found in logs: {runs.Count}." + (runs.Count > 0 ? $" Newest: {runs[0].Started:u} {runs[0].Outcome}." : "");
+                    var (boots, slow, bootError) = RMPCS.App.MainWindow.ReadBootPerformance(); var grouped = BootPerformance.Group(slow, RMPCS.App.MainWindow.StartupProgramNames());
+                    extra += $"\nStart timing log: {boots.Count} starts, {slow.Count} slow-start records" + (bootError is null ? "" : $" (read error: {bootError})") + ". " + BootPerformance.Summary(boots, grouped, DateTime.UtcNow) + (grouped.Count > 0 ? " Top: " + string.Join("; ", grouped.Take(5).Select(g => $"{g.Kind} {g.Display} x{g.Times} +{g.Delay}{(g.InStartupList ? " [startup]" : "")}")) : ""); }
                 catch (Exception ex) { extra = "\nRestore point or schedule history read failed: " + ex.Message; }
                 System.IO.File.WriteAllText(e.Args[1], $"Health scan completed without maintenance. Report characters: {report.Length}. Startup inventory read completed; no entries changed. Read warnings: {warnings.Count}.{extra}\n\n" + report);
                 Shutdown(0);

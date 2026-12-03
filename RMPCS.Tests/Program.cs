@@ -118,6 +118,7 @@ try
     CleanupFinderChecks.Run(Check);
     Version0153Checks.Run(Check);
     Version0154Checks.Run(Check);
+    Version0155Checks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

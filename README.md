@@ -1,4 +1,12 @@
-# RMPCS 0.15.4 - Rusty's PC Toolkit
+# RMPCS 0.15.5 - Rusty's PC Toolkit
+
+## Start times, removed-app leftovers and large files v0.15.5
+
+**Startup apps > How long starting Windows takes** reads Windows' own start timing log (newest records, flagged when more than 30 days old): a typical start time (to the desktop, then while sign-in and startup apps settle) and the apps, drivers, services and devices Windows measured as slowing a start, with the ones in your startup list pointed out. Read-only.
+
+**Installed apps > Leftovers after uninstall** now also covers desktop apps removed outside RMPCS: Read installed apps notices apps missing since the last complete read (upgrades excluded) and offers them in the leftover review for 30 days.
+
+**Disk cleanup > Large files** lists the biggest files over a chosen size (100 MB to 5 GB) in your personal folders or a folder you choose. Nothing is selected; selected files are checked again and moved to the Recycle Bin.
 
 ## Next steps, run history, new startup entries and restore points v0.15.4
 

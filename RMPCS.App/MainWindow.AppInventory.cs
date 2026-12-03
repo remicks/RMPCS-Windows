@@ -17,7 +17,7 @@ public partial class MainWindow
         try
         {
             var result = await InstalledAppsReader.Read(appInventoryRead.Token);
-            installedApps = result.Apps; FilterApps();
+            installedApps = result.Apps; FilterApps(); RememberInstalledApps(result.Apps, result.UnreadableLocations == 0 && !result.Limited && result.Skipped == 0);
             AppsStatus.Text = $"{result.Apps.Count:N0} entries; {result.Skipped} unreadable entries skipped. " + (result.UnreadableLocations > 0 ? $"PARTIAL: {result.UnreadableLocations} registry locations could not be read. " : "") + (result.Limited ? "Partial inventory: an entry limit was reached. " : "") + result.PackageNote +
                 " Desktop sizes are registry estimates, not measured use. Portable/unregistered apps can be absent; entries can be stale or duplicated. Nothing is uploaded.";
         }

@@ -41,15 +41,51 @@ public partial class MainWindow
     // Called by the uninstall watcher once the app has left the installed-apps list.
     private void OfferLeftoverReview(InstalledApp app)
     {
-        leftoverApp = app; leftoverScan = null; LeftoverRows.ItemsSource = null;
-        LeftoverScanButton.Content = $"Look for leftovers of {StartupInventory.Clean(app.Name, 60)}"; LeftoverScanButton.IsEnabled = true;
+        leftoverChoices.RemoveAll(c => c.App.Identity == app.Identity);
+        leftoverChoices.Insert(0, new(app, $"{StartupInventory.Clean(app.Name, 80)} (uninstalled just now)"));
+        ShowLeftoverChoices(app);
         LeftoverStatus.Text = $"{app.Name} was uninstalled. If you want, RMPCS can look for folders and registry keys named after it. Nothing is removed unless you select it and confirm.";
+    }
+
+    // v0.15.5: apps removed outside RMPCS since an earlier complete read of Installed apps.
+    internal sealed record LeftoverChoice(InstalledApp App, string Label) { public override string ToString() => Label; }
+    private readonly List<LeftoverChoice> leftoverChoices = [];
+    internal static string InstalledAppMemoryFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "installed-apps.json");
+
+    private void ShowLeftoverChoices(InstalledApp? select = null)
+    {
+        LeftoverChoices.ItemsSource = null; LeftoverChoices.ItemsSource = leftoverChoices.ToArray();
+        LeftoverChoices.SelectedItem = leftoverChoices.FirstOrDefault(c => select is not null && c.App.Identity == select.Identity) ?? leftoverChoices.FirstOrDefault();
+        LeftoverScanButton.IsEnabled = LeftoverChoices.IsEnabled = leftoverChoices.Count > 0;
+    }
+
+    private void LeftoverChoice_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        leftoverApp = (LeftoverChoices.SelectedItem as LeftoverChoice)?.App; leftoverScan = null; LeftoverRows.ItemsSource = null;
+    }
+
+    private void RememberInstalledApps(IReadOnlyList<InstalledApp> apps, bool complete)
+    {
+        if (TestMode) return;
+        try
+        {
+            string file = InstalledAppMemoryFile, folder = Path.GetDirectoryName(file)!;
+            Directory.CreateDirectory(folder); SessionLog.CheckPath(folder);
+            var (state, fresh) = InstalledAppMemory.Update(InstalledAppMemory.Parse(File.Exists(file) ? File.ReadAllText(file) : null), apps, complete, DateTime.UtcNow);
+            string temp = file + ".tmp"; File.WriteAllText(temp, InstalledAppMemory.Format(state)); File.Move(temp, file, true);
+            foreach (var removed in state.RemovedApps.Where(r => leftoverChoices.All(c => c.App.Identity != r.App.Identity)))
+                leftoverChoices.Add(new(InstalledAppMemory.ToApp(removed.App), $"{StartupInventory.Clean(removed.App.Name, 80)} (removed outside RMPCS, noticed {removed.RemovedUtc.ToLocalTime():d})"));
+            ShowLeftoverChoices(leftoverApp);
+            if (fresh.Count > 0) LeftoverStatus.Text = $"{fresh.Count} app{(fresh.Count == 1 ? " was" : "s were")} removed since Installed apps was last read. You can look for leftovers of each one below.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("Removed-app tracking unavailable: " + ex.Message); }
     }
 
     private async void LeftoverScan_Click(object sender, RoutedEventArgs e)
     {
         if (busy || TestMode) return;
-        if (leftoverApp is not InstalledApp app) { LeftoverStatus.Text = "Uninstall an app from this list first; RMPCS then offers to look for its leftovers."; return; }
+        if (leftoverApp is not InstalledApp app) { LeftoverStatus.Text = "Uninstall an app from this list first, or read installed apps to find apps removed elsewhere."; return; }
+        if (installedApps.Count == 0) { LeftoverStatus.Text = "Read installed apps first, so folders that belong to apps still installed are left out."; return; }
         await FileWork(async token =>
         {
             leftoverScan = null; LeftoverRows.ItemsSource = null; LeftoverStatus.Text = $"Looking for leftovers of {app.Name}. Nothing is changed.";
