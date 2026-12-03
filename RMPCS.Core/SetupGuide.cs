@@ -36,7 +36,7 @@ public sealed record SetupCompletion(int Version, SetupOutcome Outcome, DateTime
         if (string.IsNullOrWhiteSpace(json) || json.Length > 1024) return null;
         try
         {
-            var value = JsonSerializer.Deserialize<SetupCompletion>(json, new JsonSerializerOptions { MaxDepth = 2 });
+            var value = JsonSerializer.Deserialize<SetupCompletion>(json, JsonDepth.Of(2));
             return value is not null && value.Version is >= 1 and <= CurrentVersion && Enum.IsDefined(value.Outcome) && value.AppVersion is { Length: > 0 and <= 32 } ? value : null;
         }
         catch (JsonException) { return null; }

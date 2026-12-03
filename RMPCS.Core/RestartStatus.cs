@@ -79,6 +79,7 @@ public static class CrashHistory
         Section("shutdown", "Unexpected shutdowns or restarts", false);
         Section("crash", "App crashes (most common faulting module shown)", true);
         Section("hang", "Apps that stopped responding", false);
+        text.Append(CrashPatterns.Format(events));
         text.AppendLine($"Crash dump files: {(dumps.Count == 0 ? "none found" : string.Join("; ", dumps.OrderByDescending(d => d.At).Take(5).Select(d => $"{d.Name} ({d.At.ToLocalTime():g}, {d.Bytes / 1048576d:N1} MiB)")))}");
         foreach (string warning in warnings) text.AppendLine("Note: " + warning);
         text.Append("Only app and module names, stop codes and times are read; no event message text or dump contents. Repeated crashes in the same module usually point to that program or driver. Stop codes are a starting point, not a diagnosis.");

@@ -20,7 +20,6 @@ internal static class AppActionLauncher
             using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(plan.File, plan.Arguments) { UseShellExecute = true, WorkingDirectory = plan.Folder });
         }
     }
-    internal static void OpenInstalledAppsSettings() => Start(new(UninstallCommand.SettingsPage, "", System32));
 
     // Identity is written by InstalledAppsReader as "{hive}/{view}/{key name}".
     private static RegistryKey? Open(InstalledApp app, out string name)

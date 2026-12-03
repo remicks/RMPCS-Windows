@@ -50,6 +50,7 @@ public partial class MainWindow
     // v0.15.5: apps removed outside RMPCS since an earlier complete read of Installed apps.
     internal sealed record LeftoverChoice(InstalledApp App, string Label) { public override string ToString() => Label; }
     private readonly List<LeftoverChoice> leftoverChoices = [];
+    internal static string HealthHistoryFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "health-history.json");
     internal static string InstalledAppMemoryFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "installed-apps.json");
 
     private void ShowLeftoverChoices(InstalledApp? select = null)

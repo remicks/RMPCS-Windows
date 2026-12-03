@@ -48,7 +48,7 @@ public static class ThemeCatalog
     public static bool ValidHex(string? value) => value is not null && value.Trim().TrimStart('#') is var digits && digits.Length == 6 && digits.All(char.IsAsciiHexDigit) && value.Trim().Count(c=>c=='#') <= 1 && (!value.Contains('#') || value.Trim().StartsWith('#'));
     public static string Accent(string name, string custom) => Presets.FirstOrDefault(x=>x.Name==name)?.Hex ?? NormalizeHex(custom);
     public static string Rgb(int red,int green,int blue)
-    { if (red is < 0 or > 255 || green is < 0 or > 255 || blue is < 0 or > 255) throw new ArgumentOutOfRangeException(); return $"#{red:X2}{green:X2}{blue:X2}"; }
+    { if (red is < 0 or > 255 || green is < 0 or > 255 || blue is < 0 or > 255) throw new ArgumentOutOfRangeException(nameof(red), "Each colour component must be 0-255."); return $"#{red:X2}{green:X2}{blue:X2}"; }
     public static (int Red,int Green,int Blue) Components(string hex)
     { hex=NormalizeHex(hex); return (int.Parse(hex[1..3],NumberStyles.HexNumber),int.Parse(hex[3..5],NumberStyles.HexNumber),int.Parse(hex[5..7],NumberStyles.HexNumber)); }
     public static double Contrast(string first,string second)

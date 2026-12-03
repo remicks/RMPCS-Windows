@@ -9,7 +9,7 @@ public static class OverlayLabels
     public static Dictionary<string, string> Parse(string? json)
     {
         if (json is null || json.Length > 32768) return new(StringComparer.Ordinal);
-        try { return Normalize(JsonSerializer.Deserialize<Dictionary<string, string>>(json, new JsonSerializerOptions { MaxDepth = 3 })); }
+        try { return Normalize(JsonSerializer.Deserialize<Dictionary<string, string>>(json, JsonDepth.Of(3))); }
         catch (JsonException) { return new(StringComparer.Ordinal); }
     }
     public static string Save(IReadOnlyDictionary<string, string>? labels) => JsonSerializer.Serialize(Normalize(labels).OrderBy(p => p.Key, StringComparer.Ordinal).ToDictionary(p => p.Key, p => p.Value));

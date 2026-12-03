@@ -22,7 +22,7 @@ public static class TemperaturePolicy
     public static TemperatureSource[] Selections(string? json)
     {
         if (json is null || json.Length > 8192) return [];
-        try { return (JsonSerializer.Deserialize<TemperatureSource[]>(json, new JsonSerializerOptions { MaxDepth = 4 }) ?? []).Where(s => s is not null && Providers.Contains(s.Provider) && Categories.Contains(s.Category) && s.Key is { Length: 64 } && s.Key.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f')).DistinctBy(s => s.Key).Take(8).Select(s => s with { Name = Clean(s.Name,48) }).OrderBy(s => s.Key, StringComparer.Ordinal).ToArray(); }
+        try { return (JsonSerializer.Deserialize<TemperatureSource[]>(json, JsonDepth.Of(4)) ?? []).Where(s => s is not null && Providers.Contains(s.Provider) && Categories.Contains(s.Category) && s.Key is { Length: 64 } && s.Key.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f')).DistinctBy(s => s.Key).Take(8).Select(s => s with { Name = Clean(s.Name,48) }).OrderBy(s => s.Key, StringComparer.Ordinal).ToArray(); }
         catch (JsonException) { return []; }
     }
     public static double? Celsius(string provider, object? value)

@@ -1,4 +1,11 @@
-# RMPCS 0.15.5 - Rusty's PC Toolkit
+# RMPCS 0.15.6 - Rusty's PC Toolkit
+
+## Check history, drive trends and crash patterns v0.15.6
+
+**Check my PC** now remembers a small snapshot of each check on this PC (free space, Windows-reported drive counters and crash counts) and shows **Since last check**: what changed compared with the check about a week earlier. Rising uncorrected drive errors, a worsening drive health status or fast wear are raised as alerts with a next-step button.
+
+**Troubleshooting > Show crash details** now groups repeated app crashes by app and faulting module, points out modules several apps crashed in (such as a graphics driver), and gives a plain-language hint for each.
+ release also tidies the interface (consistent section headings, no empty boxes before you start) and includes a code clean-up pass.
 
 ## Start times, removed-app leftovers and large files v0.15.5
 

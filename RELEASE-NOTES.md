@@ -1,11 +1,12 @@
-RMPCS v0.15.5 - Start times, removed-app leftovers and large files
+RMPCS v0.15.6 - Check history, drive trends and crash patterns
 
-- **Startup apps > How long starting Windows takes**: **Check start times** reads Windows' own most recent start timing records, and tells you if they're more than 30 days old.
-  - You see a typical start time, split into the time to reach the desktop and the time sign-in and startup apps take to settle.
-  - It lists the apps, drivers, services and devices Windows measured as slowing a start, biggest impact first. Apps in your startup list are marked, so you know which ones you could delay or turn off.
-  - Read-only: nothing is changed.
-- **Installed apps > Leftovers after uninstall** now works for apps you removed elsewhere too (in Windows Settings or with another uninstaller). When you choose **Read installed apps**, RMPCS notices desktop apps that have disappeared since last time and offers them in the leftover review for 30 days. App upgrades aren't mistaken for removals.
-- **Disk cleanup > Large files** lists the biggest files in Desktop, Downloads, Documents, Pictures, Music and Videos, or a folder you choose. Pick 100 MB, 500 MB, 1 GB or 5 GB.
-  - Nothing is selected for you. Files you pick are checked again and moved to the Recycle Bin; empty it to free the space.
-  - Hidden, system and cloud-only files are skipped.
-- New Help article: **Start times, removed apps and large files**.
+- **Check my PC** now shows **Since last check**: what changed compared with your check from about a week earlier.
+  - Free space that fell or grew by 5 GB or more on each drive.
+  - Blue screens, unexpected shutdowns and app crashes this week compared with the week before.
+  - Drive health trends from Windows' own counters: new uncorrected read/write errors or a worsening health status need attention, and wear rising 5 points or more is worth watching. Each alert has a next-step button.
+  - RMPCS keeps one small snapshot per day (numbers only, up to 90) in your local app data. Nothing leaves your PC. The first check just saves a snapshot; trends appear from the next day on.
+- **Troubleshooting > Show crash details** now lists **Repeated crash patterns**: the same app crashing in the same module, and modules that several different apps crashed in, such as a graphics driver. Each has a plain-language hint about what to try first. Choose **Last 30 days** to see longer patterns.
+- A tidier interface: every section heading now uses the same compact style, the disk space breakdown no longer shows an empty box before you choose a folder, crash details size to their content, and the Overview subtitle no longer repeats the check card.
+- **Drive care > Check drive health** now shows wear, temperature, error and powered-on counters on PCs where Windows only offers them per drive; before, they could show as not reported.
+- Under the hood: unused code removed, cached settings readers and a few small correctness fixes.
+- New Help article: **Check history and crash patterns**.

@@ -69,12 +69,5 @@ public partial class MainWindow
         if(loadingAppearance||CustomAccentHex is null||!ReadRgb(out string rgb))return;
         loadingAppearance=true;CustomAccentHex.Text=rgb;AccentChoice.SelectedItem="Custom";loadingAppearance=false;PreviewAppearance();
     }
-    private void SaveAppearance_Click(object sender,RoutedEventArgs e)
-    {
-        if(busy)return;
-        if(AccentChoice.SelectedItem as string=="Custom"&&!ValidCustomControls()){ThemeStatus.Text="Enter a valid HEX color or RGB values from 0 to 255 before saving.";return;}
-        try {var next=AppearancePreview().Normalize();if(!TestMode)SettingsStore.Save(next);preferences=next;ThemeManager.Apply(preferences);ThemeStatus.Text="Appearance saved. Other unsaved settings were left alone.";}
-        catch {ThemeStatus.Text="Appearance could not be saved. Your saved preferences were preserved.";}
-    }
     private void DiscardTheme_Click(object sender,RoutedEventArgs e){PutAppearanceControls();ThemeManager.Apply(preferences);ThemeStatus.Text="Saved appearance restored. Other unsaved settings were left alone.";}
 }

@@ -77,7 +77,7 @@ public partial class MainWindow
             // Held open (no writing or deleting) from the final hash until setup has started.
             using var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             SensorComponents.AssertProtected(path);
-            if (Convert.ToHexString(SHA256.HashData(held)).ToLowerInvariant() != expected)
+            if (!string.Equals(Convert.ToHexString(SHA256.HashData(held)), expected, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("The verified setup changed after it was checked, so it will not be run.");
             using var process = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(path)! })
                 ?? throw new IOException("Setup did not start.");

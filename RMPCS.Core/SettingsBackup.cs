@@ -11,13 +11,13 @@ public static class SettingsBackup
     {
         var clean=preferences.Normalize();if(!includeCustomCommands)clean=WithoutCustom(clean);
         string json=clean.ToJson();var document=new SettingsBackupDocument("RMPCS.Settings",1,version,DateTimeOffset.UtcNow,json,Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))));
-        string output=JsonSerializer.Serialize(document,new JsonSerializerOptions{WriteIndented=true});if(Encoding.UTF8.GetByteCount(output)>MaximumBytes)throw new InvalidDataException("Settings backup exceeds the supported size.");return output;
+        string output=JsonSerializer.Serialize(document,JsonDepth.Indented);if(Encoding.UTF8.GetByteCount(output)>MaximumBytes)throw new InvalidDataException("Settings backup exceeds the supported size.");return output;
     }
     public static AppPreferences Import(string text,bool includeCustomCommands=false)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaximumBytes)throw new InvalidDataException("Settings backup is too large.");
         SettingsBackupDocument data;
-        try{data=JsonSerializer.Deserialize<SettingsBackupDocument>(text,new JsonSerializerOptions{MaxDepth=4})??throw new InvalidDataException("Empty backup.");}
+        try{data=JsonSerializer.Deserialize<SettingsBackupDocument>(text,JsonDepth.Of(4))??throw new InvalidDataException("Empty backup.");}
         catch(JsonException ex){throw new InvalidDataException("This is not a supported settings backup.",ex);}
         if(data.Format!="RMPCS.Settings"||data.Schema!=1||data.PreferencesJson is null||data.PreferencesJson.Length>65536||data.Sha256 is null||data.Sha256!=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(data.PreferencesJson))))throw new InvalidDataException("Backup format, version or integrity check failed. Existing settings were not changed.");
         AppPreferences prefs;try{prefs=AppPreferences.Parse(data.PreferencesJson);}catch(JsonException ex){throw new InvalidDataException("Backup preferences are invalid.",ex);}

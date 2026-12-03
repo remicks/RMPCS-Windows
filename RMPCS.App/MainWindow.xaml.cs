@@ -210,7 +210,7 @@ public partial class MainWindow : Window
     private async void HealthScan_Click(object sender, RoutedEventArgs e)
     {
         if (busy) return; SetBusy(true); ShowSidebarResults(); Status.Text = "Reading health indicators...";
-        try { Activity.Text = await HealthScanner.ScanAsync(wingetCheckedUtc is null ? null : wingetUpdates.Count, wingetCheckedUtc); ShowHealthSteps(HealthScanner.LastFindings); Status.Text = "Health snapshot complete. No settings changed." + (HealthSteps.Items.Count > 0 ? " Next-step buttons are on the Overview page." : ""); }
+        try { Activity.Text = await HealthScanner.ScanAsync(wingetCheckedUtc is null ? null : wingetUpdates.Count, wingetCheckedUtc, TestMode ? null : HealthHistoryFile); ShowHealthSteps(HealthScanner.LastFindings); Status.Text = "Health snapshot complete. No settings changed." + (HealthSteps.Items.Count > 0 ? " Next-step buttons are on the Overview page." : ""); }
         catch (Exception ex) { Log("Health scan could not finish: " + ex.Message); }
         finally { SetBusy(false); }
     }
@@ -250,16 +250,6 @@ public partial class MainWindow : Window
         if(MainTabs.SelectedIndex==5&&!busy&&!TestMode)RefreshAppStartup();
     }
     private void Stop_Click(object sender, RoutedEventArgs e) {if(fileWorkCancel is not null){fileWorkCancel.Cancel();StopButton.IsEnabled=false;FileToolsStatus.Text=CacheStatus.Text="Stopping at the next safe boundary; completed removals remain permanent.";return;}stopRequested = true; StopButton.IsEnabled = false; Log("Stopping after current task; DHCP renewal is still attempted after release."); }
-    private void Elevate_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var executable = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate the executable.");
-            if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Start RMPCS.exe directly to request admin rights.");
-            Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true, Verb = "runas", WorkingDirectory = AppContext.BaseDirectory }); RequestExit();
-        }
-        catch (Exception ex) { Log("Administrator relaunch did not complete: " + ex.Message); }
-    }
     private void RefreshAutomation()
     {
         try
@@ -297,7 +287,6 @@ public partial class MainWindow : Window
         RefreshAutomation();
     }
     private void StartupOn_Click(object sender, RoutedEventArgs e) => OpenAppStartupSettings();
-    private void StartupOff_Click(object sender, RoutedEventArgs e) => OpenAppStartupSettings();
     private void SaveSchedule_Click(object sender, RoutedEventArgs e)
     {
         if (!TimeOnly.TryParseExact(ScheduleTime.Text.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) { Dialogs.Show(this, "Enter a 24-hour local time such as 19:00."); return; }
@@ -307,7 +296,6 @@ public partial class MainWindow : Window
         if ((options.StartWindowMinutes != 0 || options.WorkloadDeferMinutes != 0) && !Confirm($"Start window: {(options.StartWindowMinutes == 0 ? "unrestricted" : options.StartWindowMinutes + " minutes after scheduled time")}. Workload wait: {options.WorkloadDeferMinutes} minutes maximum.\n\nWhen enabled, workload checks defer for CPU >=70%, RAM >=85%, network >=5 MiB/s, Windows full-screen/presentation/quiet signals, active microphone sessions or unavailable signals. Detection is best effort. Runs are skipped when the window/wait expires. These guards never terminate a task already running.")) return;
         ChangeAutomation(() => TaskSchedulerService.Save(false, options));
     }
-    private void RemoveSchedule_Click(object sender, RoutedEventArgs e) => ChangeAutomation(() => TaskSchedulerService.Remove(false));
     private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshAutomation();
     private void RefreshHistory()
     {

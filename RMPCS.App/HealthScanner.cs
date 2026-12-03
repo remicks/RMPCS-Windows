@@ -11,10 +11,10 @@ internal static class HealthScanner
 {
     // appUpdates/appUpdatesCheckedUtc come from the Installed apps list the user already checked this session;
     // the scan itself never runs WinGet.
-    public static async Task<string> ScanAsync(int? appUpdates = null, DateTime? appUpdatesCheckedUtc = null)
+    public static async Task<string> ScanAsync(int? appUpdates = null, DateTime? appUpdatesCheckedUtc = null, string? historyFile = null)
     {
         var text = new StringBuilder($"Rusty's PC Toolkit health snapshot - {DateTimeOffset.Now:O}\n\n");
-        text.AppendLine(await GlanceAsync(appUpdates, appUpdatesCheckedUtc));
+        text.AppendLine(await GlanceAsync(appUpdates, appUpdatesCheckedUtc, historyFile));
         text.AppendLine("DETAILS");
         try
         {
@@ -97,11 +97,11 @@ internal static class HealthScanner
     // The findings behind the most recent At a glance text, for the Overview page's next-step buttons.
     internal static IReadOnlyList<HealthFinding> LastFindings { get; private set; } = [];
 
-    private static async Task<string> GlanceAsync(int? appUpdates, DateTime? appUpdatesCheckedUtc)
+    private static async Task<string> GlanceAsync(int? appUpdates, DateTime? appUpdatesCheckedUtc, string? historyFile)
     {
         var findings = new List<HealthFinding>();
         var restartTask = Within(() => SystemHistoryReader.ReadRestart(true), 30);
-        var driveTask = Within(() => DriveHealthReader.Read(false).Drives.Select(d => (d.Name, DriveHealth.Verdict(d))).ToList(), 30);
+        var driveTask = Within(() => DriveHealthReader.Read(true).Drives, 30); // counters feed the verdict and the drive trend
         var crashTask = Within(() => SystemHistoryReader.CollectCrashes(7), 45);
         var startupTask = Within(() => (int?)StartupInventoryReader.Read(false).Items.Count(i => i.State == "On"), 30);
         var (restart, restartError) = await restartTask;
@@ -122,13 +122,28 @@ internal static class HealthScanner
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { spaceError = ex.Message; }
         }
         findings.AddRange(HealthSummary.Restart(restart, restartError, DateTime.UtcNow));
-        findings.AddRange(HealthSummary.Drives(drives, driveError));
+        findings.AddRange(HealthSummary.Drives(drives?.Select(d => (d.Name, DriveHealth.Verdict(d))).ToList(), driveError));
         findings.AddRange(HealthSummary.Space(volumes, spaceError));
         findings.AddRange(HealthSummary.Crashes(crashes.Events, 7, crashes.Warnings is { Count: > 0 }));
         findings.AddRange(HealthSummary.Startup(startup, startupError));
         findings.AddRange(HealthSummary.AppUpdates(appUpdates, appUpdatesCheckedUtc, DateTime.UtcNow));
+        if (historyFile is not null) findings.AddRange(await Task.Run(() => Remember(historyFile, HealthHistory.Snapshot(DateTime.UtcNow, volumes, drives, crashes.Warnings is { Count: > 0 } ? null : crashes.Events))));
         LastFindings = findings.AsReadOnly();
         return HealthSummary.Format(findings);
+    }
+
+    // Saves this check's snapshot (atomic write) and compares it with the one from about a week earlier.
+    private static IReadOnlyList<HealthFinding> Remember(string file, HealthSnapshot snapshot)
+    {
+        try
+        {
+            string folder = Path.GetDirectoryName(file)!; Directory.CreateDirectory(folder); SessionLog.CheckPath(folder);
+            var state = HealthHistory.Parse(File.Exists(file) ? File.ReadAllText(file) : null);
+            var findings = HealthHistory.Compare(HealthHistory.Baseline(state, snapshot.AtUtc), snapshot).ToArray();
+            string temp = file + ".tmp"; File.WriteAllText(temp, HealthHistory.Format(HealthHistory.Add(state, snapshot))); File.Move(temp, file, true);
+            return findings;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return [new(HealthHistory.TrendsArea, HealthLevel.Info, "Check history could not be saved: " + StartupInventory.Clean(ex.Message, 120))]; }
     }
 
     [StructLayout(LayoutKind.Sequential)] private struct MemoryStatus

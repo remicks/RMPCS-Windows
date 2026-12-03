@@ -51,7 +51,7 @@ public sealed record AppPreferences
     {
         // 64 KiB allows the bounded tray menu (40 items, 16 custom commands) alongside other preferences.
         if (json.Length > 65536) throw new InvalidDataException("Preference data exceeds the supported size.");
-        return (JsonSerializer.Deserialize<AppPreferences>(json, new JsonSerializerOptions { MaxDepth = 8 }) ?? new()).Normalize();
+        return (JsonSerializer.Deserialize<AppPreferences>(json, JsonDepth.Of(8)) ?? new()).Normalize();
     }
     public string ToJson() => JsonSerializer.Serialize(Normalize());
 }

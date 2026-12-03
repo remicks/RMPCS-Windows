@@ -114,6 +114,14 @@ public partial class App : Application
                     var (boots, slow, bootError) = RMPCS.App.MainWindow.ReadBootPerformance(); var grouped = BootPerformance.Group(slow, RMPCS.App.MainWindow.StartupProgramNames());
                     extra += $"\nStart timing log: {boots.Count} starts, {slow.Count} slow-start records" + (bootError is null ? "" : $" (read error: {bootError})") + ". " + BootPerformance.Summary(boots, grouped, DateTime.UtcNow) + (grouped.Count > 0 ? " Top: " + string.Join("; ", grouped.Take(5).Select(g => $"{g.Kind} {g.Display} x{g.Times} +{g.Delay}{(g.InStartupList ? " [startup]" : "")}")) : ""); }
                 catch (Exception ex) { extra = "\nRestore point or schedule history read failed: " + ex.Message; }
+                try
+                {
+                    var (crashEvents, _, crashWarnings) = SystemHistoryReader.CollectCrashes(30); var (drives, counters) = DriveHealthReader.Read(true);
+                    var snapshot = HealthHistory.Snapshot(DateTime.UtcNow, [], drives, crashEvents);
+                    extra += $"\nCrash records (30 days): {crashEvents.Count}, read warnings {crashWarnings.Count}. Patterns: {CrashPatterns.Groups(crashEvents).Count} repeated app/module pairs, {CrashPatterns.Shared(crashEvents).Count} shared modules.\n" + CrashPatterns.Format(crashEvents)
+                        + $"Drive counters read: {counters}; snapshot (not saved): " + string.Join("; ", snapshot.Drives.Select(d => $"{d.Name} health {d.Health}, wear {d.Wear?.ToString() ?? "n/a"}, read errors {d.ReadErrors?.ToString() ?? "n/a"}, uncorrected {d.Uncorrected?.ToString() ?? "n/a"}"));
+                }
+                catch (Exception ex) { extra += "\nCrash pattern or drive counter read failed: " + ex.Message; }
                 System.IO.File.WriteAllText(e.Args[1], $"Health scan completed without maintenance. Report characters: {report.Length}. Startup inventory read completed; no entries changed. Read warnings: {warnings.Count}.{extra}\n\n" + report);
                 Shutdown(0);
             }
