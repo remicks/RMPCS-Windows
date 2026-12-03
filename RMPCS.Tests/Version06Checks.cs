@@ -50,7 +50,7 @@ internal static class Version06Checks
         using (var cancel = new CancellationTokenSource())
         { cancel.Cancel(); invalid = false; try { await new UpdateChecker(client).CheckAsync("0.7.0", true, cancel.Token); } catch (OperationCanceledException) { invalid = true; } check(invalid, "update checks respect caller cancellation"); }
         var defaults = new AppPreferences();
-        check(!defaults.CheckUpdatesOnLaunch && defaults.IncludePrereleases && defaults.CleanupAgeDays == 7, "default settings preserve opt-in networking and conservative cleanup");
+        check(!defaults.CheckUpdatesOnLaunch && !defaults.IncludePrereleases && defaults.CleanupAgeDays == 7, "default settings preserve opt-in networking and conservative cleanup");
         var custom = defaults with { CloseToTray = false, MinimizeToTray = false, TrayNotifications = false, StartPage = "Help", ActivityFontSize = 16, CleanupAgeDays = 30 };
         check(AppPreferences.Parse(custom.ToJson()) == custom, "window, reading and cleanup preferences round-trip without task commands");
         var normalized = new AppPreferences { ActivityFontSize = 999, CleanupAgeDays = 0, StartPage = "https://evil.example" }.Normalize();

@@ -1,10 +1,7 @@
-RMPCS v0.15.7 - Protection checks, optimization history and Wi-Fi details
+RMPCS v1.0.0 - First stable release
 
-- **Check my PC** now also checks your protection:
-  - **Antivirus**: whether Microsoft Defender real-time protection is on, or another antivirus registered with Windows Security is protecting the PC; how old the definitions are; when the last scan ran; and whether Tamper Protection is on.
-  - **Drive encryption**: whether your Windows drive is encrypted with device encryption or BitLocker, and whether protection is suspended (common after updates).
-  - **Battery** (laptops): how much of its original charge the battery still holds, with the charge cycle count when Windows reports it.
-  - Read-only: RMPCS points you to Windows Security or Settings and never changes protection itself.
-- **Drive care > Optimization history** shows when Windows last trimmed or defragmented each drive, read from Windows' own log. If Windows' schedule is keeping up, there's no need to optimize by hand; drives not optimized for over 35 days are pointed out.
-- **Troubleshooting > Wi-Fi connection**: **Check Wi-Fi** shows signal strength, link speed, channel and band, Wi-Fi standard and driver date for each Wi-Fi adapter, with plain advice for weak signals, busy 2.4 GHz connections and old drivers. The network name isn't shown or stored.
-- New Help article: **Protection checks, optimization history and Wi-Fi**.
+RMPCS 1.0 is the first stable release of Rusty's PC Toolkit. It has the same features as v0.15.7: Check my PC with history, drive trends and protection checks; maintenance you review before it runs; startup, installed app, disk and drive tools; troubleshooting, recovery, schedules and the system overlay.
+
+- Releases are now published as **stable** and marked **Latest** on GitHub, instead of as previews.
+- **Settings > Include preview releases** is now off by default for new installs, so RMPCS offers stable releases only. If you changed this setting before, your choice is kept.
+- Setup files are not code-signed yet, so Windows SmartScreen may warn before running them. Each release's SHA256SUMS.txt lets you check the files, and Settings > Download and verify setup does this for you.

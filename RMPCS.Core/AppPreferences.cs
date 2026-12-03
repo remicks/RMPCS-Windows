@@ -16,7 +16,7 @@ public sealed record AppPreferences
     public bool CompletionNotifications { get; init; }
     public bool RestoreBeforeRepair { get; init; }
     public bool CheckUpdatesOnLaunch { get; init; }
-    public bool IncludePrereleases { get; init; } = true;
+    public bool IncludePrereleases { get; init; }
     public int ActivityFontSize { get; init; } = 12;
     public int CleanupAgeDays { get; init; } = 7;
     public string ThemeMode { get; init; } = "System";

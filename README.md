@@ -1,4 +1,8 @@
-# RMPCS 0.15.7 - Rusty's PC Toolkit
+# RMPCS 1.0.0 - Rusty's PC Toolkit
+
+## Stable release v1.0.0
+
+RMPCS 1.0 is the first stable release. Releases are now published as stable (marked Latest on GitHub) instead of previews. Features are the same as v0.15.7. New installs check for stable releases only; turn on **Settings > Include preview releases** to be offered preview builds too. Your earlier choice is kept when you upgrade.
 
 ## Protection checks, optimization history and Wi-Fi details v0.15.7
 
@@ -463,7 +467,7 @@ History displays the newest thirty local run logs under `%LOCALAPPDATA%\RMPCS\Lo
 
 Close RMPCS and finish active maintenance, then uninstall through Windows Installed apps or the MSI. The uninstall action removes only matching RMPCS automatic tasks before files/shortcuts are removed. It rejects detected active RMPCS maintenance/tasks. User logs and startup-manager backups/choices are retained. Upgrades preserve task registrations targeting the installed executable.
 
-This is an unsigned development prerelease. Build/GUI smoke tests, isolated workflow checks, launcher self-checks and offline MSI verification are performed. Live elevated install/uninstall, missing-runtime installation, real startup-entry mutation, task execution, repairs, index reset, Recycle Bin emptying and reboot require supervised validation on a suitable test PC. No live cleanup or configuration changes are made as build tests. Junction fixture creation remains blocked by this execution environment.
+RMPCS 1.0 is a stable release; the setup files are not yet code-signed, so Windows SmartScreen may warn before running them (the published SHA256SUMS.txt lets you verify each file). Build/GUI smoke tests, isolated workflow checks, launcher self-checks and offline MSI verification are performed. Live elevated install/uninstall, missing-runtime installation, real startup-entry mutation, task execution, repairs, index reset, Recycle Bin emptying and reboot require supervised validation on a suitable test PC. No live cleanup or configuration changes are made as build tests. Junction fixture creation remains blocked by this execution environment.
 
 ## Build from source
 
