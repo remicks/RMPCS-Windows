@@ -60,6 +60,7 @@ public partial class MainWindow
                 installedApps = installedApps.Where(a => a.Identity != app.Identity).ToArray(); FilterApps();
                 AppsActionStatus.Text = $"{app.Name} is no longer in the installed-apps list. Its uninstaller may still be finishing, and some apps ask for a restart.";
                 Log($"{app.Name} left the installed-apps list after its uninstaller ran.");
+                OfferLeftoverReview(app);
                 return;
             }
             AppsActionStatus.Text = $"{app.Name} is still registered after 30 minutes. If you cancelled its uninstaller, nothing was removed. Read installed apps again to refresh the list.";

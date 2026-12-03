@@ -11,6 +11,7 @@ public partial class MainWindow
         checks+=VerifyVersion01410Ui();
         checks+=VerifyAppActionsUi();
         checks+=VerifyCleanupFindersUi();
+        checks+=VerifyVersion0153Ui();
         MainTabs.SelectedIndex=Array.IndexOf(AppPreferences.Pages,"FileCleanup");UpdateLayout();
         Check(MainTabs.SelectedIndex==10&&FileCleanupPanel.IsVisible,"Disk cleanup appears in its own page");
         Check(duplicateScan is null&&DuplicateFiles.Items.Count==0&&cacheRows.Count==7&&cacheRows.All(r=>!r.Selected&&r.Preview is null),"file cleanup starts without a scan or preselected files/apps");

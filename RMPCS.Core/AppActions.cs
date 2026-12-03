@@ -64,6 +64,9 @@ public static class UninstallCommand
     }
 
     /// <summary>Splits a command into an explicit existing local .exe and its arguments; never searches PATH.</summary>
+    // cmd, PowerShell, rundll32, msiexec and similar general-purpose Windows tools that can run arbitrary commands.
+    public static bool IsGeneralTool(string program) => ScriptHosts.Contains(Path.GetFileName(program));
+
     public static (string? Program, string Arguments) Split(string text, Func<string, bool> fileExists)
     {
         string? program = null; string arguments = "";

@@ -1,11 +1,15 @@
-RMPCS v0.15.2 - Component cleanup, broken shortcuts and empty folders
+RMPCS v0.15.3 - Delayed startup, driver backup and leftover review
 
-- **Clean up & repair > Windows component cleanup**: **Check reclaimable space** is read-only. It shows whether Windows recommends a component store cleanup, the Delivery Optimization cache size and how much old update download data there is. **Clean selected components** runs only what you tick:
-  - Component store cleanup with DISM /StartComponentCleanup. It never uses /ResetBase, so installed updates can still be uninstalled.
-  - Clearing the Delivery Optimization cache with Windows' own command.
-  - Removing Windows Update downloads older than 10 days (locked and newer files are skipped).
-- Component cleanup won't start while Windows is waiting for a restart or busy installing updates, and it never runs from presets, schedules or the tray.
-- **Disk cleanup > Broken shortcuts** finds Start menu and desktop shortcuts whose program is gone from a connected drive. Shortcuts to network locations, unplugged drives, Store apps and Windows Installer items are left alone.
-- **Disk cleanup > Empty folders** finds folders that hold nothing and haven't changed for 7 days in Desktop, Downloads, Pictures, Music and Videos. Documents is only scanned if you choose it, because apps and games keep empty folders there on purpose.
-- Nothing is selected for you. Each item you pick is checked again right before removal and goes to the Recycle Bin, so you can restore it.
-- New Help articles: **Windows component cleanup** and **Find broken shortcuts and empty folders**.
+- **Startup apps > Current user** can now delay an app until 30 seconds, 1 minute or 2 minutes after you sign in, so Windows settles first. Select the entry, pick a delay and choose **Apply delay**.
+  - RMPCS keeps the original startup entry in its protected backup and creates a Task Scheduler task that starts the same program, as you, with normal (not administrator) rights.
+  - Choose **No delay** to delete the task and put the original entry back.
+  - Only your own entries that start a program directly can be delayed. Entries that start through cmd, PowerShell or similar tools are refused.
+- **Recovery > Driver backup**:
+  - **List installed drivers** shows the third-party drivers in the Windows driver store, with provider, version and date. Older copies that Windows keeps for rollback are labelled and left alone.
+  - **Back up drivers to a folder** copies them all into a new folder you choose, using Windows' own PnP Utility. Handy before reinstalling Windows or trying a new graphics driver. Reinstall from it in Device Manager.
+  - RMPCS never installs, removes or changes a driver.
+- **Installed apps > Leftovers after uninstall**: when an uninstaller you started from RMPCS finishes, **Look for leftovers** checks Program Files, ProgramData and AppData for folders named exactly after the app, plus its old install folder.
+  - Folders that belong to, or are named after, another installed app are never listed.
+  - Nothing is selected for you. Chosen folders are checked again and moved to the Recycle Bin. Check them first: saves or settings you want may be inside.
+  - Matching registry keys are listed for review only. RMPCS doesn't delete them.
+- New Help articles: **Delay startup apps after sign-in**, **Back up drivers** and **Review leftovers after uninstalling an app**.

@@ -116,6 +116,7 @@ try
     AppActionChecks.Run(Check);
     HealthSummaryChecks.Run(Check);
     CleanupFinderChecks.Run(Check);
+    Version0153Checks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

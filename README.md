@@ -1,4 +1,12 @@
-# RMPCS 0.15.2 - Rusty's PC Toolkit
+# RMPCS 0.15.3 - Rusty's PC Toolkit
+
+## Delayed startup, driver backup and leftover review v0.15.3
+
+**Startup apps > Current user** can now start an entry 30 seconds, 1 minute or 2 minutes after sign-in. RMPCS moves the Run entry into its protected startup backup and creates a Task Scheduler task that starts the same program as you, with normal rights; choose No delay to restore the original entry. All-user entries and entries started through cmd, PowerShell or other general tools are refused.
+
+**Recovery > Driver backup** lists the third-party driver packages in the driver store (Windows' PnP Utility, read-only, with older copies labelled) and can copy them all into a new folder you choose with pnputil /export-driver. RMPCS never installs, removes or changes drivers.
+
+**Installed apps > Leftovers after uninstall**: after an uninstaller started from RMPCS finishes, you can look for folders named exactly after the app in Program Files, ProgramData and AppData, plus its old install folder. Folders used or named by other installed apps are never listed. Nothing is selected; chosen folders are checked again and moved to the Recycle Bin. Matching registry keys are listed for review only.
 
 ## Component cleanup, broken shortcuts and empty folders v0.15.2
 

@@ -89,7 +89,7 @@ public partial class MainWindow : Window
         TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
         SettingsPanel.IsEnabled = SettingsSaveFooter.IsEnabled = OverlaySaveFooter.IsEnabled = OverlayPanel.IsEnabled = !value;
-        FileCleanupPanel.IsEnabled=ComponentCleanupPanel.IsEnabled=!value;
+        FileCleanupPanel.IsEnabled=ComponentCleanupPanel.IsEnabled=DriverPanel.IsEnabled=LeftoverPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;
         UndoAdminButton.IsEnabled = false;
@@ -221,12 +221,13 @@ public partial class MainWindow : Window
     }
     private void StartupAppsRefresh_Click(object sender, RoutedEventArgs e) => RefreshSelectedStartupLocation();
     private void StartupSelection_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    { if (StartupEntries.SelectedItem is StartupItem item) StartupCommand.Text = $"{item.Name}\n{item.Scope} - {item.State}\n{item.Command}"; }
+    { if (StartupEntries.SelectedItem is StartupItem item) StartupCommand.Text = $"{item.Name}\n{item.Scope} - {item.State}\n{item.Command}"; ShowStartupDelay(); }
     private void StartupToggle_Click(object sender, RoutedEventArgs e)
     {
         if(sender is not System.Windows.Controls.CheckBox toggle || toggle.DataContext is not StartupItem item)return;
         bool requested=toggle.IsChecked==true;
         toggle.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,item.Enabled);
+        if(requested&&!item.Enabled&&StartupDelayFor(item) is int delayed){StartupListStatus.Text=$"'{item.Name}' starts {DelayedStartup.DelayLabel(delayed)} after sign-in through RMPCS. Choose No delay and Apply delay to restore its normal entry.";return;}
         try
         {
             var outcome=StartupSwitchFlow.Change(item,requested,CanChangeStartup&&!TestMode&&item.Scope==StartupLocation,

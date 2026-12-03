@@ -47,7 +47,26 @@ internal static class TaskSchedulerService
         catch (Exception ex) when (TaskMissing(ex)) { }
         return true;
     });
-    public static (string Status, string? Xml) Read(bool startup) => WithFolder(folder =>
+    // v0.15.3 delayed startup tasks: run as the signed-in user with least privilege; only SYSTEM and
+    // administrators can change them, the user can read them.
+    public static void SaveDelayed(string name, string xml)
+    {
+        if (!name.StartsWith(DelayedStartup.Prefix, StringComparison.Ordinal)) throw new ArgumentException("Not an RMPCS delayed startup task.");
+        WithFolder(folder => { object task = folder.RegisterTask(name, xml, 6, Sid, null, 3, $"D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;{Sid})"); Marshal.FinalReleaseComObject(task); return true; });
+    }
+    public static void RemoveDelayed(string name)
+    {
+        if (!name.StartsWith(DelayedStartup.Prefix, StringComparison.Ordinal)) throw new ArgumentException("Not an RMPCS delayed startup task.");
+        WithFolder(folder => { try { folder.DeleteTask(name, 0); } catch (Exception ex) when (TaskMissing(ex)) { } return true; });
+    }
+    // null when no task exists; otherwise the task XML.
+    public static string? ReadDelayed(string name) => WithFolder(folder =>
+    {
+        object? task = null;
+        try { task = folder.GetTask(name); return (string?)((dynamic)task).Xml; }
+        catch (Exception ex) when (TaskMissing(ex)) { return null; }
+        finally { if (task is not null) Marshal.FinalReleaseComObject(task); }
+    });    public static (string Status, string? Xml) Read(bool startup) => WithFolder(folder =>
     {
         object? task = null;
         try
