@@ -107,6 +107,10 @@
       <WrapPanel Margin="0,8,0,8"><Button x:Name="ComponentAnalyzeButton" Content="Check reclaimable space" Click="ComponentAnalyze_Click"/><Button x:Name="ComponentCleanButton" Content="Clean selected components" Click="ComponentClean_Click"/></WrapPanel>
       <TextBlock x:Name="ComponentStatus" Text="Not checked yet. Checking is read-only; DISM's analysis can take a few minutes." TextWrapping="Wrap" Margin="0,0,0,12"/>
      </StackPanel>
+     <TextBlock Text="PREVIOUS WINDOWS INSTALLATION" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold" Margin="0,22,0,8"/>
+     <TextBlock Text="After a Windows upgrade, the old installation (Windows.old) and upgrade files can take tens of gigabytes. RMPCS measures them read-only; Windows' own Storage settings remove them safely." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
+     <WrapPanel Margin="0,0,0,8"><Button x:Name="PreviousWindowsButton" Content="Check for previous Windows files" Click="PreviousWindows_Click"/><Button x:Name="StorageSettingsButton" Content="Open Windows Storage settings" Click="StorageSettings_Click"/></WrapPanel>
+     <TextBox x:Name="PreviousWindowsText" IsReadOnly="True" TextWrapping="Wrap" MinHeight="44" MaxHeight="200" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12" Text="Not checked yet." AutomationProperties.Name="Previous Windows installation"/>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Schedules"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
      <TextBlock Text="START AT SIGN-IN" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
@@ -484,7 +488,19 @@
       <DataGridTextColumn Header="Last changed" Binding="{Binding Changed}" IsReadOnly="True" Width="110"/>
      </DataGrid.Columns></DataGrid>
      <Button x:Name="LargeRemoveButton" Content="Move selected files to the Recycle Bin" Click="LargeRemove_Click" Margin="0,12,0,8"/>
-     <TextBlock x:Name="LargeFileStatus" Text="No search has run." TextWrapping="Wrap" Margin="0,0,0,12"/>    </StackPanel></ScrollViewer></TabItem>
+     <TextBlock x:Name="LargeFileStatus" Text="No search has run." TextWrapping="Wrap" Margin="0,0,0,12"/>
+     <TextBlock Text="OLD INSTALLERS IN DOWNLOADS" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold" Margin="0,20,0,8"/>
+     <TextBlock Text="Lists setup files (.exe, .msi, .msix, .appx) in the top level of Downloads, unchanged for 30 days, whose app is already installed. Subfolders aren't searched. Nothing is selected; keep any installer you might need again." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
+     <Button x:Name="OldInstallerButton" Content="Find old installers" Click="OldInstallerScan_Click" Margin="0,0,0,8"/>
+     <DataGrid x:Name="OldInstallerRows" Height="200" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="False" AutomationProperties.Name="Old installers"><DataGrid.Columns>
+      <DataGridTemplateColumn Header="Remove" Width="70"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Selected,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Remove this installer"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+      <DataGridTextColumn Header="Installer" Binding="{Binding Name}" IsReadOnly="True" Width="*"/>
+      <DataGridTextColumn Header="Installed app" Binding="{Binding App}" IsReadOnly="True" Width="*"/>
+      <DataGridTextColumn Header="Size" Binding="{Binding Size}" SortMemberPath="Bytes" IsReadOnly="True" Width="90"/>
+      <DataGridTextColumn Header="Last changed" Binding="{Binding Changed}" IsReadOnly="True" Width="110"/>
+     </DataGrid.Columns></DataGrid>
+     <Button x:Name="OldInstallerRemoveButton" Content="Move selected installers to the Recycle Bin" Click="OldInstallerRemove_Click" Margin="0,12,0,8"/>
+     <TextBlock x:Name="OldInstallerStatus" Text="No search has run." TextWrapping="Wrap" Margin="0,0,0,12"/>    </StackPanel></ScrollViewer></TabItem>
 
     <TabItem Header="System overlay"><Grid x:Name="OverlayPageLayout"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ScrollViewer x:Name="OverlayPageScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="OverlayPanel">
      <TextBlock Text="SYSTEM OVERLAY" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>

@@ -50,6 +50,12 @@ internal sealed class WindowsOperations(Action<string> log) : IMaintenanceOperat
         _ => throw new ArgumentOutOfRangeException(nameof(command))
     };
 
+    public Task<(int ExitCode, string Output)> RunWithOutputAsync(SystemCommand command)
+    {
+        var (executable, args) = CommandLine(command);
+        return RunFixedAsync(executable, args, command.ToString(), log);
+    }
+
     public async Task<int> RunAsync(SystemCommand command)
     {
         var (executable, args) = CommandLine(command);

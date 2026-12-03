@@ -28,6 +28,7 @@ public static class RunSummary
             if (result.Cleanup.Any(x => x.Area == CleanupArea.RecycleBin)) text.AppendLine($"Recycle Bin decrease (estimate): {binItems:N0} entries; {binBytes:N0} bytes. Concurrent bin activity can affect this estimate.");
         }
         if (result.Cleanup.Any(x => !x.Complete)) text.AppendLine("Some cleanup operations did not return complete counters; partial work may not be included.");
+        if (result.RepairNotes.Count > 0) { text.AppendLine("REPAIR RESULTS"); foreach (string note in result.RepairNotes) text.AppendLine("• " + note); }
         text.AppendLine("OBSERVED DRIVE FREE SPACE (the app observes the Windows OS drive; other programs and Windows can change these values)");
         foreach (var a in before)
         {

@@ -1,4 +1,12 @@
-# RMPCS 1.0.0 - Rusty's PC Toolkit
+# RMPCS 1.0.1 - Rusty's PC Toolkit
+
+## Repair explanations, previous Windows files and old installers v1.0.1
+
+**Clean up & repair** now explains what the Windows repairs found in plain language (for example, "no damaged system files were found" or "DISM couldn't get the repair files it needed"), in the run summary and activity log, with the Windows log that holds the details.
+
+**Clean up & repair > Previous Windows installation** measures Windows.old and upgrade leftovers read-only, says whether you can still go back to the previous Windows version, and opens Windows' own Storage settings to remove them safely.
+
+**Disk cleanup > Old installers in Downloads** lists setup files over 30 days old whose app is already installed, matched by product or file name. Nothing is selected; selected installers are checked again and moved to the Recycle Bin.
 
 ## Stable release v1.0.0
 

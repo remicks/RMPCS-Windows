@@ -52,6 +52,8 @@ public interface IMaintenanceOperations
 {
     Task<CleanupResult> CleanAsync(CleanupArea area, int minimumAgeDays);
     Task<int> RunAsync(SystemCommand command);
+    // Repairs use the captured output to explain their result; operations without output report only the exit code.
+    async Task<(int ExitCode, string Output)> RunWithOutputAsync(SystemCommand command) => (await RunAsync(command), "");
     Task ResetSearchAsync();
 }
 
@@ -59,6 +61,7 @@ public sealed record CleanupOutcome(CleanupArea Area, int Deleted, long Bytes, i
 public sealed record MaintenanceResult(int Failed, int SkippedEntries, bool Stopped, bool RestartScheduled)
 {
     public IReadOnlyList<CleanupOutcome> Cleanup { get; init; } = Array.Empty<CleanupOutcome>();
+    public IReadOnlyList<string> RepairNotes { get; init; } = Array.Empty<string>();
 }
 
 public static class MaintenanceRunner
@@ -68,7 +71,15 @@ public static class MaintenanceRunner
         plan.Validate();
         int failed = 0, skipped = 0;
         bool restart = false;
-        var cleanup = new List<CleanupOutcome>();
+        var cleanup = new List<CleanupOutcome>(); var notes = new List<string>();
+        async Task<int> Repair(SystemCommand command, Func<int, string, string> explain)
+        {
+            int exit; string output = "";
+            try { (exit, output) = await operations.RunWithOutputAsync(command); }
+            catch (Exception ex) { log($"{command} failed: {ex.Message}"); exit = -1; }
+            string note = explain(exit, output); notes.Add(note); log("What this means: " + note);
+            return exit;
+        }
         bool Stop() => shouldStop?.Invoke() == true;
         async Task<int> Command(SystemCommand command)
         {
@@ -91,14 +102,14 @@ public static class MaintenanceRunner
         bool imageReady = true;
         if (plan.RepairImage && !Stop())
         {
-            int exit = await Command(SystemCommand.RepairImage);
+            int exit = await Repair(SystemCommand.RepairImage, RepairOutcome.Dism);
             imageReady = exit is 0 or 3010;
             if (!imageReady) failed++;
         }
         if (plan.ScanFiles && !Stop())
         {
             if (!imageReady) { failed++; log("SFC skipped because DISM failed."); }
-            else if (await Command(SystemCommand.ScanSystemFiles) != 0) failed++;
+            else if (await Repair(SystemCommand.ScanSystemFiles, RepairOutcome.Sfc) != 0) failed++;
         }
         if (plan.ResetSearch && !Stop())
         {
@@ -121,6 +132,6 @@ public static class MaintenanceRunner
                 if (!restart) failed++;
             }
         }
-        return new(failed, skipped, Stop(), restart) { Cleanup = cleanup.ToArray() };
+        return new(failed, skipped, Stop(), restart) { Cleanup = cleanup.ToArray(), RepairNotes = notes.ToArray() };
     }
 }
