@@ -122,6 +122,14 @@ public partial class App : Application
                         + $"Drive counters read: {counters}; snapshot (not saved): " + string.Join("; ", snapshot.Drives.Select(d => $"{d.Name} health {d.Health}, wear {d.Wear?.ToString() ?? "n/a"}, read errors {d.ReadErrors?.ToString() ?? "n/a"}, uncorrected {d.Uncorrected?.ToString() ?? "n/a"}"));
                 }
                 catch (Exception ex) { extra += "\nCrash pattern or drive counter read failed: " + ex.Message; }
+                try
+                {
+                    var (av, avError) = (ProtectionReader.ReadAntivirus(), (string?)null); var volumes = ProtectionReader.ReadEncryption(); var (optimizations, optError) = ProtectionReader.ReadOptimizations();
+                    extra += $"\nAntivirus: Defender {(av.Defender is null ? "not read" : $"mode {av.Defender.Mode}, real-time {av.Defender.RealTime}, signatures {av.Defender.SignatureAgeDays} d, quick scan {av.Defender.QuickScanAgeDays} d")}; Security Center products: {string.Join(", ", av.Products.Select(p => $"{p.Name} on={p.Enabled} current={p.UpToDate}"))}."
+                        + $"\nEncryption volumes: {string.Join(", ", volumes.Select(v => $"{v.Drive} protection {v.Protection} conversion {v.Conversion}"))}; batteries: {ProtectionReader.ReadBatteries().Count}."
+                        + $"\nOptimization log: {optimizations.Count} records{(optError is null ? "" : " (" + optError + ")")}.\n" + OptimizationHistory.Summary(optimizations, DateTime.UtcNow) + "\nWi-Fi: " + WifiReport.Describe(ProtectionReader.ReadWifi(), DateTime.UtcNow);
+                }
+                catch (Exception ex) { extra += "\nProtection, optimization or Wi-Fi read failed: " + ex.Message; }
                 System.IO.File.WriteAllText(e.Args[1], $"Health scan completed without maintenance. Report characters: {report.Length}. Startup inventory read completed; no entries changed. Read warnings: {warnings.Count}.{extra}\n\n" + report);
                 Shutdown(0);
             }

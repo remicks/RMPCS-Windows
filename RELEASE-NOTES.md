@@ -1,12 +1,10 @@
-RMPCS v0.15.6 - Check history, drive trends and crash patterns
+RMPCS v0.15.7 - Protection checks, optimization history and Wi-Fi details
 
-- **Check my PC** now shows **Since last check**: what changed compared with your check from about a week earlier.
-  - Free space that fell or grew by 5 GB or more on each drive.
-  - Blue screens, unexpected shutdowns and app crashes this week compared with the week before.
-  - Drive health trends from Windows' own counters: new uncorrected read/write errors or a worsening health status need attention, and wear rising 5 points or more is worth watching. Each alert has a next-step button.
-  - RMPCS keeps one small snapshot per day (numbers only, up to 90) in your local app data. Nothing leaves your PC. The first check just saves a snapshot; trends appear from the next day on.
-- **Troubleshooting > Show crash details** now lists **Repeated crash patterns**: the same app crashing in the same module, and modules that several different apps crashed in, such as a graphics driver. Each has a plain-language hint about what to try first. Choose **Last 30 days** to see longer patterns.
-- A tidier interface: every section heading now uses the same compact style, the disk space breakdown no longer shows an empty box before you choose a folder, crash details size to their content, and the Overview subtitle no longer repeats the check card.
-- **Drive care > Check drive health** now shows wear, temperature, error and powered-on counters on PCs where Windows only offers them per drive; before, they could show as not reported.
-- Under the hood: unused code removed, cached settings readers and a few small correctness fixes.
-- New Help article: **Check history and crash patterns**.
+- **Check my PC** now also checks your protection:
+  - **Antivirus**: whether Microsoft Defender real-time protection is on, or another antivirus registered with Windows Security is protecting the PC; how old the definitions are; when the last scan ran; and whether Tamper Protection is on.
+  - **Drive encryption**: whether your Windows drive is encrypted with device encryption or BitLocker, and whether protection is suspended (common after updates).
+  - **Battery** (laptops): how much of its original charge the battery still holds, with the charge cycle count when Windows reports it.
+  - Read-only: RMPCS points you to Windows Security or Settings and never changes protection itself.
+- **Drive care > Optimization history** shows when Windows last trimmed or defragmented each drive, read from Windows' own log. If Windows' schedule is keeping up, there's no need to optimize by hand; drives not optimized for over 35 days are pointed out.
+- **Troubleshooting > Wi-Fi connection**: **Check Wi-Fi** shows signal strength, link speed, channel and band, Wi-Fi standard and driver date for each Wi-Fi adapter, with plain advice for weak signals, busy 2.4 GHz connections and old drivers. The network name isn't shown or stored.
+- New Help article: **Protection checks, optimization history and Wi-Fi**.

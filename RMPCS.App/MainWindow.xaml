@@ -353,6 +353,10 @@
 
      <Button Content="Export last diagnostic report" Click="DiagnosticExport_Click" Margin="0,10,0,0"/>
      <TextBlock Text="Review before sharing. Reports may include private gateway addresses. Short samples do not establish a cause or prove that a repair helped." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
+     <TextBlock Text="WI-FI CONNECTION" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold" Margin="0,20,0,0"/>
+     <TextBlock Text="Read-only: signal strength, link speed, channel and band, Wi-Fi standard and driver date for each Wi-Fi adapter. The network name isn't shown." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
+     <Button x:Name="WifiButton" Content="Check Wi-Fi" Click="Wifi_Click" Margin="0,0,0,10"/>
+     <TextBox x:Name="WifiText" IsReadOnly="True" TextWrapping="Wrap" MinHeight="44" MaxHeight="240" VerticalScrollBarVisibility="Auto" Text="Not checked yet." AutomationProperties.Name="Wi-Fi details"/>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Recovery"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ProtectionPanel">
      <TextBlock Text="RESTORE POINTS" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold"/>
@@ -402,6 +406,10 @@
      <TextBlock Text="Read-only: wear, temperature, errors and powered-on hours as Windows and each drive report them. Nothing on the drive is changed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
      <Button x:Name="DriveHealthButton" Content="Check drive health" Click="DriveHealth_Click" Margin="0,0,0,10"/>
      <TextBox x:Name="DriveHealthText" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14" Text="Not checked yet." AutomationProperties.Name="Drive health results"/>
+     <TextBlock Text="OPTIMIZATION HISTORY" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" Margin="0,6,0,0"/>
+     <TextBlock Text="Read-only: when Windows last trimmed or defragmented each drive, from its own log. If Windows' schedule is running, there's no need to optimize by hand." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,10"/>
+     <Button x:Name="OptimizationHistoryButton" Content="Show optimization history" Click="OptimizationHistory_Click" Margin="0,0,0,10"/>
+     <TextBox x:Name="OptimizationHistoryText" IsReadOnly="True" TextWrapping="Wrap" MinHeight="44" MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14" Text="Not checked yet." AutomationProperties.Name="Drive optimization history"/>
      <Expander Header="Safety and supported drives"><StackPanel>
       <TextBlock Text="Supported: local NTFS volumes on one basic ATA/SATA/NVMe data partition with consistent native media descriptors. SSDs receive ReTRIM only. Unknown media, contradictory descriptors, RAID, USB, virtual, dynamic, recovery, read-only and dirty volumes stay disabled. Some valid drives may be unavailable under this conservative policy." TextWrapping="Wrap" Margin="0,6,0,12"/>
       <TextBlock Text="HDD defragmentation requires a successful analysis within 15 minutes and at least 15% free space. Connect AC power for optimization; unknown power status blocks it. Device identity and eligibility are checked again immediately before starting." TextWrapping="Wrap" Margin="0,0,0,12"/>

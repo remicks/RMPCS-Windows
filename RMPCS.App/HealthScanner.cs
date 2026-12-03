@@ -104,6 +104,9 @@ internal static class HealthScanner
         var driveTask = Within(() => DriveHealthReader.Read(true).Drives, 30); // counters feed the verdict and the drive trend
         var crashTask = Within(() => SystemHistoryReader.CollectCrashes(7), 45);
         var startupTask = Within(() => (int?)StartupInventoryReader.Read(false).Items.Count(i => i.State == "On"), 30);
+        var antivirusTask = Within(ProtectionReader.ReadAntivirus, 20);
+        var encryptionTask = Within(ProtectionReader.ReadEncryption, 20);
+        var batteryTask = Within(ProtectionReader.ReadBatteries, 15);
         var (restart, restartError) = await restartTask;
         if (restart is null)
         {
@@ -126,6 +129,11 @@ internal static class HealthScanner
         findings.AddRange(HealthSummary.Space(volumes, spaceError));
         findings.AddRange(HealthSummary.Crashes(crashes.Events, 7, crashes.Warnings is { Count: > 0 }));
         findings.AddRange(HealthSummary.Startup(startup, startupError));
+        var (antivirus, antivirusError) = await antivirusTask;
+        findings.AddRange(SecurityChecks.Antivirus(antivirus.Defender, antivirus.Products, antivirusError ?? antivirus.Error));
+        var (encryption, encryptionError) = await encryptionTask;
+        findings.AddRange(SecurityChecks.Encryption(encryption, Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", encryptionError));
+        findings.AddRange(SecurityChecks.Battery((await batteryTask).Value));
         findings.AddRange(HealthSummary.AppUpdates(appUpdates, appUpdatesCheckedUtc, DateTime.UtcNow));
         if (historyFile is not null) findings.AddRange(await Task.Run(() => Remember(historyFile, HealthHistory.Snapshot(DateTime.UtcNow, volumes, drives, crashes.Warnings is { Count: > 0 } ? null : crashes.Events))));
         LastFindings = findings.AsReadOnly();

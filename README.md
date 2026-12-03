@@ -1,4 +1,12 @@
-# RMPCS 0.15.6 - Rusty's PC Toolkit
+# RMPCS 0.15.7 - Rusty's PC Toolkit
+
+## Protection checks, optimization history and Wi-Fi details v0.15.7
+
+**Check my PC** now also reports antivirus protection (Microsoft Defender or another antivirus registered with Windows Security, definition and scan age, Tamper Protection), whether the Windows drive is encrypted (and whether protection is suspended), and battery wear on laptops. Read-only: RMPCS never changes protection.
+
+**Drive care > Optimization history** shows when Windows last trimmed or defragmented each drive, from its own log, so you don't optimize again needlessly.
+
+**Troubleshooting > Wi-Fi connection** shows signal strength, link speed, channel and band, Wi-Fi standard and driver date for each Wi-Fi adapter, with plain advice. The network name isn't shown.
 
 ## Check history, drive trends and crash patterns v0.15.6
 
