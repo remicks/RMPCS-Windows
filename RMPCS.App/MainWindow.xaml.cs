@@ -210,13 +210,13 @@ public partial class MainWindow : Window
     private async void HealthScan_Click(object sender, RoutedEventArgs e)
     {
         if (busy) return; SetBusy(true); ShowSidebarResults(); Status.Text = "Reading health indicators...";
-        try { Activity.Text = await HealthScanner.ScanAsync(wingetCheckedUtc is null ? null : wingetUpdates.Count, wingetCheckedUtc); Status.Text = "Health snapshot complete. No settings changed."; }
+        try { Activity.Text = await HealthScanner.ScanAsync(wingetCheckedUtc is null ? null : wingetUpdates.Count, wingetCheckedUtc); ShowHealthSteps(HealthScanner.LastFindings); Status.Text = "Health snapshot complete. No settings changed." + (HealthSteps.Items.Count > 0 ? " Next-step buttons are on the Overview page." : ""); }
         catch (Exception ex) { Log("Health scan could not finish: " + ex.Message); }
         finally { SetBusy(false); }
     }
     private void RefreshStartupApps()
     {
-        try { var entries=(TestMode?Array.Empty<StartupItem>():StartupManager.List(Log,StartupLocation)).Where(item=>item.Scope==StartupLocation).ToArray();StartupEntries.ItemsSource = entries; StartupCommand.Text = "Select an entry to review its stored command. Commands are never launched here.";StartupListStatus.Text=(entries.GroupBy(x=>x.Id).Any(g=>g.Count()>1)?"A live entry and saved backup overlap. Review the details; conflicting values are never overwritten. ":"")+$"{entries.Length} startup entries. On means an entry is present, not that Windows guarantees it will start."+(!admin?" Run as administrator to change these switches.":""); }
+        try { var entries=(TestMode?Array.Empty<StartupItem>():StartupManager.List(Log,StartupLocation)).Where(item=>item.Scope==StartupLocation).ToArray();entries=MarkNewStartupEntries(entries,StartupLocation,out int newEntries);StartupEntries.ItemsSource = entries; StartupCommand.Text = "Select an entry to review its stored command. Commands are never launched here.";StartupListStatus.Text=(entries.GroupBy(x=>x.Id).Any(g=>g.Count()>1)?"A live entry and saved backup overlap. Review the details; conflicting values are never overwritten. ":"")+$"{entries.Length} startup entries. On means an entry is present, not that Windows guarantees it will start."+StartupSeen.Summary(newEntries)+(!admin?" Run as administrator to change these switches.":""); }
         catch (Exception ex) { Log("Startup list unavailable: " + ex.Message); }
     }
     private void StartupAppsRefresh_Click(object sender, RoutedEventArgs e) => RefreshSelectedStartupLocation();
@@ -267,7 +267,7 @@ public partial class MainWindow : Window
             automationStatusKnown=false;
             var startup = AppStartupService.Read();StartupStatus.Text = startup.Enabled ? "On. Manage Windows startup in Settings > Installation & automation." : "Off. Manage Windows startup in Settings > Installation & automation.";
             autostartEnabled=startup.Enabled;AutostartSwitch.IsChecked=autostartEnabled;AutostartSwitch.IsEnabled=!busy;
-            var state = TaskSchedulerService.Read(false); ScheduleStatus.Text = state.Status;
+            var state = TaskSchedulerService.Read(false); ScheduleStatus.Text = state.Status; ShowScheduleHistory();
             automationStatusKnown=true;
             scheduleEnabled=state.Status.StartsWith("Enabled",StringComparison.Ordinal);ScheduleEnabledSwitch.IsChecked=scheduleEnabled;ScheduleEnabledSwitch.IsEnabled=admin&&!busy&&TaskSchedulerService.IsInstalled;
             if (state.Xml is not null)

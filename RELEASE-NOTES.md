@@ -1,15 +1,8 @@
-RMPCS v0.15.3 - Delayed startup, driver backup and leftover review
+RMPCS v0.15.4 - Next steps, run history, new startup entries and restore points
 
-- **Startup apps > Current user** can now delay an app until 30 seconds, 1 minute or 2 minutes after you sign in, so Windows settles first. Select the entry, pick a delay and choose **Apply delay**.
-  - RMPCS keeps the original startup entry in its protected backup and creates a Task Scheduler task that starts the same program, as you, with normal (not administrator) rights.
-  - Choose **No delay** to delete the task and put the original entry back.
-  - Only your own entries that start a program directly can be delayed. Entries that start through cmd, PowerShell or similar tools are refused.
-- **Recovery > Driver backup**:
-  - **List installed drivers** shows the third-party drivers in the Windows driver store, with provider, version and date. Older copies that Windows keeps for rollback are labelled and left alone.
-  - **Back up drivers to a folder** copies them all into a new folder you choose, using Windows' own PnP Utility. Handy before reinstalling Windows or trying a new graphics driver. Reinstall from it in Device Manager.
-  - RMPCS never installs, removes or changes a driver.
-- **Installed apps > Leftovers after uninstall**: when an uninstaller you started from RMPCS finishes, **Look for leftovers** checks Program Files, ProgramData and AppData for folders named exactly after the app, plus its old install folder.
-  - Folders that belong to, or are named after, another installed app are never listed.
-  - Nothing is selected for you. Chosen folders are checked again and moved to the Recycle Bin. Check them first: saves or settings you want may be inside.
-  - Matching registry keys are listed for review only. RMPCS doesn't delete them.
-- New Help articles: **Delay startup apps after sign-in**, **Back up drivers** and **Review leftovers after uninstalling an app**.
+- **Check my PC** now shows **Next steps from the last check** on the Overview page. Each area that needs attention or is worth watching gets a button, for example **Open drive health** or **Open crash details**. The button takes you to the right page and points to the tool; it never starts anything by itself.
+- **Schedules > Recent scheduled runs** lists your last five scheduled care runs: when they ran, whether they completed, were skipped (and why) or didn't finish, and how much was removed. Select one and choose **Show selected run's log** to read the full log.
+  - Below the list, RMPCS explains what Task Scheduler recorded, such as missed starts while the PC was off or asleep.
+- **Startup apps** now marks entries **New** for 14 days after they first appear, so you can spot apps that added themselves to startup. The first time you open each tab nothing is marked; RMPCS just remembers what is already there.
+- **Recovery > Existing restore points** lists the restore points Windows has kept, with date, description and type. **Open System Restore** starts Windows' own wizard. RMPCS never restores, deletes or changes restore points itself.
+- New Help article: **Next steps, run history and new startup entries**.

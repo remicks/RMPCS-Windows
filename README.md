@@ -1,4 +1,12 @@
-# RMPCS 0.15.3 - Rusty's PC Toolkit
+# RMPCS 0.15.4 - Rusty's PC Toolkit
+
+## Next steps, run history, new startup entries and restore points v0.15.4
+
+**Check my PC** now lists **Next steps from the last check** on the Overview page: one button per area that needs attention or is worth watching (Open drive health, Open crash details and so on). Each opens the right page and points to the tool without starting it.
+
+**Schedules > Recent scheduled runs** shows the last five scheduled care runs from RMPCS's own logs (completed, skipped with the reason, did not finish, could not start, and space removed), opens a run's log, and explains missed starts and unexpected results reported by Task Scheduler.
+
+**Startup apps** marks entries **New** for 14 days after RMPCS first lists them; the first visit to each tab only records a baseline. **Recovery > Existing restore points** lists the restore points Windows has kept and opens Windows' own System Restore wizard. RMPCS never restores, deletes or changes restore points.
 
 ## Delayed startup, driver backup and leftover review v0.15.3
 

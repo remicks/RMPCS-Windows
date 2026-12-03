@@ -11,6 +11,9 @@ public sealed record HealthFinding(string Area, HealthLevel Level, string Text, 
 
 public sealed record VolumeSpace(string Name, long Free, long Total);
 
+// v0.15.4: the RMPCS page and control a finding's Next step points to. Opening it only navigates; nothing runs.
+public sealed record HealthStep(string Page, string Control, string Label);
+
 public static class HealthSummary
 {
     public const string RestartWhere = "Troubleshooting > Check restart and update status";
@@ -96,6 +99,17 @@ public static class HealthSummary
         yield return count == 0 ? new("App updates", HealthLevel.Good, $"WinGet listed no app updates (checked {when}).")
             : new("App updates", HealthLevel.Info, $"WinGet listed {Plural(count, "app update")} (checked {when}).", "Installed apps > Third-party app updates");
     }
+
+    public static HealthStep? StepFor(HealthFinding finding) => finding.Level == HealthLevel.Good ? null : finding.Where switch
+    {
+        RestartWhere => new("Diagnostics", "RestartStatusButton", "Open restart and update status"),
+        DriveWhere => new("Drives", "DriveHealthButton", "Open drive health"),
+        SpaceWhere => new("FileCleanup", "UsageScanButton", "Open disk space analysis"),
+        CrashWhere => new("Diagnostics", "CrashDetailsButton", "Open crash details"),
+        StartupWhere => new("Startup", "StartupEntries", "Open startup apps"),
+        AppsWhere => new("Apps", "ThirdPartyButton", "Open app updates"),
+        _ => null
+    };
 
     public static string LevelName(HealthLevel level) => level switch { HealthLevel.Attention => "NEEDS ATTENTION", HealthLevel.Watch => "WATCH", HealthLevel.Info => "INFO", _ => "OK" };
 

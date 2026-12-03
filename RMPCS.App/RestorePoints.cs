@@ -28,6 +28,30 @@ internal static class RestorePoints
         catch { return new RestorePointResult(false, "Restore-point creation/verification was unavailable. Check Windows System Protection. RMPCS did not enable services or change restore-point frequency settings."); }
         finally { foreach (var item in new[] { output, input, inputDefinition, method, methods, definition, service, locator }) Release(item); }
     });
+    // v0.15.4 read-only list (newest first). Throws when WMI or System Restore is unavailable.
+    public static Task<IReadOnlyList<RMPCS.Core.RestorePointInfo>> ListAsync() => Task.Run<IReadOnlyList<RMPCS.Core.RestorePointInfo>>(() =>
+    {
+        object? locator = null, service = null, results = null;
+        var points = new List<RMPCS.Core.RestorePointInfo>();
+        try
+        {
+            locator = Activator.CreateInstance(Type.GetTypeFromProgID("WbemScripting.SWbemLocator", true)!);
+            service = ((dynamic)locator!).ConnectServer(".", @"root\default");
+            results = ((dynamic)service).ExecQuery(RMPCS.Core.RestorePointList.Query);
+            foreach (object row in (dynamic)results)
+            {
+                try
+                {
+                    if (points.Count >= RMPCS.Core.RestorePointList.MaximumPoints) break;
+                    points.Add(new(Convert.ToInt64(Get(row, "SequenceNumber")), RMPCS.Core.RestorePointList.ParseTime(Convert.ToString(Get(row, "CreationTime"))),
+                        RMPCS.Core.StartupInventory.Clean(Convert.ToString(Get(row, "Description")) ?? "", 200), RMPCS.Core.RestorePointList.TypeLabel(Convert.ToInt64(Get(row, "RestorePointType")))));
+                }
+                finally { Release(row); }
+            }
+            return points.OrderByDescending(p => p.CreatedUtc ?? DateTime.MinValue).ThenByDescending(p => p.Sequence).ToArray();
+        }
+        finally { foreach (var item in new[] { results, service, locator }) Release(item); }
+    });
     private static object? Get(object obj, string name)
     {
         object? properties = null, property = null;

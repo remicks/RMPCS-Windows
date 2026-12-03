@@ -60,6 +60,19 @@ internal static class TaskSchedulerService
         WithFolder(folder => { try { folder.DeleteTask(name, 0); } catch (Exception ex) when (TaskMissing(ex)) { } return true; });
     }
     // null when no task exists; otherwise the task XML.
+    // v0.15.4: Task Scheduler's own run record for the maintenance task (read-only). Null when there is no task.
+    public static (int Missed, DateTime? LastRun, int LastResult)? ReadRunInfo() => WithFolder(folder =>
+    {
+        object? task = null;
+        try
+        {
+            task = folder.GetTask(Name(false)); dynamic registered = task;
+            DateTime last = registered.LastRunTime;
+            return ((int)registered.NumberOfMissedRuns, last.Year > 2000 ? last : (DateTime?)null, (int)registered.LastTaskResult);
+        }
+        catch (Exception ex) when (TaskMissing(ex)) { return ((int, DateTime?, int)?)null; }
+        finally { if (task is not null) Marshal.FinalReleaseComObject(task); }
+    });
     public static string? ReadDelayed(string name) => WithFolder(folder =>
     {
         object? task = null;

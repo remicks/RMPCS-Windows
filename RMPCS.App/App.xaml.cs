@@ -109,7 +109,10 @@ public partial class App : Application
                 string report = await HealthScanner.ScanAsync();
                 var warnings = new List<string>();
                 var entries = StartupManager.List(warnings.Add);
-                System.IO.File.WriteAllText(e.Args[1], $"Health scan completed without maintenance. Report characters: {report.Length}. Startup inventory read completed; no entries changed. Read warnings: {warnings.Count}.\n\n" + report);
+                string extra;
+                try { var points = await RestorePoints.ListAsync(); var runs = RMPCS.App.MainWindow.ReadScheduledRuns(); extra = $"\nRestore points listed read-only: {points.Count}" + (points.Count > 0 ? $" (newest {points[0].CreatedUtc:u}, {points[0].Type})" : "") + $". Scheduled runs found in logs: {runs.Count}." + (runs.Count > 0 ? $" Newest: {runs[0].Started:u} {runs[0].Outcome}." : ""); }
+                catch (Exception ex) { extra = "\nRestore point or schedule history read failed: " + ex.Message; }
+                System.IO.File.WriteAllText(e.Args[1], $"Health scan completed without maintenance. Report characters: {report.Length}. Startup inventory read completed; no entries changed. Read warnings: {warnings.Count}.{extra}\n\n" + report);
                 Shutdown(0);
             }
             catch (Exception ex) { System.IO.File.WriteAllText(e.Args[1], "Read-only check failed: " + ex.Message); Shutdown(1); }

@@ -94,6 +94,9 @@ internal static class HealthScanner
         catch (Exception ex) { return (default, ex.Message); }
     }
 
+    // The findings behind the most recent At a glance text, for the Overview page's next-step buttons.
+    internal static IReadOnlyList<HealthFinding> LastFindings { get; private set; } = [];
+
     private static async Task<string> GlanceAsync(int? appUpdates, DateTime? appUpdatesCheckedUtc)
     {
         var findings = new List<HealthFinding>();
@@ -124,6 +127,7 @@ internal static class HealthScanner
         findings.AddRange(HealthSummary.Crashes(crashes.Events, 7, crashes.Warnings is { Count: > 0 }));
         findings.AddRange(HealthSummary.Startup(startup, startupError));
         findings.AddRange(HealthSummary.AppUpdates(appUpdates, appUpdatesCheckedUtc, DateTime.UtcNow));
+        LastFindings = findings.AsReadOnly();
         return HealthSummary.Format(findings);
     }
 
