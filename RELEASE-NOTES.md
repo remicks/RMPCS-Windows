@@ -1,9 +1,8 @@
-RMPCS v1.0.3 - One-step updates
+RMPCS v1.0.4 - Activity sidebar and integrated update flow
 
-- **Settings > GitHub updates > Install update** replaces the old two buttons (Download and verify setup, Run verified setup). Once you confirm, RMPCS:
-  - downloads the release's setup and checks it against the release's published SHA-256 list (a mismatch is deleted and never run);
-  - closes, and setup installs the update with your current desktop and Start Menu choices, skipping its welcome and options pages;
-  - opens again and shows "Updated from" the old version.
-- If the update can't finish, setup stays open with the error and a Retry button, and RMPCS says so the next time it opens.
-- Updating to v1.0.3 from v1.0.2 or earlier still opens the full setup wizard once, because those versions start setup the old way. Updates from v1.0.3 onwards are one step.
-- The GitHub updates section no longer says releases are previews.
+- Replaced the bottom activity log with a right-side panel. Activity details in the top-right corner expands technical output; Activity summary keeps current status and readable care results visible.
+- Kept selectable logs, saved History, report export, progress and stop controls. Regular messages and navigation preserve the chosen summary/detail view.
+- Startup options scroll within their section at smaller widths, keeping the startup list accessible. Compact docked mode retains Results & activity with a Details / Summary control.
+- Integrated the released v1.0.3 one-step update installer and hand-off notification with the new UI in the same source and installer payload.
+
+Validation and known limitations are recorded in DEVELOPMENT-CHECKS-1.0.4.md.

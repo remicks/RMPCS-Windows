@@ -16,7 +16,7 @@ public partial class MainWindow
         void Check(bool value, string label) { if (!value) throw new InvalidDataException(label); checks++; }
         var initial = preferences;
         var plan = SelectedPlan();
-        Check(Grid.GetRow(ResultsPanel) == 1 && Grid.GetColumn(ResultsPanel) == 0, "Desktop log is embedded below the tool page rather than beside it");
+        Check(Grid.GetRow(ResultsPanel) == 0 && Grid.GetColumn(ResultsPanel) == 2, "Desktop activity is beside the tool page on the right");
         Check(!ActivityLogSection.IsExpanded && Activity.Text.Length == 0, "Idle activity log starts compact and empty");
         Check(ActivityLogSection.Header as string == "Activity log", "The themed log expander renders a plain readable header");
         var originalTray = tray;
@@ -87,8 +87,9 @@ public partial class MainWindow
         if (MainTabs.Template.FindName("FunctionNavigation", MainTabs) is FrameworkElement nav && MainTabs.Template.FindName("PageFrame", MainTabs) is FrameworkElement frame)
         {
             var log = ResultsPanel.TranslatePoint(new Point(), this);
-            double navBottom = nav.TranslatePoint(new Point(0, nav.ActualHeight), this).Y, frameBottom = frame.TranslatePoint(new Point(0, frame.ActualHeight), this).Y, frameLeft = frame.TranslatePoint(new Point(), this).X;
-            Check(navBottom > log.Y + 20 && frameBottom <= log.Y && Math.Abs(frameLeft - log.X) < 1.5, $"Expanded log sits under the page only: navigation runs full height and the log aligns with the page (nav {navBottom:0}, page {frameBottom:0}, log {log.Y:0}, left {frameLeft:0}/{log.X:0})");
+            double navBottom = nav.TranslatePoint(new Point(0, nav.ActualHeight), this).Y, frameBottom = frame.TranslatePoint(new Point(0, frame.ActualHeight), this).Y, frameRight = frame.TranslatePoint(new Point(frame.ActualWidth,0), this).X;
+            double logBottom = ResultsPanel.TranslatePoint(new Point(0,ResultsPanel.ActualHeight),this).Y;
+            Check(frameRight<=log.X && Math.Abs(frameBottom-logBottom)<2 && navBottom<=frameBottom, "Expanded activity sits to the right and aligns with the full-height page; navigation retains room for its footer");
         }
         else Check(false, "Desktop navigation and page frame are present");
         // v0.14.8 sections: present, read-only by default, and the update download stays off in test sessions.
@@ -111,7 +112,7 @@ public partial class MainWindow
         Activity.Text = "[12:00:00] Example check started.\n[12:00:01] Read-only example result.\n[12:00:02] Complete. No changes made.";
         Status.Text = "Example check complete."; Snapshot("activity");
         OpenAppStartupSettings();
-        Check(!ActivityLogSection.IsExpanded && InstallationSection.IsExpanded, "Startup settings open with the log compact and the correct settings section expanded");
+        Check(ActivityLogSection.IsExpanded && InstallationSection.IsExpanded, "Startup settings preserve the chosen activity view and expand the correct settings section");
         Snapshot("startup");
         File.WriteAllText(output, $"{checks} bundled-font, Back navigation and styled-control checks passed. No font installation, preferences, maintenance or network requests were made.\n");
     }

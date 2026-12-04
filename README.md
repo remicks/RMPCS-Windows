@@ -1,4 +1,8 @@
-# RMPCS 1.0.3 - Rusty's PC Toolkit
+# RMPCS 1.0.4 - Rusty's PC Toolkit
+
+## Activity sidebar v1.0.4
+
+The activity log is now on the right. Use the top-right **Activity details / Activity summary** button to switch between full technical output and readable status and care results. Progress remains visible in either view. The docked sidebar keeps Results & activity with its own toggle. This build also includes v1.0.3's update flow and safely ignores invalid update hand-off notes.
 
 ## One-step updates v1.0.3
 

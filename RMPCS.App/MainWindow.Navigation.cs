@@ -67,7 +67,7 @@ public partial class MainWindow
             if (key == "Results")
             {
                 if (sidebarVisual) SidebarPageChoice.SelectedValue = key;
-                else Activity.Focus();
+                  else { ActivityLogSection.IsExpanded = true; Activity.Focus(); }
             }
             else MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, key);
             // Selecting the same retained tab does not raise SelectionChanged.

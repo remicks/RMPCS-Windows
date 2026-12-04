@@ -75,8 +75,7 @@ public partial class MainWindow : Window
     private void Log(string text)
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => Log(text)); return; }
-        // Settings, Help and System overlay keep the log compact (as navigation does) so messages there never squeeze the page.
-        if (sidebarVisual || MainTabs.SelectedIndex is not (5 or 6 or 11)) ActivityLogSection.IsExpanded = true;
+        // Incoming messages preserve the user's summary/detail view.
         ProblemReporter.Note(text);
         if (Activity.Text.Length > 180_000) Activity.Text = "[Earlier activity trimmed; full run is in History]\n" + Activity.Text[^120_000..];
         Activity.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
@@ -148,8 +147,8 @@ public partial class MainWindow : Window
         if (plan.RenewDhcp) notice += "\nDHCP release disconnects network/VPN/remote sessions; reconnection is not guaranteed.";
         if (plan.Restart) notice += "\nSAVE ALL WORK. Windows may force applications to close at the end of the restart countdown.";
         if (!Confirm(notice)) return;
-        RunSummaryText.Clear(); SummaryExpander.Visibility = Visibility.Collapsed;
-        SetCareRunning(true);SetBusy(true); ShowSidebarResults(); stopRequested = false;
+        RunSummaryText.Clear(); SummaryExpander.Visibility = ActivityLastRunCard.Visibility = Visibility.Collapsed;
+        SetCareRunning(true);SetBusy(true); ShowSidebarResults(false); stopRequested = false;
         try
         {
             using var lease = RunLease.Acquire();
@@ -164,13 +163,14 @@ public partial class MainWindow : Window
                 if (stopRequested || (!point.Verified && !Confirm(point.Message + "\n\nContinue these tasks WITHOUT a verified new restore point?\nSystem Restore does not recover deleted personal files.")))
                 { Status.Text = "Maintenance cancelled before any task started."; Output(Status.Text); return; }
             }
-            Status.Text = "Maintenance running - follow activity below.";
+            Status.Text = "Care is running. Activity details shows the full output.";
             var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(windowLifetime.Token);
             var clock = Stopwatch.StartNew();
             var result = await MaintenanceRunner.RunAsync(plan, new WindowsOperations(Output), Output, () => stopRequested);
             clock.Stop();
             RunSummaryText.Text = RunSummary.Format(result, clock.Elapsed, before, DriveSpaceSnapshot.Capture()) + RunComparison.Format(conditionsBefore, await RunConditionsSnapshot.CaptureAsync(windowLifetime.Token));
-            SummaryExpander.Visibility = Visibility.Visible; SummaryExpander.IsExpanded = true;
+            SummaryExpander.Visibility = Visibility.Visible; SummaryExpander.IsExpanded = false;
+            ShowActivityRunSummary(result, clock.Elapsed);
             Output(RunSummaryText.Text);
             Status.Text = result.Stopped ? "Queue stopped after current task." : result.Failed > 0 ? $"Finished with {result.Failed} failed/skipped tasks. Review activity." : "Tasks finished. Review repair output for findings.";
             if (result.RestartScheduled) Status.Text = "Restart countdown running. Save work or click Cancel restart.";
@@ -242,7 +242,6 @@ public partial class MainWindow : Window
     private void MainTabs_Changed(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if(!ReferenceEquals(e.Source,MainTabs)||RunButton is null)return;
-        if (MainTabs.SelectedIndex is 5 or 6 or 11 && ActivityLogSection is not null) ActivityLogSection.IsExpanded = false;
         RunButton.Visibility=MainTabs.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
         SyncSidebarPage();
         TrackSection();

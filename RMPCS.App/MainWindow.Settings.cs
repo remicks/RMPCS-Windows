@@ -177,5 +177,5 @@ public partial class MainWindow
     private void CopySupport_Click(object sender, RoutedEventArgs e)
     { try { Clipboard.SetText(SupportSummary.Text); Log("Support summary copied. Review it before sharing; health reports, startup commands and logs are excluded."); } catch { Log("Clipboard is unavailable. Select and copy the support summary text manually."); } }
     private void ClearActivity_Click(object sender, RoutedEventArgs e)
-    { if (busy) return; Activity.Clear(); RunSummaryText.Clear(); SummaryExpander.Visibility = Visibility.Collapsed; Status.Text = "Activity view cleared. Saved run logs remain in History."; }
+    { if (busy) return; Activity.Clear(); RunSummaryText.Clear(); ActivityLastRun.Text=""; SummaryExpander.Visibility = ActivityLastRunCard.Visibility = Visibility.Collapsed; Status.Text = "Activity view cleared. Saved run logs remain in History."; }
 }

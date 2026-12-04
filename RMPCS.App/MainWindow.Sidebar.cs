@@ -58,18 +58,11 @@ public partial class MainWindow
             DesktopHeader.Visibility = TrayHintPanel.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
             SidebarHeader.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
             RootLayout.Margin = new Thickness(enabled ? 12 : 26);
-            ResultsHint.Text = enabled ? "Help explains each tool. Choose Results & activity above to review output." : "Help explains each tool. Output opens in the activity log below.";
+            ResultsHint.Text = enabled ? "Help explains each tool. Choose Results & activity above to review output." : "Help explains each tool. Summaries and detailed output appear in the activity panel on the right.";
             MainTabs.Padding = new Thickness(enabled ? 12 : 16);
             ResultsPanel.Padding = new Thickness(12);
-            AlignNavigationResults();SidebarQuitButton.Visibility=enabled?Visibility.Visible:Visibility.Collapsed;
-            Grid.SetColumn(ResultsPanel, 0);
-            Grid.SetRow(ResultsPanel, enabled ? 0 : 1);
-            Grid.SetColumnSpan(ResultsPanel, 3);
-            ActivityLogSection.IsExpanded = enabled || Activity.Text.Length > 0;
-            Grid.SetColumnSpan(MainTabs, enabled ? 3 : 1);
-            // Desktop: the navigation runs full height; only the page content makes room for the log.
-            Grid.SetRowSpan(MainTabs, enabled ? 1 : 2);
-            ReserveResultsSpace();
+            SidebarQuitButton.Visibility=enabled?Visibility.Visible:Visibility.Collapsed;
+            UpdateActivityLayout();
             if (enabled)
             {
                 // SelectedContent is the original page: no duplicate controls or execution paths.
@@ -89,13 +82,7 @@ public partial class MainWindow
         if (!enabled) SidebarStatus.Text = "Sidebar is off. These choices do not start maintenance.";
         UpdateSidebarPane();
         TrackSection();
-        if (enabled && busy) ShowSidebarResults();
-    }
-    private void ResultsPanel_SizeChanged(object sender, SizeChangedEventArgs e) => ReserveResultsSpace();
-    private void ReserveResultsSpace()
-    {
-        if (MainTabs is null || ResultsPanel is null) return;
-        MainTabs.Tag = sidebarVisual ? new Thickness(0) : new Thickness(0, 0, 0, ResultsPanel.ActualHeight + ResultsPanel.Margin.Top);
+        if (enabled && busy) ShowSidebarResults(false);
     }
     private void SyncSidebarPage()
     {
@@ -111,6 +98,7 @@ public partial class MainWindow
         bool results = sidebarVisual && SidebarPageChoice.SelectedValue as string == "Results";
         MainTabs.Visibility = results ? Visibility.Collapsed : Visibility.Visible;
         ResultsPanel.Visibility = !sidebarVisual || results ? Visibility.Visible : Visibility.Collapsed;
+        UpdateActivityPageSummary();
         RunButton.Visibility = !results && MainTabs.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
     }
     private void SidebarPage_Changed(object sender, SelectionChangedEventArgs e)
@@ -124,7 +112,7 @@ public partial class MainWindow
         UpdateSidebarPane();
         TrackSection();
     }
-    private void ShowSidebarResults() { ActivityLogSection.IsExpanded = true; if (sidebarVisual) SidebarPageChoice.SelectedValue = "Results"; }
+    private void ShowSidebarResults(bool details = true) { if(details)ActivityLogSection.IsExpanded = true; if (sidebarVisual) SidebarPageChoice.SelectedValue = "Results"; }
     private void SaveSidebar(AppPreferences next)
     {
         try

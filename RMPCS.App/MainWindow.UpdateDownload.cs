@@ -34,7 +34,7 @@ public partial class MainWindow
     internal void ReportFinishedUpdate()
     {
         if (TestMode || UpdateHandoff.Finish(UpdateHandoff.NotePath, AppVersion, DateTime.UtcNow) is not string message) return;
-        UpdateStatus.Text = message; Log(message);
+        UpdateStatus.Text = Status.Text = message; Log(message);
     }
 
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e)

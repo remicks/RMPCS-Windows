@@ -27,11 +27,12 @@ public static class UpdateHandoff
         {
             if (!File.Exists(path)) return null;
             if (new FileInfo(path).Length > 4096) { File.Delete(path); return null; }
-            note = JsonSerializer.Deserialize<UpdateHandoffNote>(File.ReadAllText(path));
+            note = JsonSerializer.Deserialize<UpdateHandoffNote>(File.ReadAllText(path), new JsonSerializerOptions { MaxDepth = 4 });
             File.Delete(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
-        if (note is null || nowUtc - note.StartedUtc > NoteLifetime || nowUtc < note.StartedUtc.AddMinutes(-5)) return null;
+        if (note is null || !ReleaseVersion.TryParse(note.From, out _) || !ReleaseVersion.TryParse(note.To, out _) ||
+            !ReleaseVersion.TryParse(current, out _) || nowUtc - note.StartedUtc > NoteLifetime || note.StartedUtc - nowUtc > TimeSpan.FromMinutes(5)) return null;
         if (Same(current, note.To)) return $"Updated from {note.From} to {note.To}.";
         if (Same(current, note.From)) return $"The update to {note.To} didn't finish, so RMPCS {note.From} is still installed. Open Settings > GitHub updates and choose Install update to try again.";
         return null;

@@ -28,13 +28,13 @@ public partial class MainWindow
             foreach(double width in new[]{160d,250d,360d})
             {
                 layout.ColumnDefinitions[0].Width=new GridLength(width);UpdateLayout();CaptureNavigationWidth(false);
-                Check(Math.Abs(navigationWidth-width)<1 && Math.Abs(ResultsPanel.Margin.Left-width-NavigationLayout.DividerWidth)<1,"resizing navigation keeps the activity log aligned at width "+width);
+                Check(Math.Abs(navigationWidth-width)<1 && ResultsPanel.Margin.Left==0 && ResultsPanel.TranslatePoint(new Point(),WorkspaceLayout).X>=MainTabs.ActualWidth,"resizing navigation keeps the activity panel to the right at width "+width);
             }
             layout.ColumnDefinitions[0].Width=new GridLength(250);UpdateLayout();
             divider.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,PresentationSource.FromVisual(divider),Environment.TickCount,Key.Right){RoutedEvent=Keyboard.KeyDownEvent});
             divider.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,PresentationSource.FromVisual(divider),Environment.TickCount,Key.Right){RoutedEvent=Keyboard.KeyUpEvent});
             await Task.Delay(60);UpdateLayout();
-            Check(Math.Abs(navigationWidth-260)<1 && Math.Abs(ResultsPanel.Margin.Left-268)<1,"keyboard resizing updates the navigation and aligned results panel");
+            Check(Math.Abs(navigationWidth-260)<1 && ResultsPanel.Margin.Left==0,"keyboard resizing updates navigation without adding a bottom log margin");
             SetCareRunning(false);SetBusy(true);RefreshCarePauseControls();
             Check(!pause.IsEnabled,"an unrelated busy check does not enable the scheduled-care navigation switch");SetBusy(false);
             carePausedState=false;SetCareRunning(true);Check(pause.IsEnabled,"a care run enables the known scheduled-care switch");
@@ -50,7 +50,7 @@ public partial class MainWindow
         {
             carePausedState=paused;SetCareRunning(false);SetBusy(false);navigationWidth=originalWidth;preferences=initial;PutPreferenceControls();ApplyPreferences();MainTabs.SelectedIndex=tab;
             if(!sidebarVisual && MainTabs.Template.FindName("NavigationLayout",MainTabs) is Grid grid)grid.ColumnDefinitions[0].Width=new GridLength(originalWidth);
-            AlignNavigationResults();
+            UpdateActivityLayout();
         }
         File.WriteAllText(output,$"{checks} navigation layout/pause UI checks passed. Synthetic care state only; no maintenance or settings writes.\n");
     }

@@ -17,7 +17,7 @@ public partial class MainWindow
     {
         if(sender is not Grid layout)return;
         layout.ColumnDefinitions[0].Width=new GridLength(navigationWidth);
-        AlignNavigationResults();RefreshCarePauseControls();
+        UpdateActivityLayout();RefreshCarePauseControls();
     }
     private void NavigationResize_Delta(object sender,DragDeltaEventArgs e)=>CaptureNavigationWidth(false);
     private void NavigationResize_Completed(object sender,DragCompletedEventArgs e)=>QueueNavigationSave();
@@ -30,14 +30,8 @@ public partial class MainWindow
     {
         if(sidebarVisual || MainTabs.Template.FindName("NavigationLayout",MainTabs) is not Grid layout)return;
         navigationWidth=NavigationLayout.Width(layout.ColumnDefinitions[0].ActualWidth);
-        AlignNavigationResults();
+        UpdateActivityLayout();
         if(save && !TestMode)SettingsStore.SaveNavigationWidth(navigationWidth);
-    }
-    private void AlignNavigationResults()
-    {
-        if(ResultsPanel is null)return;
-        ResultsPanel.Margin=sidebarVisual?new Thickness(0):new Thickness(navigationWidth+NavigationLayout.DividerWidth,10,0,0);
-        ReserveResultsSpace();
     }
     private void SetCareRunning(bool value){careRunning=value;RefreshCarePauseControls();}
 }

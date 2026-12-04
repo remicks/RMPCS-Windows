@@ -9,6 +9,11 @@ public partial class MainWindow
     private readonly HashSet<string> editableStartupLocations=new(StringComparer.Ordinal);
     private IReadOnlyList<StartupLocationItem> startupInventoryItems=[];
     private bool startupLocationsReady;
+    private void StartupOptions_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (StartupRunOptions is not null) StartupRunOptions.MaxHeight = Math.Clamp(StartupRunHost.ActualHeight * .42, 40, 220);
+        if (StartupOtherOptions is not null) StartupOtherOptions.MaxHeight = Math.Clamp(StartupOtherHost.ActualHeight * .42, 40, 220);
+    }
     private string StartupLocation => (StartupLocationTabs?.SelectedItem as TabItem)?.Tag as string ?? "User64";
     private bool StartupRunLocation => StartupLocation is "User64" or "Machine64" or "Machine32";
     private void InitializeStartupLocations()
