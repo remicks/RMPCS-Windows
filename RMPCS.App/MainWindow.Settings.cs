@@ -117,6 +117,7 @@ public partial class MainWindow
     }
     internal async void BeginAutomaticUpdateCheck()
     {
+        ReportFinishedUpdate();
         if (TestMode || !preferences.CheckUpdatesOnLaunch || !SettingsStore.TryClaimAutomaticCheck()) return;
         await CheckUpdatesAsync(preferences.IncludePrereleases);
     }
@@ -139,7 +140,7 @@ public partial class MainWindow
         catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested) UpdateStatus.Text = "GitHub check timed out. Try again or open Releases."; }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or System.IO.InvalidDataException or System.IO.IOException)
         { UpdateStatus.Text = "Update checking could not complete. Check your connection or open the official Releases page. No update status was confirmed."; }
-        finally { checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; DownloadUpdateButton.IsEnabled = updateNewer && !busy; }
+        finally { checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer && !busy; }
     }
     private void OpenUpdate_Click(object sender, RoutedEventArgs e) { if (updateOffer is not null) OpenLink(updateOffer.Url); }
     private void Releases_Click(object sender, RoutedEventArgs e) => OpenLink(ProductInfo.Releases);

@@ -92,10 +92,10 @@ public partial class MainWindow
         }
         else Check(false, "Desktop navigation and page frame are present");
         // v0.14.8 sections: present, read-only by default, and the update download stays off in test sessions.
-        Check(!DownloadUpdateButton.IsEnabled && !RunUpdateButton.IsEnabled && DriveHealthText.Text == "Not checked yet." && DriveHealthText.IsReadOnly && StartupInventoryList.IsReadOnly && StartupInventoryList.Columns.Count == 3 && StartupInventoryWindowsTasks.IsChecked != true, "new update, drive health and startup sections start idle and read-only");
+        Check(!InstallUpdateButton.IsEnabled && DriveHealthText.Text == "Not checked yet." && DriveHealthText.IsReadOnly && StartupInventoryList.IsReadOnly && StartupInventoryList.Columns.Count == 3 && StartupInventoryWindowsTasks.IsChecked != true, "new update, drive health and startup sections start idle and read-only");
         var offer = new ReleaseOffer("v99.0.0", ProductInfo.Releases + "/tag/v99.0.0", "", new ReleaseVersion(99, 0, 0, ""), false, [new("RMPCS-Setup-99.0.0-x64.exe", UpdatePackage.AssetUrl("v99.0.0", "RMPCS-Setup-99.0.0-x64.exe"), 10)]);
         ResetUpdateDownload(offer, true);
-        Check(!DownloadUpdateButton.IsEnabled && DownloadStatus.Text.Contains("v99.0.0"), "a newer release with a setup offers download outside test sessions only");
+        Check(!InstallUpdateButton.IsEnabled && (string)InstallUpdateButton.Content == "Install v99.0.0" && DownloadStatus.Text.Contains("opens again"), "a newer release with a setup offers one-step install outside test sessions only");
         ResetUpdateDownload(null, false);
         Check(CrashDetailsButton.IsEnabled && CrashDetailsText.IsReadOnly && RestartStatusText.Text == "Not checked yet." && RestartStatusText.IsReadOnly && UsageResults.Text == "Not analyzed yet." && UsageResults.IsReadOnly &&
               IntegrityStatus.Text == "Not checked yet." && !IntegrityRepairButton.IsEnabled && MainTabs.Items.Count == AppPreferences.Pages.Length, "crash details, restart status, disk breakdown and installed-files sections start idle and read-only");

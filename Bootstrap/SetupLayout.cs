@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 
 namespace RMPCS.Bootstrap
@@ -146,6 +147,25 @@ namespace RMPCS.Bootstrap
             if(code==3010)runAfter.Checked=false;
             summary.Text="Desktop shortcut: "+(desktopChoice.Checked?"Yes":"No")+"\nStart Menu entry: "+(menuChoice.Checked?"Yes":"No")+"\nAdministrator prompt: "+"Required at every launch"+"\n"+sensorSummary+(code==3010?"\nRestart Windows before opening RMPCS. Automatic launch is disabled.":"");
             ShowPage(3);cancel.Text="Close";
+            if(Program.UpdateMode&&code==0)
+            {
+                try{Process.Start(new ProcessStartInfo(InstalledExe()){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(InstalledExe())});BeginInvoke((Action)Close);} // queued: setup is still marked busy until this step returns
+                catch(Exception ex){summary.Text+="\nRMPCS is updated but could not reopen: "+ex.Message+" Open it from the Start Menu.";}
+            }
+        }
+        // RMPCS hands an update here and closes. Wait for it to exit, then install with the saved shortcut choices
+        // (ReadChoice) without the welcome and options pages. Failures stay on screen with Retry, as in normal setup.
+        internal async Task UpdateAsync()
+        {
+            ShowPage(2); heading.Text="Updating RMPCS"; caption.Text="Installing RMPCS "+Program.VersionLabel+" with your current choices. RMPCS reopens when it finishes.";
+            for(int i=0;i<60&&RmpcsRunning();i++){status.Text="Waiting for RMPCS to close...";await Task.Delay(1000);}
+            if(RmpcsRunning()){ShowPage(1);status.Text="RMPCS is still running. Quit RMPCS from its tray menu, then choose Install.";return;}
+            await ContinueAsync();
+        }
+        private static bool RmpcsRunning()
+        {
+            foreach(var running in Process.GetProcessesByName("RMPCS"))using(running)if(!running.HasExited)return true;
+            return false;
         }
     }
 }

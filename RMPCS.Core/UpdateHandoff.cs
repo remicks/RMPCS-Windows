@@ -1,0 +1,41 @@
+using System.Text.Json;
+
+namespace RMPCS.Core;
+
+// v1.0.3 one-step updates. RMPCS verifies the release's setup, starts it with --update and closes. Setup
+// (1.0.3 or newer) then installs with the saved shortcut choices and reopens RMPCS. A small note in
+// %LocalAppData%\RMPCS records the hand-off so the next launch can say whether the update finished.
+public sealed record UpdateHandoffNote(string From, string To, DateTime StartedUtc);
+
+public static class UpdateHandoff
+{
+    public const string SetupArgument = "--update";
+    public static readonly TimeSpan NoteLifetime = TimeSpan.FromDays(7);
+    public static string NotePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "update-handoff.json");
+
+    public static void Write(string path, string from, string to, DateTime nowUtc)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, JsonSerializer.Serialize(new UpdateHandoffNote(from, to, nowUtc)));
+    }
+
+    // Reads and removes the note. Returns what to tell the user, or null when there is nothing to say.
+    public static string? Finish(string path, string current, DateTime nowUtc)
+    {
+        UpdateHandoffNote? note;
+        try
+        {
+            if (!File.Exists(path)) return null;
+            if (new FileInfo(path).Length > 4096) { File.Delete(path); return null; }
+            note = JsonSerializer.Deserialize<UpdateHandoffNote>(File.ReadAllText(path));
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
+        if (note is null || nowUtc - note.StartedUtc > NoteLifetime || nowUtc < note.StartedUtc.AddMinutes(-5)) return null;
+        if (Same(current, note.To)) return $"Updated from {note.From} to {note.To}.";
+        if (Same(current, note.From)) return $"The update to {note.To} didn't finish, so RMPCS {note.From} is still installed. Open Settings > GitHub updates and choose Install update to try again.";
+        return null;
+    }
+
+    private static bool Same(string a, string b) => string.Equals(a.TrimStart('v'), b.TrimStart('v'), StringComparison.OrdinalIgnoreCase);
+}

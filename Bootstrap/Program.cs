@@ -48,6 +48,9 @@ namespace RMPCS.Bootstrap
                 {if(source==null||source.Length<=0||source.Length>200L*1024*1024)throw new InvalidDataException("Missing or oversized embedded prerequisite.");await source.CopyToAsync(output);}
             }
         }
+        // Set by "--update" when RMPCS hands an update to this setup: keep the installed choices, install, then reopen RMPCS.
+        internal static bool UpdateMode;
+        internal static bool UpdateRequested(string[] args) { return args.Length == 1 && args[0] == "--update"; }
         internal static string VersionLabel { get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(3); } }
         internal static bool SameProductInstalled() { return BootstrapPolicy.RequiresRepair(MsiQueryProductStateW(PackageIdentity.ProductCode)); }
         [DllImport("msi.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] private static extern int MsiQueryProductStateW(string productCode);
@@ -149,12 +152,13 @@ namespace RMPCS.Bootstrap
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             bool smoke = Array.IndexOf(args, "--smoke-test") >= 0;
             bool progressCheck=args.Length==2&&args[0]=="--progress-ui-check";
+            UpdateMode = Installer && UpdateRequested(args);
             bool preview = args.Length == 2 && (args[0] == "--ui-preview" || args[0] == "--ui-preview-options" || args[0] == "--ui-preview-finish" || args[0] == "--ui-preview-progress");
             try
             {
                 if (Installer && !smoke && !preview && !progressCheck && !SetupForm.IsElevated)
                 {
-                    using(var elevated=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location) {UseShellExecute=true,Verb="runas",WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory}))
+                    using(var elevated=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location) {UseShellExecute=true,Verb="runas",WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory,Arguments=UpdateMode?"--update":""}))
                     {if(elevated==null)throw new IOException("Setup could not start.");elevated.WaitForExit();return elevated.ExitCode;}
                 }
                 if (!Installer && !smoke && !preview && !progressCheck && Array.IndexOf(args, "--setup") < 0 && RuntimePresent())
@@ -175,6 +179,7 @@ namespace RMPCS.Bootstrap
                         catch(Exception ex){checkExit=1;File.WriteAllText(args[1],ex.ToString());}
                         finally {form.EndProgressCheck();form.Close();}
                     }));};
+                    if(UpdateMode && !smoke && !preview && !progressCheck)form.Shown+=delegate { form.BeginInvoke((Action)(async delegate { await form.UpdateAsync(); })); };
                     if(preview && args[0]=="--ui-preview-options")form.PreviewPage(1);
                     if(preview && args[0]=="--ui-preview-finish")form.PreviewPage(3);
                     if(preview && args[0]=="--ui-preview-progress")form.PreviewPage(2);
@@ -205,6 +210,7 @@ namespace RMPCS.Bootstrap
                 check(arguments.Contains("CREATE_DESKTOP="+((mask&1)!=0?"1":"0")) && arguments.Contains("CREATE_STARTMENU="+((mask&2)!=0?"1":"0")) && arguments.Contains("ALWAYS_ADMIN=1") && !arguments.Contains("RUN_AFTER"));
                 check(!arguments.Contains("REINSTALL")&&SetupChoices.MsiArguments(@"C:\safe path\RMPCS.msi",(mask&1)!=0,(mask&2)!=0,(mask&4)!=0,true).EndsWith(" REINSTALL=ALL REINSTALLMODE=omus"));
             }
+            check(UpdateRequested(new[]{"--update"})&&!UpdateRequested(new string[0])&&!UpdateRequested(new[]{"--update","x"})&&!UpdateRequested(new[]{"--UPDATE"}));
             bool badPath=false;try{SetupChoices.MsiArguments("bad\"path",true,true,true);}catch(ArgumentException){badPath=true;}check(badPath);
             bool rejected = false; try { BootstrapPolicy.ParseManifest("../bad.exe|" + new string('a', 64)); } catch (InvalidDataException) { rejected = true; } check(rejected);
             using (var bytes = new MemoryStream(new byte[] {1,2,3})) check(BootstrapPolicy.Hash(bytes, true) != BootstrapPolicy.RuntimeSha512);

@@ -290,12 +290,12 @@
 <TextBlock x:Name="UpdatesHeading" Text="Review available releases" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="AutoUpdatesChoice" Content="Check for updates when RMPCS starts"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="PreviewUpdatesChoice" Content="Include preview releases"/>
-     <TextBlock Text="Automatic checks are off by default and run at most once every 24 hours. Current RMPCS releases are previews. Checks contact api.github.com without credentials; no PC reports or logs are sent. Updates are never downloaded or installed automatically." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12"/>
+     <TextBlock Text="Automatic checks are off by default and run at most once every 24 hours. Checks contact api.github.com without credentials; no PC reports or logs are sent. Updates are only downloaded and installed when you choose Install update." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12"/>
      <WrapPanel><Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="CheckUpdates_Click"/><Button Content="All releases" Click="Releases_Click"/></WrapPanel>
      <TextBlock x:Name="UpdateStatus" Text="Not checked this session." TextWrapping="Wrap" Margin="0,12,0,10"/>
      <Button x:Name="OpenUpdateButton" Content="Open matching release" IsEnabled="False" Click="OpenUpdate_Click" Margin="0,0,0,10"/>
-     <WrapPanel><Button x:Name="DownloadUpdateButton" Content="Download and verify setup" IsEnabled="False" Click="DownloadUpdate_Click"/><Button x:Name="RunUpdateButton" Content="Run verified setup" IsEnabled="False" Click="RunUpdate_Click"/></WrapPanel>
-     <TextBlock x:Name="DownloadStatus" Text="When a newer release is found, RMPCS can download its setup and check it against that release's published SHA-256 list before you run it. Nothing installs on its own." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
+     <Button x:Name="InstallUpdateButton" Content="Install update" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="InstallUpdate_Click" HorizontalAlignment="Left"/>
+     <TextBlock x:Name="DownloadStatus" Text="When a newer release is found, Install update downloads it, checks it against the release's published SHA-256 list, installs it and reopens RMPCS. Nothing installs without your OK." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
      <Expander Header="What changed in this release" Foreground="{DynamicResource MutedBrush}"><TextBox x:Name="UpdateNotes" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/></Expander>
      </StackPanel></Expander>
      <Expander x:Name="InstallationSection" Header="Installation &amp; automation"><StackPanel>

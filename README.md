@@ -1,4 +1,8 @@
-# RMPCS 1.0.2 - Rusty's PC Toolkit
+# RMPCS 1.0.3 - Rusty's PC Toolkit
+
+## One-step updates v1.0.3
+
+**Settings > GitHub updates > Install update** now does the whole update in one step, like RustyLlama: download, SHA-256 check, close, install with your current shortcut choices, and reopen RMPCS. When it reopens, RMPCS shows "Updated from" the old version.
 
 ## Update fix v1.0.2
 
@@ -147,7 +151,7 @@ Versioning: future updates increment only the third number (0.14.10 -> 0.14.11) 
 ## Problem reports, verified updates, drive health and startup coverage v0.14.8
 
 - **Problem reports:** if RMPCS hits an unexpected error it saves a local report and keeps running; if the window stops responding for more than three seconds, that is recorded too. Reports (`RMPCS-problem-*.txt`) appear in History with the version, page, recent actions and error details. Nothing is uploaded.
-- **Verified update download:** after Check for updates finds a newer release, **Download and verify setup** saves its setup in a folder only administrators can change and checks it against the release's published `SHA256SUMS.txt`. **Run verified setup** checks it again, closes RMPCS and opens setup. Nothing installs on its own, and a mismatch is deleted.
+- **One-step updates:** after Check for updates finds a newer release, **Install update** downloads its setup to a folder only administrators can change and checks it against the release's published `SHA256SUMS.txt` (a mismatch is deleted). It then closes RMPCS and runs setup in update mode, which keeps your shortcut choices, installs and reopens RMPCS. Nothing installs without your OK.
 - **Drive health (Drive care):** read-only list of each physical drive with Windows' health status and, where the drive reports them, wear, temperature, read/write errors and powered-on hours.
 - **Other startup locations (Startup apps):** read-only list showing whether Windows (Task Manager) has turned each Run entry off, startup-folder shortcuts, and scheduled tasks that run at sign-in or startup.
 - **Before and after:** run summaries now also compare temporary-file totals and drive health before and after each manual or scheduled run.
