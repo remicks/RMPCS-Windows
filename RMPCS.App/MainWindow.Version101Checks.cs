@@ -13,12 +13,12 @@ public partial class MainWindow
         int checks = 0; void Check(bool ok, string name) { if (!ok) throw new InvalidDataException(name); checks++; }
         int tab = MainTabs.SelectedIndex;
 
-        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Maintenance"); UpdateLayout();
+        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Maintenance");RevealToolTab(PreviousWindowsButton); UpdateLayout();
         Check(PreviousWindowsButton.IsVisible && StorageSettingsButton.IsVisible && PreviousWindowsText.IsReadOnly && PreviousWindowsText.Text == "Not checked yet.", "Previous Windows files appear on Clean up & repair, read-only and not yet checked");
         PreviousWindows_Click(this, new()); StorageSettings_Click(this, new());
         Check(PreviousWindowsText.Text == "Not checked yet." && !busy, "Isolated UI mode never measures folders or opens Settings");
 
-        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "FileCleanup"); UpdateLayout();
+        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "FileCleanup");RevealToolTab(OldInstallerButton); UpdateLayout();
         Check(OldInstallerButton.IsVisible && OldInstallerRows.Items.Count == 0 && OldInstallerStatus.Text == "No search has run.", "Old installers appear on Disk cleanup with no results yet");
         OldInstallerScan_Click(this, new()); OldInstallerRemove_Click(this, new());
         Check(oldInstallerScan is null && OldInstallerRows.Items.Count == 0 && OldInstallerStatus.Text == "No search has run.", "Isolated UI mode never reads Downloads or recycles installers");

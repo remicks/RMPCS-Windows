@@ -88,7 +88,7 @@ public partial class MainWindow : Window
         TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
         SettingsPanel.IsEnabled = SettingsSaveFooter.IsEnabled = OverlaySaveFooter.IsEnabled = OverlayPanel.IsEnabled = !value;
-        FileCleanupPanel.IsEnabled=ComponentCleanupPanel.IsEnabled=DriverPanel.IsEnabled=LeftoverPanel.IsEnabled=!value;
+        CareToolsLayout.IsEnabled=FileCleanupPanel.IsEnabled=ComponentCleanupPanel.IsEnabled=DriverPanel.IsEnabled=LeftoverPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;
         UndoAdminButton.IsEnabled = false;
@@ -96,14 +96,14 @@ public partial class MainWindow : Window
         InstalledAdminChoice.IsChecked = true;
         ApplyAdminPreference.IsEnabled = InstalledAdminChoice.IsEnabled = false;
 
-        RunButton.IsEnabled = AutomationPanel.IsEnabled = !value && admin;
+        RunButton.IsEnabled = ScheduleSaveFooter.IsEnabled = AutomationPanel.IsEnabled = !value && admin;
         CareButton.IsEnabled = !value;
         AutostartSwitch.IsEnabled=ScheduleEnabledSwitch.IsEnabled=!value&&admin&&automationStatusKnown&&TaskSchedulerService.IsInstalled;
         StopButton.IsEnabled = value;
         StopButton.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         Progress.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = value;
-        UpdateDriveControls();
+        UpdateDriveControls();RefreshAppActions();
     }
     private bool Confirm(string text) => Dialogs.Show(this, text, "RMPCS", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     private MaintenancePlan SelectedPlan() => new()
@@ -131,7 +131,7 @@ public partial class MainWindow : Window
     }
     private void SelectCare_Click(object sender, RoutedEventArgs e) => ApplyPlan(MaintenancePlan.Care);
     private void SelectBatch_Click(object sender, RoutedEventArgs e) { ApplyPlan(MaintenancePlan.FullBatch); AdvancedOptions.IsExpanded = true; Status.Text = "Full batch selected. Review advanced tasks and reboot before running."; }
-    private void Care_Click(object sender, RoutedEventArgs e) { if(busy)return;ApplyPlan(MaintenancePlan.Care);MainTabs.SelectedIndex=1;Status.Text="Review the selected tasks, then choose Run selected tasks. Nothing has run yet."; }
+    private void Care_Click(object sender, RoutedEventArgs e) { if(busy)return;ApplyPlan(MaintenancePlan.Care);CareToolTabs.SelectedIndex=0;MainTabs.SelectedIndex=1;Status.Text="Review the selected tasks, then choose Run selected tasks. Nothing has run yet."; }
     private async void Run_Click(object sender, RoutedEventArgs e) => await StartPlanAsync(SelectedPlan());
     private async Task StartPlanAsync(MaintenancePlan plan)
     {

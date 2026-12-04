@@ -12,6 +12,7 @@ public partial class MainWindow
         int checks = 0; void Check(bool ok, string name) { if (!ok) throw new InvalidDataException(name); checks++; }
         int tab = MainTabs.SelectedIndex; var plan = SelectedPlan(); bool advanced = AdvancedOptions.IsExpanded;
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Maintenance"); UpdateLayout();
+        RevealToolTab(ComponentAnalyzeButton);UpdateLayout();
         Check(ComponentCleanupPanel.IsVisible && ComponentAnalyzeButton.IsVisible && ComponentCleanButton.IsVisible, "Component cleanup appears on Clean up & repair");
         Check(ComponentStoreChoice.IsChecked != true && DeliveryCacheChoice.IsChecked != true && UpdateDownloadsChoice.IsChecked != true, "No component cleanup item starts selected");
         SelectBatch_Click(this, new()); SelectCare_Click(this, new());
@@ -26,7 +27,8 @@ public partial class MainWindow
         Check(ComponentCleanupPanel.IsEnabled, "Component cleanup recovers when idle");
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "FileCleanup"); UpdateLayout();
-        Check(ShortcutScanButton.IsVisible && ShortcutRemoveButton.IsVisible && EmptyScanButton.IsVisible && EmptyRemoveButton.IsVisible, "Broken shortcut and empty folder tools appear on Disk cleanup");
+        RevealToolTab(ShortcutScanButton);UpdateLayout();Check(ShortcutScanButton.IsVisible && ShortcutRemoveButton.IsVisible,"Shortcut actions are reachable");
+        RevealToolTab(EmptyScanButton);UpdateLayout();Check(EmptyScanButton.IsVisible && EmptyRemoveButton.IsVisible,"Empty-folder actions are reachable");
         Check(shortcutScan is null && emptyFolderScan is null && ShortcutRows.Items.Count == 0 && EmptyFolderRows.Items.Count == 0, "Both finders start without a scan");
         string shortcutText = ShortcutStatus.Text, folderText = EmptyFolderStatus.Text;
         ShortcutScan_Click(this, new()); ShortcutRemove_Click(this, new()); EmptyScan_Click(this, new()); EmptyRemove_Click(this, new());

@@ -1,4 +1,10 @@
-# RMPCS 1.0.4 - Rusty's PC Toolkit
+# RMPCS 1.0.5 - Rusty's PC Toolkit
+
+## App selection and category layouts v1.0.5
+
+Installed apps uses checkboxes, dedicated Apps / Leftovers / Updates / Details / Report tabs and fixed action buttons. Multiple selections form a queue: each external command is confirmed separately and runs as the normal desktop user, with an explicit finish/next step between apps. Updates are selected by their displayed WinGet IDs; checked-inventory filtering uses exact reported name/version matches and is not an identity guarantee.
+
+Disk cleanup, care, drives, recovery and troubleshooting have separate tool tabs with fixed action bars. Schedule saving remains visible outside the scroll area. Every tool remains opt-in.
 
 ## Activity sidebar v1.0.4
 

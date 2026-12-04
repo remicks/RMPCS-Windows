@@ -23,6 +23,7 @@ public partial class MainWindow
         Check(HealthStepsPanel.Visibility == Visibility.Collapsed, "Next steps clear again");
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Diagnostics"); UpdateLayout();
+        RevealToolTab(CrashDetailsText);UpdateLayout();
         Check(double.IsNaN(CrashDetailsText.Height) && CrashDetailsText.MaxHeight == 320 && CrashDetailsText.ActualHeight < 200, "Crash details size to their content instead of a large empty box");
         string crashText = CrashDetailsText.Text;
         CrashDetailsText.Text = CrashHistory.Format([new(DateTime.UtcNow, "crash", "Fixture.exe", "module nvwgf2umx.dll"), new(DateTime.UtcNow.AddDays(-1), "crash", "Fixture.exe", "module nvwgf2umx.dll")], [], 30, []); UpdateLayout();
@@ -30,6 +31,7 @@ public partial class MainWindow
         CrashDetailsText.Text = crashText;
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "FileCleanup"); UpdateLayout();
+        RevealToolTab(UsageFolder);UpdateLayout();
         Check(UsageFolder.Text.Length == 0 && UsageFolder.Visibility == Visibility.Collapsed, "No empty folder box shows before a folder is chosen");
         UsageFolder.Text = @"C:\Fixture"; UpdateLayout();
         Check(UsageFolder.Visibility == Visibility.Visible, "The chosen folder shows once picked");

@@ -24,7 +24,7 @@ public partial class MainWindow
         bool expanded = ActivityLogSection.IsExpanded;
         double width = WorkspaceLayout.ActualWidth;
         // Keep at least 320 scaled pixels for the page, after the user's navigation width.
-        double room = Math.Max(0, width - navigationWidth - NavigationLayout.DividerWidth - 320 - 12);
+        double room = Math.Max(0, width - navigationWidth - NavigationLayout.DividerWidth - (MainTabs.SelectedIndex==12?400:320) - 12);
         ActivityPanelColumn.Width = new GridLength(sidebarVisual ? 0 : Math.Min(expanded ? 380 : 220, room));
         ActivityGapColumn.Width = new GridLength(sidebarVisual ? 0 : 12);
         System.Windows.Controls.Grid.SetColumn(ResultsPanel, sidebarVisual ? 0 : 2);
@@ -58,15 +58,18 @@ public partial class MainWindow
     {
         if (ActivityPageCard is null) return;
         // Reuse each page's actual status; do not guess success from technical output.
-        System.Windows.Controls.TextBlock? source = MainTabs.SelectedIndex switch
+        FrameworkElement? source = MainTabs.SelectedIndex switch
         {
             2 => ScheduleStatus, 3 => StartupRunLocation ? StartupListStatus : StartupInventoryStatus, 5 => PreferencesStatus,
-            7 => DiagnosticStatus, 8 => ProtectionStatus, 9 => DriveStatus,
-            10 => FileToolsStatus, 11 => OverlayStatus, 12 => AppsStatus, _ => null
+            7 => DiagnosticStatus, 8 => RecoveryTools.SelectedIndex==1?DriverStatus:RestorePointStatus, 9 => DriveStatus,
+            10 => FileToolTabs.SelectedIndex switch {0=>UsageResults,1=>FileToolsStatus,2=>CacheStatus,3=>ShortcutStatus,4=>EmptyFolderStatus,5=>LargeFileStatus,_=>OldInstallerStatus},
+            11 => OverlayStatus, 12 => AppsSections.SelectedIndex switch{1=>LeftoverStatus,2 or 4=>ThirdPartyActionStatus,_=>AppsStatus}, _ => null
         };
         if (sidebarVisual && SidebarPageChoice.SelectedValue as string == "Results") source = null;
         ActivityPageCard.Visibility = source is null ? Visibility.Collapsed : Visibility.Visible;
         BindingOperations.ClearBinding(ActivityPageStatus, System.Windows.Controls.TextBlock.TextProperty);
         if (source is not null) ActivityPageStatus.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new Binding("Text") { Source = source, Mode = BindingMode.OneWay });
     }
+    private void ToolSection_Changed(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
+    {if(ReferenceEquals(e.Source,sender))UpdateActivityPageSummary();}
 }

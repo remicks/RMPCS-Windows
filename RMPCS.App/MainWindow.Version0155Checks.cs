@@ -21,6 +21,7 @@ public partial class MainWindow
         SignInRows.ItemsSource = null; SignInImpact.IsExpanded = false;
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Apps"); UpdateLayout();
+        RevealToolTab(LeftoverChoices);UpdateLayout();
         Check(LeftoverChoices.IsVisible && !LeftoverChoices.IsEnabled && leftoverChoices.Count == 0, "The leftover app picker starts empty");
         RememberInstalledApps([new("Fixture", "1", "Fixture Co", "Machine", "Registry", "", null, "fixture")], true);
         Check(leftoverChoices.Count == 0, "Isolated UI mode never reads or writes the installed-app memory");
@@ -33,6 +34,7 @@ public partial class MainWindow
         Check(!LeftoverChoices.IsEnabled && !LeftoverScanButton.IsEnabled, "No choices disables the leftover review");
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "FileCleanup"); UpdateLayout();
+        RevealToolTab(LargeScanButton);UpdateLayout();
         Check(LargeScanButton.IsVisible && LargeRemoveButton.IsVisible && LargeFileSize.SelectedIndex == 1 && LargeFileMinimum == 500L << 20, "Large files appear on Disk cleanup, starting at 500 MB");
         Check(LargeFileRoots().Any(r => r.Label == "Documents") && LargeFileRoots().Length >= 5, "Large files cover Documents and the other personal folders");
         string largeText = LargeFileStatus.Text; LargeScan_Click(this, new()); LargeRemove_Click(this, new());

@@ -14,6 +14,7 @@ public partial class MainWindow
         int tab = MainTabs.SelectedIndex;
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Drives"); UpdateLayout();
+        RevealToolTab(OptimizationHistoryButton);UpdateLayout();
         Check(OptimizationHistoryButton.IsVisible && OptimizationHistoryButton.IsEnabled && OptimizationHistoryText.IsReadOnly && OptimizationHistoryText.Text == "Not checked yet.", "Optimization history appears on Drive care, read-only and not yet read");
         OptimizationHistory_Click(this, new());
         Check(OptimizationHistoryText.Text == "Not checked yet." && OptimizationHistoryButton.IsEnabled, "Isolated UI mode never reads the optimization log");
@@ -22,6 +23,7 @@ public partial class MainWindow
         OptimizationHistoryText.Text = "Not checked yet.";
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Diagnostics"); UpdateLayout();
+        RevealToolTab(WifiButton);UpdateLayout();
         Check(WifiButton.IsVisible && WifiButton.IsEnabled && WifiText.IsReadOnly && WifiText.Text == "Not checked yet.", "Wi-Fi details appear on Troubleshooting, read-only and not yet read");
         Wifi_Click(this, new());
         Check(WifiText.Text == "Not checked yet." && WifiButton.IsEnabled, "Isolated UI mode never queries Wi-Fi adapters");

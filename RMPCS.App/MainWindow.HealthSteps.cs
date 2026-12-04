@@ -33,9 +33,19 @@ public partial class MainWindow
     {
         int page = Array.IndexOf(AppPreferences.Pages, step.Page);
         if (page < 0 || FindName(step.Control) is not FrameworkElement target) return false;
-        MainTabs.SelectedIndex = page; UpdateLayout();
+        MainTabs.SelectedIndex = page; RevealToolTab(target); UpdateLayout();
         target.BringIntoView(); target.Focus();
         Status.Text = $"Opened {PageCatalog.All.FirstOrDefault(p => p.Key == step.Page)?.Label ?? step.Page}. Nothing was started; choose the highlighted tool when you're ready.";
         return true;
+    }
+    private void RevealToolTab(FrameworkElement target)
+    {
+        if(ReferenceEquals(target,ThirdPartyButton)||ReferenceEquals(target,ThirdPartyUpdateButton))AppsSections.SelectedIndex=2;
+        if(ReferenceEquals(target,LeftoverRemoveButton))AppsSections.SelectedIndex=1;
+        var tabs=new List<TabItem>();
+        for(DependencyObject? parent=target;parent is not null;parent=LogicalTreeHelper.GetParent(parent))
+            if(parent is TabItem tab)tabs.Add(tab);
+        foreach(var tab in tabs.AsEnumerable().Reverse())
+            if(ItemsControl.ItemsControlFromItemContainer(tab) is TabControl owner)owner.SelectedItem=tab;
     }
 }

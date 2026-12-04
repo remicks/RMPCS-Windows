@@ -16,27 +16,27 @@ public partial class MainWindow
     private static readonly TimeSpan WingetReportLifetime = TimeSpan.FromMinutes(30);
     internal bool appActionStarted; // set only when a real launch happened; checked by isolated UI checks
 
-    private void AppsUninstall_Click(object sender, RoutedEventArgs e)
+    private bool TryUninstall(InstalledApp app)
     {
-        if (AppsList.SelectedItem is not InstalledApp app) { AppsActionStatus.Text = "Select an app in the list first."; return; }
-        if (TestMode) { AppsActionStatus.Text = "Isolated check: uninstallers are not started."; return; }
+        if (TestMode) { AppsActionStatus.Text = "Isolated check: uninstallers are not started."; return false; }
         UninstallEntry? entry;
         try { entry = UninstallCommand.IsPackaged(app) ? new("", "", false, false) : AppActionLauncher.ReadEntry(app); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { AppsActionStatus.Text = "The app's uninstall registration could not be read: " + ex.Message; return; }
-        if (entry is null) { AppsActionStatus.Text = $"{app.Name} is no longer registered. Read installed apps again to refresh the list."; return; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { AppsActionStatus.Text = "The app's uninstall registration could not be read: " + ex.Message; return false; }
+        if (entry is null) { AppsActionStatus.Text = $"{app.Name} is no longer registered. Read installed apps again to refresh the list."; return false; }
         var (plan, problem) = UninstallCommand.Plan(app, entry, AppActionLauncher.System32, File.Exists);
         if (plan is null)
         {
             AppsActionStatus.Text = problem!;
-            if (!UninstallCommand.IsRmpcs(app) && Confirm(problem + "\n\nOpen Windows Settings > Apps > Installed apps instead? You can uninstall it there.")) LaunchAppAction(new(UninstallCommand.SettingsPage, "", AppActionLauncher.System32), "Opened Windows Installed apps settings.");
-            return;
+            if (!UninstallCommand.IsRmpcs(app) && Confirm(problem + "\n\nOpen Windows Settings > Apps > Installed apps instead? You can uninstall it there.")) return LaunchAppAction(new(UninstallCommand.SettingsPage, "", AppActionLauncher.System32), "Opened Windows Installed apps settings.");
+            return false;
         }
         if (!Confirm($"Start the uninstaller for {app.Name}?\n\nCommand:\n{plan.Display}\n\n" +
             "It runs as your normal Windows account, not as administrator. The app's own uninstaller opens, and if it needs administrator rights Windows asks you in its own prompt. " +
-            "RMPCS doesn't choose options in it, run it silently or remove anything itself.\n\nClose the app and save your work first.")) return;
-        if (!LaunchAppAction(plan, $"Started the uninstaller for {app.Name} as the signed-in user: {plan.Display}")) return;
+            "RMPCS doesn't choose options in it, run it silently or remove anything itself.\n\nClose the app and save your work first.")) return false;
+        if (!LaunchAppAction(plan, $"Started the uninstaller for {app.Name} as the signed-in user: {plan.Display}")) return false;
         AppsActionStatus.Text = $"The uninstaller for {app.Name} was started. Finish it in its own window. RMPCS will notice when {app.Name} leaves the installed-apps list.";
         _ = WatchUninstall(app);
+        return true;
     }
 
     private bool LaunchAppAction(LaunchPlan plan, string log)
@@ -66,31 +66,33 @@ public partial class MainWindow
             AppsActionStatus.Text = $"{app.Name} is still registered after 30 minutes. If you cancelled its uninstaller, nothing was removed. Read installed apps again to refresh the list.";
         }
         catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception)
+        { AppsActionStatus.Text="The app's removal could not be verified. Finish or close its own window, then choose Finished / next app. Read apps again to refresh the inventory.";Log("Uninstall registration check unavailable: "+ex.Message); }
         finally { if (ReferenceEquals(uninstallWatch, watch)) { uninstallWatch = null; } watch.Dispose(); }
     }
 
     private void ShowWingetUpdates(string output)
     {
         var (rows, skipped) = WingetReport.Parse(output);
-        wingetUpdates = rows; wingetReportTime = DateTime.UtcNow;
-        ThirdPartyList.ItemsSource = rows;
+        wingetUpdates = rows.DistinctBy(u=>u.Id).ToArray(); wingetReportTime = DateTime.UtcNow;
+        pickedUpdates.Clear();RefreshUpdateRows();
         ThirdPartyActionStatus.Text = rows.Count == 0
             ? (skipped > 0 ? $"WinGet listed updates, but RMPCS couldn't read {skipped} row(s) exactly, so none can be started from here. Use the report below or the app's own updater." : "No updates RMPCS can start from this report. The full report is below.")
-            : $"{rows.Count} update(s) can be started from here." + (skipped > 0 ? $" {skipped} row(s) couldn't be read exactly and are left out; see the full report below." : "") + " Select one and choose Update selected app.";
+            : $"{rows.Count} update(s) can be started from here." + (skipped > 0 ? $" {skipped} row(s) couldn't be read exactly and are left out; see the full report below." : "") + " Check apps and choose Update checked.";
+        if(updateScope is not null)ThirdPartyActionStatus.Text=$"{ThirdPartyList.Items.Count} exact name/version matches for {updateScope.Length} checked app(s). Matches are not proof of identity; review each WinGet ID before choosing it. Missing matches do not mean the apps are current. Show all reported updates to review the complete list.";
     }
 
-    private void ThirdPartyUpdate_Click(object sender, RoutedEventArgs e)
+    private bool TryUpdate(WingetUpdate update)
     {
-        if (ThirdPartyList.SelectedItem is not WingetUpdate update) { ThirdPartyActionStatus.Text = "Check for updates, then select one in the list first."; return; }
-        if (TestMode) { ThirdPartyActionStatus.Text = "Isolated check: WinGet is not started."; return; }
-        if (DateTime.UtcNow - wingetReportTime > WingetReportLifetime) { ThirdPartyActionStatus.Text = "This list is more than 30 minutes old. Check for updates again first."; return; }
+        if (TestMode) { ThirdPartyActionStatus.Text = "Isolated check: WinGet is not started."; return false; }
+        if (DateTime.UtcNow - wingetReportTime > WingetReportLifetime) { ThirdPartyActionStatus.Text = "This list is more than 30 minutes old. Check for updates again first."; return false; }
         LaunchPlan plan;
         try { plan = WingetReport.UpgradePlan(AppActionLauncher.System32, update); }
-        catch (ArgumentException) { ThirdPartyActionStatus.Text = "This package identifier can't be used safely. Update the app from its own updater."; return; }
+        catch (ArgumentException) { ThirdPartyActionStatus.Text = "This package identifier can't be used safely. Update the app from its own updater."; return false; }
         if (!Confirm($"Update {update.Name} from {update.Installed} to {update.Available}?\n\nCommand:\n{plan.Display}\n\n" +
-            "A console window opens as your normal Windows account, not as administrator. WinGet downloads the installer from the winget source, checks its hash and opens it interactively. " +
-            "If WinGet asks you to accept source or package agreements, read and answer them yourself in that window; RMPCS never accepts them for you. If the installer needs administrator rights, Windows asks you in its own prompt.\n\nClose the app and save your work first.")) return;
-        if (LaunchAppAction(plan, $"Started WinGet as the signed-in user to update {update.Name} ({update.Id}): {plan.Display}"))
-            ThirdPartyActionStatus.Text = $"WinGet was opened to update {update.Name}. Follow it in the console window. Check for updates again afterwards to refresh this list.";
+            "A console opens as your normal Windows account. WinGet checks the installer hash and opens it interactively. Read and answer any agreements yourself; RMPCS never accepts them. If administrator rights are needed, Windows asks in the installer's own prompt.\n\nClose the app and save your work first.\n\nVerify the WinGet ID above matches the app you intend to update.")) return false;
+        if (!LaunchAppAction(plan, $"Started WinGet as the signed-in user to update {update.Name} ({update.Id}): {plan.Display}")) return false;
+        ThirdPartyActionStatus.Text = $"WinGet was opened for {update.Name}. Finish or close its console and installer before moving to the next app. Check for updates again afterwards.";
+        return true;
     }
 }

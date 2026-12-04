@@ -98,7 +98,7 @@ public partial class MainWindow
         bool results = sidebarVisual && SidebarPageChoice.SelectedValue as string == "Results";
         MainTabs.Visibility = results ? Visibility.Collapsed : Visibility.Visible;
         ResultsPanel.Visibility = !sidebarVisual || results ? Visibility.Visible : Visibility.Collapsed;
-        UpdateActivityPageSummary();
+        UpdateActivityPageSummary();UpdateActivityLayout();
         RunButton.Visibility = !results && MainTabs.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
     }
     private void SidebarPage_Changed(object sender, SelectionChangedEventArgs e)

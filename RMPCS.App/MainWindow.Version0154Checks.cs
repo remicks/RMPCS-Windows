@@ -38,6 +38,7 @@ public partial class MainWindow
         Check((fresh with { IsNew = true } with { Enabled = false }).IsNew, "The New mark survives switch changes in the list");
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Protection"); UpdateLayout();
+        RevealToolTab(RestoreListButton);UpdateLayout();
         Check(RestoreListButton.IsVisible && OpenSystemRestoreButton.IsVisible && RestorePointRows.IsReadOnly && RestorePointRows.Items.Count == 0, "Restore points appear on Recovery, read-only and not yet read");
         string restoreText = RestorePointStatus.Text; RestoreList_Click(this, new()); OpenSystemRestore_Click(this, new());
         Check(RestorePointStatus.Text == restoreText && RestorePointRows.Items.Count == 0, "Isolated UI mode never queries restore points or opens System Restore");

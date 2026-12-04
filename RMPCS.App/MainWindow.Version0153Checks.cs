@@ -20,6 +20,7 @@ public partial class MainWindow
         Check(!busy && StartupDelayStatus.Text == delayText, "Isolated UI mode never creates or removes a delay task"); StartupDelayChoice.SelectedIndex = 0;
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Protection"); UpdateLayout();
+        RevealToolTab(DriverListButton);UpdateLayout();
         Check(DriverListButton.IsVisible && DriverBackupButton.IsVisible && DriverRows.Items.Count == 0 && driverList is null, "Driver backup appears on Recovery without a list");
         string driverText = DriverStatus.Text; DriverList_Click(this, new()); DriverBackup_Click(this, new());
         Check(!busy && fileWorkCancel is null && driverList is null && DriverStatus.Text == driverText, "Isolated UI mode never runs the PnP Utility or opens a folder dialog");
@@ -29,6 +30,7 @@ public partial class MainWindow
         SetBusy(true); Check(!DriverPanel.IsEnabled, "Driver actions are disabled while another operation runs"); SetBusy(false); Check(DriverPanel.IsEnabled, "Driver actions recover when idle");
 
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Apps"); UpdateLayout();
+        RevealToolTab(LeftoverScanButton);UpdateLayout();
         Check(LeftoverScanButton.IsVisible && !LeftoverScanButton.IsEnabled && leftoverApp is null, "The leftover review waits until an app is uninstalled from RMPCS");
         string leftoverText = LeftoverStatus.Text; LeftoverScan_Click(this, new()); LeftoverRemove_Click(this, new());
         Check(!busy && leftoverScan is null && LeftoverStatus.Text == leftoverText, "Isolated UI mode never scans or recycles leftovers");

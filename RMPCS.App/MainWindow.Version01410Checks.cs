@@ -12,10 +12,12 @@ public partial class MainWindow
         int tab = MainTabs.SelectedIndex;
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Apps"); UpdateLayout();
         Check(AppsPanel.IsVisible && MainTabs.SelectedIndex == 12, "Installed apps is reachable through the shared page catalog");
+        AppsSections.SelectedIndex=0;
         installedApps = [new("Fixture app", "1.0", "Fixture publisher", "This user", "Desktop", @"C:\Fixture", 100, "fixture")];
         AppsFilter.Text = "publisher"; FilterApps(); Check(AppsList.Items.Count == 1, "App filter includes publisher metadata");
         AppsList.SelectedIndex = 0; Check(AppsDetails.Text.Contains(@"C:\Fixture") && AppsDetails.Text.Contains("not a signature check"), "App selection reveals full metadata without launch links");
         AppsFilter.Text = "no match"; Check(AppsList.Items.Count == 0, "App filter removes nonmatching rows");
+        AppsSections.SelectedIndex=0;
         installedApps = []; AppsFilter.Text = ""; FilterApps();
         AppsRead_Click(this, new()); ThirdPartyUpdates_Click(this, new());
         Check(appInventoryRead is null && thirdPartyRead is null, "Isolated UI actions cannot read apps or start WinGet");
