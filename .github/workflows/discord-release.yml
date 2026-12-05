@@ -56,6 +56,9 @@ jobs:
       - name: Test announcement safeguards without network delivery
         run: node --test .github/scripts/prepare-discord-release.test.cjs
       - name: Verify secret and fully uploaded public release
+        # A standalone push of these workflow files has no release tag: the offline safeguard tests above are the whole check then.
+        # A call from release.yml also reports event_name 'push', so key on the tag, not the event.
+        if: github.event_name == 'release' || inputs.release_tag != ''
         id: prepare
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,7 +67,7 @@ jobs:
           DISCORD_TEST: ${{ inputs.test_message }}
         run: node .github/scripts/prepare-discord-release.cjs
       - name: Announce verified release in Discord
-        if: github.event_name == 'release' || inputs.announce == true
+        if: steps.prepare.outcome == 'success' && (github.event_name == 'release' || inputs.announce == true)
         timeout-minutes: 1
         # Reviewed v1.20.0; immutable pin. No checkout credentials or write token.
         uses: SethCohen/github-releases-to-discord@24d166886aee4646d448c8a389ff9e1ebcab3682
