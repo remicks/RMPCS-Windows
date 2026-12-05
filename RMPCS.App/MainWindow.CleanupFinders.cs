@@ -65,7 +65,7 @@ public partial class MainWindow
         ShortcutRows.CommitEdit(); ShortcutRows.CommitEdit(DataGridEditingUnit.Row, true);
         var rows = ShortcutRows.Items.OfType<ShortcutRow>().Where(r => r.Selected).ToArray();
         if (rows.Length == 0) { ShortcutStatus.Text = "Select the broken shortcuts you want to remove first."; return; }
-        if (!Confirm($"Move {rows.Length} selected shortcut{(rows.Length == 1 ? "" : "s")} to the Recycle Bin?\n\nEach one is checked again first and skipped if it changed or its target has come back. Only the shortcut is removed; no app files are touched. You can restore them from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => $"{r.File}\n    missing: {r.Target}")) + (rows.Length > 20 ? $"\n…and {rows.Length - 20} more" : ""))) return;
+        if (!Confirm($"Move {rows.Length} selected shortcut{(rows.Length == 1 ? "" : "s")} to the Recycle Bin?\n\nEach one is checked again first and skipped if it changed or its target has come back. Only the shortcut is removed; no app files are touched. You can restore them from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => $"{r.File}\n    missing: {r.Target}")) + (rows.Length > 20 ? $"\n…and {rows.Length - 20} more" : ""), "Move to Recycle Bin")) return;
         await FileWork(async token =>
         {
             using var lease = RunLease.Acquire(); if (lease is null) throw new IOException("Another RMPCS maintenance operation is active.");
@@ -112,7 +112,7 @@ public partial class MainWindow
         EmptyFolderRows.CommitEdit(); EmptyFolderRows.CommitEdit(DataGridEditingUnit.Row, true);
         var rows = EmptyFolderRows.Items.OfType<EmptyFolderRow>().Where(r => r.Selected).ToArray();
         if (rows.Length == 0) { EmptyFolderStatus.Text = "Select the empty folders you want to remove first."; return; }
-        if (!Confirm($"Move {rows.Length} selected empty folder{(rows.Length == 1 ? "" : "s")} to the Recycle Bin?\n\nEach folder is checked again first and skipped if anything was added, it changed, or it became a link. Apps sometimes expect their folders to exist; you can restore folders from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => r.Folder)) + (rows.Length > 20 ? $"\n…and {rows.Length - 20} more" : ""))) return;
+        if (!Confirm($"Move {rows.Length} selected empty folder{(rows.Length == 1 ? "" : "s")} to the Recycle Bin?\n\nEach folder is checked again first and skipped if anything was added, it changed, or it became a link. Apps sometimes expect their folders to exist; you can restore folders from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => r.Folder)) + (rows.Length > 20 ? $"\n…and {rows.Length - 20} more" : ""), "Move to Recycle Bin")) return;
         await FileWork(async token =>
         {
             using var lease = RunLease.Acquire(); if (lease is null) throw new IOException("Another RMPCS maintenance operation is active.");

@@ -83,7 +83,7 @@ public partial class MainWindow
         }
     }
 
-    // Settings > Tray menu actions. Edits stay in a draft until Apply tray menu or Save preferences.
+    // Settings > Tray menu actions. Edits stay in a draft until Save settings (TrayApply_Click remains for the isolated checks).
     private void InitializeTrayControls()
     {
         TrayCategoryChoice.ItemsSource = new[] { AllActions }.Concat(TrayActions.Categories).Append(MyCommands).ToArray();
@@ -95,7 +95,7 @@ public partial class MainWindow
         loadingTray = true;
         try { TrayMenuEnabledChoice.IsChecked = trayDraft.Enabled; TrayConfirmChoice.IsChecked = trayDraft.ConfirmPower; }
         finally { loadingTray = false; }
-        RefreshTrayLists(); TrayMenuStatus.Text = "Changes here apply when you choose Apply tray menu or Save preferences.";
+        RefreshTrayLists(); TrayMenuStatus.Text = "Changes here apply when you choose Save settings.";
     }
     private void RefreshTrayLists(int? select = null)
     {
@@ -118,7 +118,7 @@ public partial class MainWindow
         };
         TrayDeleteCustomButton.Visibility = category == MyCommands ? Visibility.Visible : Visibility.Collapsed;
     }
-    private void TrayChanged(string message, int? select = null) { RefreshTrayLists(select); TrayMenuStatus.Text = message + " Apply tray menu to keep the changes."; }
+    private void TrayChanged(string message, int? select = null) { RefreshTrayLists(select); TrayMenuStatus.Text = message + " Choose Save settings to keep the changes."; }
     private void TrayCategory_Changed(object sender, SelectionChangedEventArgs e) { if (TrayCatalogList is not null) RefreshTrayCatalog(); }
     private void TrayMenuItem_Changed(object sender, SelectionChangedEventArgs e) { if (TrayMenuItemsList.SelectedItem is TrayRow row) TraySubmenuText.Text = row.Entry.Submenu; }
     private void TrayMenuOption_Click(object sender, RoutedEventArgs e)

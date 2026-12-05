@@ -105,7 +105,12 @@ public partial class MainWindow : Window
         Progress.IsIndeterminate = value;
         UpdateDriveControls();RefreshAppActions();
     }
-    private bool Confirm(string text) => Dialogs.Show(this, text, "RMPCS", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+    // v1.0.7: the question (first paragraph) becomes the heading and the button names the action. Cancel stays the default.
+    private bool Confirm(string text, string? action = null, bool risky = false)
+    {
+        var (heading, body) = RMPCS.Core.ConfirmText.Split(text);
+        return Dialogs.Show(this, body, "RMPCS", MessageBoxButton.YesNo, risky ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No, action, risky, heading) == MessageBoxResult.Yes;
+    }
     private MaintenancePlan SelectedPlan() => new()
     {
         UserTemp = UserTemp.IsChecked == true, WindowsTemp = SystemTemp.IsChecked == true,
@@ -146,7 +151,7 @@ public partial class MainWindow : Window
         if (plan.ResetSearch) notice += "\nSearch results may be incomplete during the background rebuild.";
         if (plan.RenewDhcp) notice += "\nDHCP release disconnects network/VPN/remote sessions; reconnection is not guaranteed.";
         if (plan.Restart) notice += "\nSAVE ALL WORK. Windows may force applications to close at the end of the restart countdown.";
-        if (!Confirm(notice)) return;
+        if (!Confirm(notice, "Run tasks", plan.Restart || plan.RenewDhcp)) return;
         RunSummaryText.Clear(); SummaryExpander.Visibility = ActivityLastRunCard.Visibility = Visibility.Collapsed;
         SetCareRunning(true);SetBusy(true); ShowSidebarResults(false); stopRequested = false;
         try
@@ -160,7 +165,7 @@ public partial class MainWindow : Window
             {
                 Status.Text = "Requesting and verifying a restore point...";
                 var point = await RestorePoints.CreateAsync(); Output(point.Message);
-                if (stopRequested || (!point.Verified && !Confirm(point.Message + "\n\nContinue these tasks WITHOUT a verified new restore point?\nSystem Restore does not recover deleted personal files.")))
+                if (stopRequested || (!point.Verified && !Confirm(point.Message + "\n\nContinue these tasks WITHOUT a verified new restore point?\nSystem Restore does not recover deleted personal files.", "Continue without restore point", true)))
                 { Status.Text = "Maintenance cancelled before any task started."; Output(Status.Text); return; }
             }
             Status.Text = "Care is running. Activity details shows the full output.";
@@ -314,7 +319,7 @@ public partial class MainWindow : Window
     }
     private async void AbortRestart_Click(object sender, RoutedEventArgs e)
     {
-        if (!Confirm("Cancel the PC's pending Windows restart/shutdown? This can also cancel one scheduled by another application.")) return;
+        if (!Confirm("Cancel the PC's pending Windows restart or shutdown?\n\nThis can also cancel one scheduled by another application.", "Cancel restart", true)) return;
         AbortRestartButton.IsEnabled = false;
         try { int exit = await new WindowsOperations(Log).RunAsync(SystemCommand.AbortRestart); Log(exit == 0 ? "Pending restart cancelled." : "No restart cancelled; review exit code."); }
         catch (Exception ex) { Log(ex.Message); }

@@ -64,8 +64,11 @@ internal sealed class TrayService : IDisposable
         if (!Available || !changed) return;
         var data = Data(); Send(1, ref data);
     }
-    public void Notify(string text)
+    // Runs when the user clicks the most recent notice (NIN_BALLOONUSERCLICK); cleared when it closes or times out.
+    private Action? noticeClick;
+    public void Notify(string text, Action? onClick = null)
     {
+        noticeClick = onClick;
         if (!Available) return;
         var data = Data(); data.Flags = 0x10; data.InfoTitle = "Rusty's PC Toolkit"; data.Info = text; data.InfoFlags = 1;
         Send(1, ref data);
@@ -85,6 +88,7 @@ internal sealed class TrayService : IDisposable
             // Act once per button release. WM_LBUTTONDBLCLK is an additional down event,
             // so handling it too would toggle three times for two clicks.
             if (HandleLeftButtonMessage(mouse)) { }
+            else if (HandleNoticeMessage(mouse)) { }
             else if (mouse == 0x205)
             {
                 var menu = BuildMenu();
@@ -125,6 +129,14 @@ internal sealed class TrayService : IDisposable
         if (icon != IntPtr.Zero) { DestroyIcon(icon); icon = IntPtr.Zero; }
         foreach (var drawn in looks.Values) DestroyIcon(drawn);
         looks.Clear();
+    }
+    // 0x405 NIN_BALLOONUSERCLICK runs the notice's action once; 0x403 hide and 0x404 timeout drop it.
+    internal bool HandleNoticeMessage(int message)
+    {
+        if (message is not (0x403 or 0x404 or 0x405)) return false;
+        var click = noticeClick; noticeClick = null;
+        if (message == 0x405) click?.Invoke();
+        return true;
     }
     internal bool HandleLeftButtonMessage(int message)
     {

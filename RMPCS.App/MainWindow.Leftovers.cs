@@ -109,7 +109,7 @@ public partial class MainWindow
         LeftoverRows.CommitEdit(); LeftoverRows.CommitEdit(DataGridEditingUnit.Row, true);
         var rows = LeftoverRows.Items.OfType<LeftoverRow>().Where(r => r.Selected && r.Removable).ToArray();
         if (rows.Length == 0) { LeftoverStatus.Text = "Select the leftover folders you want to remove first."; return; }
-        if (!Confirm($"Move {rows.Length} folder{(rows.Length == 1 ? "" : "s")} left by {scan.AppName} to the Recycle Bin?\n\nEach folder is checked again first and skipped if anything in it changed or it became a link. You can restore them from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => $"{r.Item}  ({r.Size})")))) return;
+        if (!Confirm($"Move {rows.Length} folder{(rows.Length == 1 ? "" : "s")} left by {scan.AppName} to the Recycle Bin?\n\nEach folder is checked again first and skipped if anything in it changed or it became a link. You can restore them from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => $"{r.Item}  ({r.Size})")), "Move to Recycle Bin")) return;
         await FileWork(async token =>
         {
             using var lease = RunLease.Acquire(); if (lease is null) throw new IOException("Another RMPCS maintenance operation is active.");

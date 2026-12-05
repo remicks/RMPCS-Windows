@@ -88,13 +88,14 @@ public partial class MainWindow
         {
             if (!TestMode) SettingsStore.Save(next);
             preferences = next; ApplyPreferences();
-            PreferencesStatus.Text = "Preferences saved. Startup page and automatic update checks apply at the next launch. Current cleanup selections remain manual; review the age before running.";
+            trayDraft = next.TrayMenu; RefreshTrayLists(); TrayMenuStatus.Text = "Tray menu saved.";
+            PreferencesStatus.Text = "Settings saved, including the sidebar and tray menu. Startup page and automatic update checks apply at the next launch. Current cleanup selections remain manual; review the age before running.";
         }
         catch { PreferencesStatus.Text = "Preferences could not be saved. Your previous preferences remain active."; }
     }
     private void ResetPreferences_Click(object sender, RoutedEventArgs e)
     {
-        if (busy || !Confirm("Reset interface, tray and update preferences to defaults?\n\nThis does not change startup/schedules, installed shortcuts, administrator preference, startup-entry backups or saved logs.")) return;
+        if (busy || !Confirm("Reset interface, tray and update preferences to defaults?\n\nThis does not change startup/schedules, installed shortcuts, administrator preference, startup-entry backups or saved logs.", "Reset preferences")) return;
         try
         {
             var defaults = new AppPreferences(); if (!TestMode) SettingsStore.Save(defaults);
@@ -119,10 +120,10 @@ public partial class MainWindow
     {
         ReportFinishedUpdate();
         if (TestMode || !preferences.CheckUpdatesOnLaunch || !SettingsStore.TryClaimAutomaticCheck()) return;
-        await CheckUpdatesAsync(preferences.IncludePrereleases);
+        await CheckUpdatesAsync(preferences.IncludePrereleases, automatic: true);
     }
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await CheckUpdatesAsync(PreviewUpdatesChoice.IsChecked == true);
-    private async Task CheckUpdatesAsync(bool includePreview)
+    private async Task CheckUpdatesAsync(bool includePreview, bool automatic = false)
     {
         if (checkingUpdates || TestMode) return;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = false; OpenUpdateButton.IsEnabled = false;
@@ -135,12 +136,20 @@ public partial class MainWindow
             UpdateStatus.Text = $"{result.Message}\nChecked {DateTime.Now:g} • {(includePreview ? "Stable + preview" : "Stable only")}";
             updateOffer = result.Latest; OpenUpdateButton.IsEnabled = updateOffer is not null; ResetUpdateDownload(result.Latest, result.Newer);
             UpdateNotes.Text = result.Latest?.Notes ?? "No release notes available for this check.";
-            if (result.Newer) Log("A newer RMPCS release is available. Open Settings to review its notes and official release page.");
+            if (result.Newer) Log("A newer RMPCS release is available. Open Settings > GitHub updates to review its notes and install it.");
+            if (result.Newer && automatic && result.Latest is { } found) NotifyUpdateFound(found.Tag);
         }
         catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested) UpdateStatus.Text = "GitHub check timed out. Try again or open Releases."; }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or System.IO.InvalidDataException or System.IO.IOException)
         { UpdateStatus.Text = "Update checking could not complete. Check your connection or open the official Releases page. No update status was confirmed."; }
         finally { checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer && !busy; }
+    }
+    // v1.0.7: automatic checks announce a newer release in the tray; clicking the notice opens GitHub updates.
+    internal string? UpdateNoticeText(string tag) => tray is { Available: true } ? UpdateNotice.Text(tag) : null;
+    private void NotifyUpdateFound(string tag)
+    {
+        if (UpdateNoticeText(tag) is not string text) return;
+        tray!.Notify(text, () => { ShowFromTray(); ShowUpdates_Click(this, new RoutedEventArgs()); });
     }
     private void OpenUpdate_Click(object sender, RoutedEventArgs e) { if (updateOffer is not null) OpenLink(updateOffer.Url); }
     private void Releases_Click(object sender, RoutedEventArgs e) => OpenLink(ProductInfo.Releases);

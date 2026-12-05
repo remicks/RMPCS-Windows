@@ -66,7 +66,7 @@ public partial class MainWindow
         OldInstallerRows.CommitEdit(); OldInstallerRows.CommitEdit(DataGridEditingUnit.Row, true);
         var rows = OldInstallerRows.Items.OfType<OldInstallerRow>().Where(r => r.Selected).ToArray();
         if (rows.Length == 0) { OldInstallerStatus.Text = "Select the installers you want to remove first."; return; }
-        if (!Confirm($"Move {rows.Length} selected installer{(rows.Length == 1 ? "" : "s")} ({DiskUsage.Size(rows.Sum(r => r.Bytes))}) to the Recycle Bin?\n\nEach file is checked again first and skipped if it changed. Installed apps are not affected.")) return;
+        if (!Confirm($"Move {rows.Length} selected installer{(rows.Length == 1 ? "" : "s")} ({DiskUsage.Size(rows.Sum(r => r.Bytes))}) to the Recycle Bin?\n\nEach file is checked again first and skipped if it changed. Installed apps are not affected.", "Move to Recycle Bin")) return;
         await FileWork(async token =>
         {
             using var lease = RunLease.Acquire(); if (lease is null) throw new IOException("Another RMPCS maintenance operation is active.");

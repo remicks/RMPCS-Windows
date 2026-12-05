@@ -1,4 +1,12 @@
-# RMPCS 1.0.6 - Rusty's PC Toolkit
+# RMPCS 1.0.7 - Rusty's PC Toolkit
+
+## Quick wins v1.0.7
+
+- **Update notices:** when Check for updates when RMPCS starts finds a newer release, a tray notice says so; click it to open GitHub updates and install.
+- **Blue screen explanations:** Troubleshooting > Show crash details explains what common stop codes usually point to (drivers, memory, storage, overheating) under each blue screen.
+- **Clearer confirmations:** each confirmation's heading is the actual question and the button names the action (Move to Recycle Bin, Remove permanently, Start uninstaller). Permanent removals, uninstallers, restarts and running without a restore point get a warning style.
+- **Duplicate finder helpers:** Check copies in Downloads, Keep the oldest and Clear checks tick rows for you to review; the kept copy is never ticked and removal is still confirmed.
+- **One Save button in Settings:** Save settings now covers the sidebar and tray menu too; only Windows startup keeps its own Apply.
 
 ## Release workflow fix v1.0.6
 
@@ -337,7 +345,7 @@ Validation includes bundled-font resolution from application resources, license-
 
 Choose **Sidebar** in the main window header for a phone-like, single-pane layout. Use the page picker for all existing tools and **Results & activity**; checks and maintenance show their output there automatically. **Full window** restores the standard layout and preserves the current session.
 
-In **Settings → Sidebar**, choose the left/right edge, current or selected monitor, and a width of 360/400/440/480 scaled units. **Apply sidebar settings** saves only sidebar choices; **Save settings** includes them too. Sidebar and reservation are off by default. The current monitor is captured when the sidebar opens; a missing selected display falls back to an available one with a status message. Display identifiers can change after hardware/driver changes; use **Refresh displays** to update the list.
+In **Settings → Sidebar**, choose the left/right edge, current or selected monitor, and a width of 360/400/440/480 scaled units. **Save settings** saves them with the rest of the page. Sidebar and reservation are off by default. The current monitor is captured when the sidebar opens; a missing selected display falls back to an available one with a status message. Display identifiers can change after hardware/driver changes; use **Refresh displays** to update the list.
 
 **Reserve desktop space while visible** registers this window with the Windows appbar service, allowing maximized ordinary apps to leave room. It does not edit Windows' global work-area or taskbar settings. The sidebar stays above ordinary windows. Full-screen/exclusive apps, other always-on-top windows and Windows security UI can overlap it; reservation is not an exclusion/security boundary. Hiding to tray, minimizing, leaving sidebar mode and exiting release the reservation. Showing it again reacquires space; hidden sign-in startup reserves none. Registration failure is reported as overlay mode. Width follows Windows DPI, is capped at half the monitor, and may require scrolling on small/high-scale displays.
 

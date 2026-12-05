@@ -124,6 +124,5 @@ public partial class MainWindow
     }
     private void EnterSidebar_Click(object sender, RoutedEventArgs e) => SaveSidebar(preferences with { SidebarEnabled = true });
     private void LeaveSidebar_Click(object sender, RoutedEventArgs e) => SaveSidebar(preferences with { SidebarEnabled = false });
-    private void ApplySidebar_Click(object sender, RoutedEventArgs e) { if (!busy) SaveSidebar(SidebarChoices(preferences)); }
     private void RefreshDisplays_Click(object sender, RoutedEventArgs e) => RefreshSidebarMonitors(SidebarMonitorChoice.SelectedValue as string ?? preferences.SidebarMonitor);
 }

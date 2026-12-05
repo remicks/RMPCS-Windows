@@ -41,7 +41,7 @@ public partial class MainWindow
     {
         if (busy || TestMode || checkingUpdates || !updateNewer || updateOffer is not { } offer) return;
         if (!Confirm($"Install RMPCS {offer.Tag} now?\n\nRMPCS downloads the setup from GitHub, checks it against the release's published SHA-256 list, closes, installs the update and opens again." +
-            (InstalledCopy ? "" : "\n\nThis copy isn't the installed one, so setup installs RMPCS to Program Files.") + "\n\nYour settings and shortcut choices are kept.")) return;
+            (InstalledCopy ? "" : "\n\nThis copy isn't the installed one, so setup installs RMPCS to Program Files.") + "\n\nYour settings and shortcut choices are kept.", "Install update")) return;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
         string? partial = null; bool closing = false;
         try

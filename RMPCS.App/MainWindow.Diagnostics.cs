@@ -59,7 +59,7 @@ public partial class MainWindow
     }
     private async void CreateRestore_Click(object sender, RoutedEventArgs e)
     {
-        if (busy || !admin || TestMode || !Confirm("Ask Windows to create a restore point now?\n\nSystem Restore is not a backup of deleted personal files. Creation may be unavailable or frequency-limited. RMPCS will verify the result without changing System Protection settings.")) return;
+        if (busy || !admin || TestMode || !Confirm("Ask Windows to create a restore point now?\n\nSystem Restore is not a backup of deleted personal files. Creation may be unavailable or frequency-limited. RMPCS will verify the result without changing System Protection settings.", "Create restore point")) return;
         SetBusy(true); StopButton.IsEnabled = false; ProtectionStatus.Text = "Requesting and verifying a new restore point...";
         try { using var lease = RunLease.Acquire(); ProtectionStatus.Text = lease is null ? "Another maintenance session is active. Try again later." : (await RestorePoints.CreateAsync()).Message; }
         catch { ProtectionStatus.Text = "Restore-point creation could not be verified."; }

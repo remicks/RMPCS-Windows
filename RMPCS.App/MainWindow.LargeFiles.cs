@@ -59,7 +59,7 @@ public partial class MainWindow
         LargeFileRows.CommitEdit(); LargeFileRows.CommitEdit(DataGridEditingUnit.Row, true);
         var rows = LargeFileRows.Items.OfType<LargeFileRow>().Where(r => r.Selected).ToArray();
         if (rows.Length == 0) { LargeFileStatus.Text = "Select the files you want to remove first."; return; }
-        if (!Confirm($"Move {rows.Length} selected file{(rows.Length == 1 ? "" : "s")} ({DiskUsage.Size(rows.Sum(r => r.Bytes))}) to the Recycle Bin?\n\nEach file is checked again first and skipped if it changed. Space is only freed once the Recycle Bin is emptied. If a file is too big for the Recycle Bin, Windows asks before deleting it permanently; choose No to keep it.\n\n" + string.Join('\n', rows.Take(20).Select(r => $"{r.File}  ({r.Size})")) + (rows.Length > 20 ? $"\n…and {rows.Length - 20} more" : ""))) return;
+        if (!Confirm($"Move {rows.Length} selected file{(rows.Length == 1 ? "" : "s")} ({DiskUsage.Size(rows.Sum(r => r.Bytes))}) to the Recycle Bin?\n\nEach file is checked again first and skipped if it changed. Space is only freed once the Recycle Bin is emptied. If a file is too big for the Recycle Bin, Windows asks before deleting it permanently; choose No to keep it.\n\n" + string.Join('\n', rows.Take(20).Select(r => $"{r.File}  ({r.Size})")) + (rows.Length > 20 ? $"\n…and {rows.Length - 20} more" : ""), "Move to Recycle Bin")) return;
         await FileWork(async token =>
         {
             using var lease = RunLease.Acquire(); if (lease is null) throw new IOException("Another RMPCS maintenance operation is active.");

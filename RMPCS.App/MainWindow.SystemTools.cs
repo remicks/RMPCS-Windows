@@ -98,7 +98,7 @@ public partial class MainWindow
     {
         if (TestMode || busy) return;
         if (InstalledProductCode() is not string product) { IntegrityStatus.Text = "The installed RMPCS package was not found. Use Windows Settings > Apps > Installed apps to repair or reinstall."; return; }
-        if (!Confirm("Close RMPCS and have Windows repair the installation?\n\nWindows reinstalls RMPCS's program files from its own installer cache. Your settings, logs and schedules are kept.")) return;
+        if (!Confirm("Close RMPCS and have Windows repair the installation?\n\nWindows reinstalls RMPCS's program files from its own installer cache. Your settings, logs and schedules are kept.", "Close and repair")) return;
         try
         {
             string msiexec = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "msiexec.exe");

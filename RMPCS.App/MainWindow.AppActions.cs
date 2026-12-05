@@ -32,7 +32,7 @@ public partial class MainWindow
         }
         if (!Confirm($"Start the uninstaller for {app.Name}?\n\nCommand:\n{plan.Display}\n\n" +
             "It runs as your normal Windows account, not as administrator. The app's own uninstaller opens, and if it needs administrator rights Windows asks you in its own prompt. " +
-            "RMPCS doesn't choose options in it, run it silently or remove anything itself.\n\nClose the app and save your work first.")) return false;
+            "RMPCS doesn't choose options in it, run it silently or remove anything itself.\n\nClose the app and save your work first.", "Start uninstaller", true)) return false;
         if (!LaunchAppAction(plan, $"Started the uninstaller for {app.Name} as the signed-in user: {plan.Display}")) return false;
         AppsActionStatus.Text = $"The uninstaller for {app.Name} was started. Finish it in its own window. RMPCS will notice when {app.Name} leaves the installed-apps list.";
         _ = WatchUninstall(app);
@@ -90,7 +90,7 @@ public partial class MainWindow
         try { plan = WingetReport.UpgradePlan(AppActionLauncher.System32, update); }
         catch (ArgumentException) { ThirdPartyActionStatus.Text = "This package identifier can't be used safely. Update the app from its own updater."; return false; }
         if (!Confirm($"Update {update.Name} from {update.Installed} to {update.Available}?\n\nCommand:\n{plan.Display}\n\n" +
-            "A console opens as your normal Windows account. WinGet checks the installer hash and opens it interactively. Read and answer any agreements yourself; RMPCS never accepts them. If administrator rights are needed, Windows asks in the installer's own prompt.\n\nClose the app and save your work first.\n\nVerify the WinGet ID above matches the app you intend to update.")) return false;
+            "A console opens as your normal Windows account. WinGet checks the installer hash and opens it interactively. Read and answer any agreements yourself; RMPCS never accepts them. If administrator rights are needed, Windows asks in the installer's own prompt.\n\nClose the app and save your work first.\n\nVerify the WinGet ID above matches the app you intend to update.", "Start update")) return false;
         if (!LaunchAppAction(plan, $"Started WinGet as the signed-in user to update {update.Name} ({update.Id}): {plan.Display}")) return false;
         ThirdPartyActionStatus.Text = $"WinGet was opened for {update.Name}. Finish or close its console and installer before moving to the next app. Check for updates again afterwards.";
         return true;

@@ -90,6 +90,6 @@ public partial class MainWindow
     {
         if (!preferences.ConfirmExit || TestMode || SessionEnding || skipExitConfirmation) return true;
         if (!IsVisible) ShowFromTray();
-        return Confirm("Exit RMPCS?\n\nThe tray icon closes too. Scheduled maintenance still runs on its own schedule unless automatic care is paused.");
+        return Confirm("Exit RMPCS?\n\nThe tray icon closes too. Scheduled maintenance still runs on its own schedule unless automatic care is paused.", "Exit RMPCS");
     }
 }

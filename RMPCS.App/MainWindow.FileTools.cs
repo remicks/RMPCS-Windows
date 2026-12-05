@@ -8,7 +8,7 @@ public partial class MainWindow
 {
     private CancellationTokenSource? fileWorkCancel;
     private DuplicateScan? duplicateScan;
-    private sealed class DuplicateRow(DuplicateEntry entry){public bool Selected{get;set;}public DuplicateEntry Entry{get;}=entry;public string File=>Entry.Path;public string Keep=>Entry.KeepPath;public string Size=>$"{Entry.Bytes/1048576d:N2} MiB";}
+    internal sealed class DuplicateRow(DuplicateEntry entry){public bool Selected{get;set;}public DuplicateEntry Entry{get;}=entry;public string File=>Entry.Path;public string Keep=>Entry.KeepPath;public string Size=>$"{Entry.Bytes/1048576d:N2} MiB";}
     private sealed class CacheRow(CacheApp app){public bool Selected{get;set;}public CacheApp App{get;}=app;public string Name=>App.Name;public string Result{get;set;}="Not scanned";public CachePreview? Preview{get;set;}}
     private List<CacheRow> cacheRows=[];
     private void CacheReview_Click(object sender,RoutedEventArgs e)
@@ -43,7 +43,7 @@ public partial class MainWindow
     {
         if(busy||TestMode||duplicateScan is null)return;DuplicateFiles.CommitEdit();DuplicateFiles.CommitEdit(DataGridEditingUnit.Row,true);
         var rows=DuplicateFiles.Items.OfType<DuplicateRow>().Where(r=>r.Selected).ToArray();if(rows.Length==0){FileToolsStatus.Text="Select individual extra copies first. The retained copies cannot be selected here.";return;}
-        if(!Confirm($"Permanently remove {rows.Length} selected extra copies?\n\nThis bypasses the Recycle Bin. Matching content does not mean a file is unnecessary in both places. Keep backups and choose personal data only; app/game assets can be required in multiple locations.\n\nThe Keep copies stay protected while contents are compared again. Changed, linked, protected, busy and extra-stream files are skipped.\n\nSelected paths (first 20):\n"+string.Join('\n',rows.Take(20).Select(r=>r.File))))return;
+        if(!Confirm($"Permanently remove {rows.Length} selected extra copies?\n\nThis bypasses the Recycle Bin. Matching content does not mean a file is unnecessary in both places. Keep backups and choose personal data only; app/game assets can be required in multiple locations.\n\nThe Keep copies stay protected while contents are compared again. Changed, linked, protected, busy and extra-stream files are skipped.\n\nSelected paths (first 20):\n"+string.Join('\n',rows.Take(20).Select(r=>r.File)),"Remove permanently",true))return;
         var scan=duplicateScan;
         await FileWork(async token=>{using var lease=RunLease.Acquire();if(lease is null)throw new IOException("Another RMPCS maintenance operation is active.");var result=await Task.Run(()=>scan.Remove(rows.Select(r=>r.Entry.Id).ToArray(),token));FileToolsStatus.Text=$"Removed {result.Deleted} copies ({result.Bytes/1048576d:N2} MiB logical size); skipped {result.Skipped}. "+(result.Cancelled?"Stopped; completed removals remain permanent. ":"")+"Rescan before another removal. Actual freed disk space can differ.";duplicateScan=null;DuplicateFiles.ItemsSource=null;});
     }
@@ -56,7 +56,7 @@ public partial class MainWindow
     private async void CacheClean_Click(object sender,RoutedEventArgs e)
     {
         if(busy||TestMode)return;CacheApps.CommitEdit();CacheApps.CommitEdit(DataGridEditingUnit.Row,true);var selected=cacheRows.Where(r=>r.Selected&&r.Preview is not null).ToArray();if(selected.Length==0){CacheStatus.Text="Scan selected apps before cleaning.";return;}
-        if(!Confirm("Permanently remove the previewed older cache files for:\n"+string.Join('\n',selected.Select(r=>r.Name))+"\n\nClose these apps and background processes first. Only reviewed cache subfolders are included; settings, cookies, passwords, history and app profiles stay untouched. Caches rebuild and first loads may be slower; cached offline content can be lost. Files bypass the Recycle Bin. No folders are deleted."))return;
+        if(!Confirm("Permanently remove the previewed older cache files for:\n"+string.Join('\n',selected.Select(r=>r.Name))+"\n\nClose these apps and background processes first. Only reviewed cache subfolders are included; settings, cookies, passwords, history and app profiles stay untouched. Caches rebuild and first loads may be slower; cached offline content can be lost. Files bypass the Recycle Bin. No folders are deleted.","Remove permanently",true))return;
         await FileWork(async token=>{using var lease=RunLease.Acquire();if(lease is null)throw new IOException("Another RMPCS maintenance operation is active.");foreach(var row in selected){if(token.IsCancellationRequested)break;var preview=row.Preview!;row.Preview=null;CacheReviewText.Text="Preview consumed. Rescan before reviewing or cleaning again.";var result=await Task.Run(()=>AppCacheService.Clean(preview,token));row.Result=$"Removed {result.Deleted}; skipped {result.Skipped} · {result.Bytes/1048576d:N2} MiB";CacheApps.Items.Refresh();}foreach(var row in cacheRows)row.Preview=null;CacheStatus.Text="Cache cleanup finished or stopped. Running apps and changed/locked files are skipped. Rescan before cleaning again. No app settings were reset.";});
     }
     // status: the finder section reporting this work (broken shortcuts, empty folders); null for duplicates and app caches.

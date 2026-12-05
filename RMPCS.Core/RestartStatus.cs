@@ -51,6 +51,33 @@ public static class CrashHistory
         [0x101] = "CLOCK_WATCHDOG_TIMEOUT", [0x109] = "CRITICAL_STRUCTURE_CORRUPTION", [0x116] = "VIDEO_TDR_FAILURE", [0x124] = "WHEA_UNCORRECTABLE_ERROR",
         [0x133] = "DPC_WATCHDOG_VIOLATION", [0x139] = "KERNEL_SECURITY_CHECK_FAILURE", [0x154] = "UNEXPECTED_STORE_EXCEPTION",
     };
+    // v1.0.7: what each common stop code usually points to, in plain language. A starting point, not a diagnosis.
+    private static readonly Dictionary<uint, string> Meanings = new()
+    {
+        [0x0A] = "A driver used memory it wasn't allowed to. Usually a faulty or outdated driver; update recently changed drivers first.",
+        [0x19] = "Windows' memory pool was damaged, usually by a driver. Update drivers; if it repeats, test the RAM with Windows Memory Diagnostic.",
+        [0x1A] = "A memory management error. Often faulty RAM or an overclock; run Windows Memory Diagnostic and remove any memory overclock.",
+        [0x1E] = "A driver hit an error Windows couldn't handle. Update the driver named in the crash dump, or recently installed drivers.",
+        [0x3B] = "A system call failed, often in a graphics, antivirus or other driver. Update the graphics driver and security software.",
+        [0x50] = "Windows read memory that wasn't there. Common causes are faulty RAM, a bad driver or antivirus; check RAM and update drivers.",
+        [0x7E] = "A system thread hit an unhandled error, usually in a driver. Update drivers, starting with recently installed ones.",
+        [0x9F] = "A driver didn't respond when the PC slept, woke or changed power state. Update chipset, graphics, Wi-Fi and USB drivers.",
+        [0xC2] = "A driver made a bad memory request. Update or remove recently installed drivers and security software.",
+        [0xD1] = "A driver accessed memory at the wrong time. Very often a network, Wi-Fi or graphics driver; update those first.",
+        [0xEF] = "A process Windows needs stopped. Run Repair Windows components (DISM) and Check Windows system files (SFC) in Clean up & repair.",
+        [0x101] = "A CPU core stopped responding. Often an overclock, overheating or a BIOS issue; remove overclocks and check temperatures and BIOS updates.",
+        [0x109] = "Windows detected that its core code or data was changed. Often a faulty driver, RAM, or software that patches Windows; check RAM and remove such tools.",
+        [0x116] = "The graphics driver stopped responding and couldn't recover. Install the current graphics driver from the GPU or PC maker; check GPU temperatures.",
+        [0x124] = "The hardware reported an error it couldn't fix (CPU, memory or motherboard). Check temperatures, remove overclocks and check for BIOS updates.",
+        [0x133] = "A driver took too long to respond. Often a storage (SSD or chipset) or graphics driver; update the SSD firmware, chipset and graphics drivers.",
+        [0x139] = "Windows found damaged internal data, usually from a driver or memory. Update drivers, run SFC and test the RAM.",
+        [0x154] = "A storage error while reading memory that was compressed or paged. Check drive health in Drive care and update storage drivers.",
+    };
+    public static string? StopMeaning(string? stopCode)
+    {
+        string first = (stopCode ?? "").Trim().Split(' ')[0];
+        return first.StartsWith("0x", StringComparison.OrdinalIgnoreCase) && uint.TryParse(first[2..], System.Globalization.NumberStyles.HexNumber, null, out uint code) && Meanings.TryGetValue(code, out var meaning) ? meaning : null;
+    }
     // Accepts "0x0000009f (0x...)" (WER BugCheck event) or a plain number (Kernel-Power event 41).
     public static string StopCode(string? raw)
     {
@@ -73,6 +100,7 @@ public static class CrashHistory
             {
                 string common = showDetail ? group.GroupBy(r => r.Detail, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).First().Key : "";
                 text.AppendLine($"  • {group.Key} ×{group.Count()} — latest {group.First().At.ToLocalTime():g}{(common.Length > 0 ? " — " + common : "")}");
+                if (kind == "bluescreen" && StopMeaning(group.Key) is string meaning) text.AppendLine("    What it usually means: " + meaning);
             }
         }
         Section("bluescreen", "Blue screens (stop errors)", false);

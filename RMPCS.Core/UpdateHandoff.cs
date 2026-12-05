@@ -40,3 +40,9 @@ public static class UpdateHandoff
 
     private static bool Same(string a, string b) => string.Equals(a.TrimStart('v'), b.TrimStart('v'), StringComparison.OrdinalIgnoreCase);
 }
+
+// v1.0.7 tray notice after an automatic update check finds a newer release. Windows limits notice text to 255 characters.
+public static class UpdateNotice
+{
+    public static string Text(string tag) => $"RMPCS {StartupInventory.Clean(tag, 40)} is available. Click to read what's new and install it.";
+}

@@ -35,7 +35,7 @@ public partial class MainWindow
         if(loadingAppearance||ThemeStatus is null)return;
         DescribeFont();
         if(AccentChoice.SelectedItem as string=="Custom"&&!ValidCustomControls()){ThemeStatus.Text="Enter a six-digit HEX color or RGB numbers from 0 to 255. The last valid preview is kept.";return;}
-        ThemeManager.Apply(AppearancePreview());ThemeStatus.Text="Preview only. Save preferences to keep this look. Windows High Contrast overrides custom colors.";
+        ThemeManager.Apply(AppearancePreview());ThemeStatus.Text="Preview only. Choose Save settings to keep this look. Windows High Contrast overrides custom colors.";
     }
     private void ThemeChoice_Changed(object sender,SelectionChangedEventArgs e)=>PreviewAppearance();
     private void DescribeFont()
