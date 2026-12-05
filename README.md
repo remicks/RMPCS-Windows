@@ -1,4 +1,8 @@
-# RMPCS 1.0.5 - Rusty's PC Toolkit
+# RMPCS 1.0.6 - Rusty's PC Toolkit
+
+## Release workflow fix v1.0.6
+
+No app changes from v1.0.5. Duplicate release workflow runs for an already published version now skip cleanly instead of failing.
 
 ## App selection and category layouts v1.0.5
 
