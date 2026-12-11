@@ -24,7 +24,11 @@ function summarizeNotes(body) {
   for (const candidate of candidates) {
     let text = candidate.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]*>/g, '').replace(/[*_`~]/g, '').replace(/@/g, '\uFF20').replace(/\s+/g, ' ').trim();
     if (!text) continue;
-    text = text.match(/^.*?[.!?](?=\s|$)/u)?.[0] || text;
+    // The first sentence. When that is only a lead-in, a bold "**Signed update checksums.**" or a label such as
+    // "New: Signed updates.", the next sentence is added so the highlight still says something.
+    const sentences = text.match(/\S.*?(?:[.!?](?=\s|$)|$)/gu) || [text];
+    const leadIn = /^\s*\*\*[^*]+[.!?:]\*\*/.test(candidate) || /^[A-Z][A-Za-z]*: \S+(?: \S+){0,2}[.!?]$/u.test(sentences[0].trim());
+    text = (leadIn && sentences.length > 1 ? sentences[0].trim() + ' ' + sentences[1].trim() : sentences[0].trim());
     if (text.length > 140) {
       const shortened = text.slice(0, 139).replace(/\s+\S*$/, '').trimEnd();
       text = shortened + '\u2026';
@@ -53,8 +57,41 @@ function prepareRelease(release, tag) {
   return {
     name: `RMPCS ${tag} - Rusty's PC Toolkit${release.prerelease ? ' (Preview)' : ''}`,
     url: release.html_url,
+    published_at: typeof release.published_at === 'string' && !Number.isNaN(Date.parse(release.published_at)) ? new Date(release.published_at).toISOString() : '',
     body: `${release.prerelease ? '**Preview release**' : '**New release**'}\n\n[Install RMPCS](${download}/${setupName}) | [Portable ZIP](${download}/RMPCS-v${version}-win-x64-portable.zip)${offlineLinks}\n[Runtime requirements](${download}/RUNTIMES.md) | [Checksums](${download}/SHA256SUMS.txt)\n\n${notes}\n\n[Full release notes and all downloads](${release.html_url})`
   };
+}
+// The post is built and sent here, not by a third-party action: on a `release: published` event such actions read the
+// event's own release (the full GitHub notes) and ignore the prepared summary, and GITHUB_EVENT_PATH cannot be overridden.
+function buildPayload(prepared) {
+  if (!prepared || typeof prepared.name !== 'string' || typeof prepared.body !== 'string' || !String(prepared.url).startsWith(`${BASE}/releases/tag/`)) throw new Error('No prepared announcement to send.');
+  const embed = {
+    title: prepared.name.slice(0, 256),
+    url: prepared.url,
+    color: 12462926,
+    description: prepared.body.length > 4000 ? prepared.body.slice(0, 3999) + '\u2026' : prepared.body,
+    footer: { text: "Rusty's PC Toolkit" }
+  };
+  if (prepared.published_at) embed.timestamp = prepared.published_at;
+  return { username: 'RMPCS Releases', allowed_mentions: { parse: [], users: [], roles: [], replied_user: false }, embeds: [embed] };
+}
+async function sendDiscord(secret, payload, { fetcher = fetch, sleep = ms => new Promise(done => setTimeout(done, ms)) } = {}) {
+  webhookToken(secret);
+  const endpoint = new URL(secret.trim()); endpoint.searchParams.set('wait', 'true');
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let response;
+    try { response = await fetcher(endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); }
+    catch { throw new Error('Discord request failed. Its delivery is uncertain; check the channel before retrying.'); }
+    if (response.status === 429 && attempt < 3) {
+      const seconds = Number(response.headers.get('retry-after') || '1');
+      await response.body?.cancel?.(); await sleep(Math.min(30, Math.max(1, Number.isFinite(seconds) ? seconds : 1)) * 1000); continue;
+    }
+    if (!response.ok) { await response.body?.cancel?.(); throw new Error(`Discord rejected the announcement (HTTP ${response.status}). Check the webhook secret and channel permissions.`); }
+    const message = await response.json().catch(() => ({}));
+    if (!message.id || message.mention_everyone !== false) throw new Error('Discord returned unexpected delivery details; check the channel before retrying.');
+    return message.id;
+  }
+  throw new Error('Discord kept rate-limiting the announcement; nothing was posted.');
 }
 function testMessage(prepared, enabled) {
   return enabled ? { ...prepared, name: `[Test] ${prepared.name}`, body: `**Discord notification test**\nThis checks the announcement configuration for an existing release. No new version is being announced.\n\n${prepared.body}` } : prepared;
@@ -86,9 +123,16 @@ async function main() {
   if (!process.env.GITHUB_OUTPUT) throw new Error('GitHub Actions output file is unavailable.');
   if (!process.env.RUNNER_TEMP) throw new Error('Runner temporary folder is unavailable.');
   const eventPath = path.join(process.env.RUNNER_TEMP, 'rmpcs-discord-release.json');
-  fs.writeFileSync(eventPath, JSON.stringify({ release: { name: prepared.name, body: prepared.body, html_url: prepared.url } }), 'utf8');
-  outputFields(process.env.GITHUB_OUTPUT, { ...prepared, event_path: eventPath });
+  fs.writeFileSync(eventPath, JSON.stringify(prepared), 'utf8');
+  outputFields(process.env.GITHUB_OUTPUT, { name: prepared.name, url: prepared.url, event_path: eventPath });
   console.log(`Verified ${tag}: published release, complete download set, and webhook-secret format. No Discord request made during preflight.`);
 }
-if (require.main === module) main().catch(() => { console.error('Announcement preflight failed. Check the saved webhook secret, exact release tag and completed release files. Secret values were not printed.'); process.exitCode = 1; });
-module.exports = { versionTag, webhookToken, summarizeNotes, prepareRelease, testMessage, readRelease, outputFields };
+async function send() {
+  const file = process.env.PREPARED_ANNOUNCEMENT;
+  if (!file || !process.env.RUNNER_TEMP || path.dirname(path.resolve(file)) !== path.resolve(process.env.RUNNER_TEMP)) throw new Error('The prepared announcement is missing.');
+  const id = await sendDiscord(process.env.DISCORD_WEBHOOK_URL, buildPayload(JSON.parse(fs.readFileSync(file, 'utf8'))));
+  console.log(`Announced in Discord (message ${id}).`);
+}
+if (require.main === module && process.argv[2] === 'send') send().catch(error => { console.error(`Announcement delivery failed: ${error.message} Secret values were not printed.`); process.exitCode = 1; });
+else if (require.main === module) main().catch(() => { console.error('Announcement preflight failed. Check the saved webhook secret, exact release tag and completed release files. Secret values were not printed.'); process.exitCode = 1; });
+module.exports = { versionTag, webhookToken, summarizeNotes, prepareRelease, testMessage, readRelease, outputFields, buildPayload, sendDiscord };

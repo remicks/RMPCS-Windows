@@ -120,3 +120,33 @@ test('unified setup releases require the EXEs and portable files without a separ
   const old=release();old.assets=old.assets.filter(a=>!a.name.endsWith('.msi'));
   assert.throws(()=>prepareRelease(old,'v0.9.2'));
 });
+test('the post carries only the prepared summary, never the full release notes', () => {
+  const { buildPayload } = require('./prepare-discord-release.cjs');
+  const full = { ...release(), published_at: '2026-12-11T05:20:00Z', body: '# RMPCS v0.9.2 - Signed updates\n\n- **First change.** More detail.\n- Second.\n\n## Downloads\n- Setup' };
+  const embed = buildPayload(prepareRelease(full, 'v0.9.2')).embeds[0];
+  assert.equal(embed.title, "RMPCS v0.9.2 - Rusty's PC Toolkit (Preview)");
+  assert.match(embed.description, /^\*\*Preview release\*\*\n\n\[Install RMPCS\]/);
+  assert.match(embed.description, /\[Full release notes and all downloads\]/);
+  assert.doesNotMatch(embed.description, /Downloads|^#/m);
+  assert.equal(embed.timestamp, '2026-12-11T05:20:00.000Z');
+  assert.equal(embed.color, 12462926);
+  assert.equal(embed.footer.text, "Rusty's PC Toolkit");
+});
+test('delivery posts once to the checked webhook with mentions disabled and no redirects', async () => {
+  const { sendDiscord, buildPayload } = require('./prepare-discord-release.cjs');
+  const secret = `https://discord.com/api/webhooks/123456789012345678/${'a'.repeat(68)}`;
+  const calls = [];
+  const payload = buildPayload(prepareRelease(release(), 'v0.9.2'));
+  assert.deepEqual(payload.allowed_mentions.parse, []);
+  assert.equal(await sendDiscord(secret, payload, { fetcher: async (url, init) => { calls.push([String(url), init]); return { ok: true, status: 200, json: async () => ({ id: '1', mention_everyone: false }) }; } }), '1');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], secret + '?wait=true');
+  assert.equal(calls[0][1].redirect, 'error');
+  await assert.rejects(sendDiscord('https://example.com/api/webhooks/1/x', {}, { fetcher: async () => { throw new Error('must not be called'); } }));
+  await assert.rejects(sendDiscord(secret, {}, { fetcher: async () => ({ ok: false, status: 404, body: null }) }), /HTTP 404/);
+});
+test('a bold or labelled lead-in keeps its next sentence; a plain short sentence stands alone', () => {
+  assert.equal(summarizeNotes('- **Signed update checksums.** Every list is now signed. More.'), '\u2022 Signed update checksums. Every list is now signed.');
+  assert.equal(summarizeNotes('- New: Signed updates. Every list is signed (SHA256SUMS.txt) now. More.'), '\u2022 New: Signed updates. Every list is signed (SHA256SUMS.txt) now.');
+  assert.equal(summarizeNotes('- Fixed upgrades. Technical details follow.'), '\u2022 Fixed upgrades.');
+});
