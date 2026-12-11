@@ -68,19 +68,9 @@ jobs:
         run: node .github/scripts/prepare-discord-release.cjs
       - name: Announce verified release in Discord
         if: steps.prepare.outcome == 'success' && (github.event_name == 'release' || inputs.announce == true)
-        timeout-minutes: 1
-        # Reviewed v1.20.0; immutable pin. No checkout credentials or write token.
-        uses: SethCohen/github-releases-to-discord@24d166886aee4646d448c8a389ff9e1ebcab3682
+        timeout-minutes: 2
+        # Sent by our own script: it posts only the prepared summary (see prepare-discord-release.cjs).
         env:
-          GITHUB_EVENT_PATH: ${{ steps.prepare.outputs.event_path }}
-        with:
-          webhook_url: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          username: RMPCS Releases
-          color: '12462926'
-          content: ''
-          release_name: ${{ steps.prepare.outputs.name }}
-          release_body: ${{ steps.prepare.outputs.body }}
-          release_html_url: ${{ steps.prepare.outputs.url }}
-          footer_title: Rusty's PC Toolkit
-          max_description: '1600'
-          reduce_headings: true
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PREPARED_ANNOUNCEMENT: ${{ steps.prepare.outputs.event_path }}
+        run: node .github/scripts/prepare-discord-release.cjs send
