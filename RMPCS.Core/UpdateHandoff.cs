@@ -11,7 +11,6 @@ public static class UpdateHandoff
 {
     public const string SetupArgument = "--update";
     public static readonly TimeSpan NoteLifetime = TimeSpan.FromDays(7);
-    public static string NotePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "update-handoff.json");
 
     public static void Write(string path, string from, string to, DateTime nowUtc)
     {

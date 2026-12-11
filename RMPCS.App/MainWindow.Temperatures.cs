@@ -53,7 +53,7 @@ public partial class MainWindow
             foreach(TemperatureSource source in e.AddedItems)selectedSensors.Remove(source.Key);
             RefreshSensorRows();TemperatureStatus.Text="Select at most eight sensors across all categories/providers.";
         }
-        else TemperatureStatus.Text=$"{selectedSensors.Count}/8 temperature sources selected. Apply overlay settings to save.";
+        else TemperatureStatus.Text=$"{selectedSensors.Count}/8 temperature sources selected. Save overlay settings to save.";
     }
     private TemperaturePreferences TemperatureChoices(MetricViewPreferences views)=>new TemperaturePreferences{Enabled=TemperatureEnabledChoice.IsChecked==true,Onboard=TemperatureOnboardChoice.IsChecked==true,Views=views,SelectionJson=JsonSerializer.Serialize(selectedSensors.Values.Select(s=>s with{Name=TemperaturePolicy.Clean(s.Name,48)}))}.Normalize();
     private async void TemperatureDiscover_Click(object sender,RoutedEventArgs e)
@@ -72,7 +72,7 @@ public partial class MainWindow
             TemperatureCategoryChoice.SelectedIndex=0;
             RefreshSensorRows();RefreshOverlayLabels();TemperatureStatus.Text=readings.Count==0
                 ? "This provider returned no temperature sources. Check that the chosen provider is available; for external WMI, start that monitor first. Try another provider or review optional sensor components for in-app hardware."
-                : $"{readings.Count} sensor entries reported. Select sources, then Apply overlay settings. Provider values are not independently hardware-verified.";
+                : $"{readings.Count} sensor entries reported. Select sources, then Save overlay settings. Provider values are not independently hardware-verified.";
         }
         catch(Exception ex)when(ex is not OutOfMemoryException)
         {
@@ -88,7 +88,7 @@ public partial class MainWindow
         try
         {
             int code=await SensorSetupWindow.OpenAsync(this);
-            TemperatureStatus.Text=code==0?"Optional components verified. Enable in-app reads, discover/select sensors and Apply overlay settings. Restart first if the vendor requested it.":code==3010?"Restart Windows before using in-app sensors. Monitoring remains unchanged.":"Optional setup was skipped, cancelled or unsuccessful. RMPCS remains available; see Help > Sensor setup troubleshooting or retry this button.";
+            TemperatureStatus.Text=code==0?"Optional components verified. Enable in-app reads, discover/select sensors and Save overlay settings. Restart first if the vendor requested it.":code==3010?"Restart Windows before using in-app sensors. Monitoring remains unchanged.":"Optional setup was skipped, cancelled or unsuccessful. RMPCS remains available; see Help > Sensor setup troubleshooting or retry this button.";
         }
         catch(Exception ex)when(ex is not OutOfMemoryException){TemperatureStatus.Text="Optional setup could not open: "+ex.Message+" See Help > Sensor setup troubleshooting.";}
         finally{SetBusy(false);}

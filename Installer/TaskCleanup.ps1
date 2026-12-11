@@ -12,20 +12,26 @@ $owned = $false
 try {
     try { $owned = $lease.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
     if (-not $owned) { throw 'RMPCS maintenance is running. Wait for it to finish, close RMPCS, and retry uninstall.' }
-    $service = New-Object -ComObject 'Schedule.Service'
-    $service.Connect()
-    $folder = $service.GetFolder('\')
-    $names = @()
-    foreach ($task in $folder.GetTasks(1)) {
-        if ($task.Name -notmatch '^DegeneratesInc\.RMPCS\.(Startup|Maintenance)\.S-1-[0-9-]+$') { continue }
-        $actions = $task.Definition.Actions
-        if ($actions.Count -ne 1) { continue }
-        $action = $actions.Item(1)
-        if ($action.Type -ne 0 -or [IO.Path]::GetFullPath($action.Path) -ne $expectedExe) { continue }
-        if ($task.GetInstances(0).Count -gt 0) { throw 'A scheduled RMPCS session is active. Close RMPCS or wait for maintenance to finish, then retry.' }
-        $names += $task.Name
-    }
-    foreach ($name in $names) { $folder.DeleteTask($name, 0) }
+    # v1.0.8: only the two "RMPCS is busy" checks may stop the uninstall. Anything else (Task Scheduler stopped,
+    # a policy blocking COM or registry access) is reported as a warning so RMPCS can still be removed.
+    $busy = $null
+    try {
+        $service = New-Object -ComObject 'Schedule.Service'
+        $service.Connect()
+        $folder = $service.GetFolder('\')
+        $names = @()
+        foreach ($task in $folder.GetTasks(1)) {
+            if ($task.Name -notmatch '^DegeneratesInc\.RMPCS\.(Startup|Maintenance)\.S-1-[0-9-]+$') { continue }
+            $actions = $task.Definition.Actions
+            if ($actions.Count -ne 1) { continue }
+            $action = $actions.Item(1)
+            if ($action.Type -ne 0 -or [IO.Path]::GetFullPath($action.Path) -ne $expectedExe) { continue }
+            if ($task.GetInstances(0).Count -gt 0) { $busy = 'A scheduled RMPCS session is active. Close RMPCS or wait for maintenance to finish, then retry.'; break }
+            $names += $task.Name
+        }
+        if (-not $busy) { foreach ($name in $names) { try { $folder.DeleteTask($name, 0) } catch { Write-Warning "Could not remove task ${name}: $_" } } }
+    } catch { Write-Warning "RMPCS tasks could not be checked: $_" }
+    if ($busy) { throw $busy }
     # Remove only our exact installed launch command. Preserve entries for portable copies.
     # Loaded user hives can be cleaned without loading or rewriting offline profiles.
     $runPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
@@ -37,14 +43,16 @@ try {
         try { if ($null -ne $key -and $commands -contains $key.GetValue('RustysPCToolkit', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)) { $key.DeleteValue('RustysPCToolkit', $false) } }
         finally { if ($null -ne $key) { $key.Dispose() } }
     }
-    $machineHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
-    $usersHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::Users, [Microsoft.Win32.RegistryView]::Registry64)
     try {
-        Remove-OwnedStartup $machineHive $runPath
-        foreach ($userHive in $usersHive.GetSubKeyNames()) {
-            if ($userHive -match '^S-1-[0-9-]+$') { Remove-OwnedStartup $usersHive ($userHive + '\' + $runPath) }
-        }
-    } finally { $machineHive.Dispose(); $usersHive.Dispose() }
+        $machineHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+        $usersHive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::Users, [Microsoft.Win32.RegistryView]::Registry64)
+        try {
+            Remove-OwnedStartup $machineHive $runPath
+            foreach ($userHive in $usersHive.GetSubKeyNames()) {
+                if ($userHive -match '^S-1-[0-9-]+$') { try { Remove-OwnedStartup $usersHive ($userHive + '\' + $runPath) } catch { Write-Warning "Startup entry for $userHive was not removed: $_" } }
+            }
+        } finally { $machineHive.Dispose(); $usersHive.Dispose() }
+    } catch { Write-Warning "Windows startup entries could not be checked: $_" }
 } finally {
     if ($owned) { $lease.ReleaseMutex() }
     $lease.Dispose()

@@ -156,7 +156,7 @@ public partial class MainWindow
             OverlayStatus.Text = "Overlay unavailable in this session. No maintenance was started.";
         }
     }
-    // Overlay right-click menu: apply immediately and save like "Apply overlay settings". Automatic
+    // Overlay right-click menu: apply immediately and save like "Save overlay settings". Automatic
     // display on launch is left as saved. Unsaved overlay edits in the Settings form are replaced.
     private void ApplyOverlayFromMenu(OverlayPreferences choice)
     {
@@ -222,12 +222,12 @@ public partial class MainWindow
         if (monitoringOverlay?.SessionVisible != true) { OverlayStatus.Text = "Show the overlay/widgets and drag them into place first."; return; }
         try
         {
-            if(OverlayWidgetsChoice.IsChecked==true){widgetLayoutDraft=monitoringOverlay.CaptureWidgetLayouts();OverlayStatus.Text="Widget positions and individual locks copied into the form. Apply overlay settings to keep them.";return;}
+            if(OverlayWidgetsChoice.IsChecked==true){widgetLayoutDraft=monitoringOverlay.CaptureWidgetLayouts();OverlayStatus.Text="Widget positions and individual locks copied into the form. Save overlay settings to keep them.";return;}
             var position = monitoringOverlay.CapturePosition(); overlayX = position.X; overlayY = position.Y;
             OverlayWidthChoice.Text=position.Width.ToString();OverlayHeightChoice.Text=position.Height.ToString();
             OverlayLockedChoice.IsChecked=position.Locked;
             RefreshOverlayDisplays(position.Monitor); OverlayPositionChoice.SelectedItem = "Custom";
-            OverlayStatus.Text = "Current position copied into the form. Apply overlay settings to keep it.";
+            OverlayStatus.Text = "Current position copied into the form. Save overlay settings to keep it.";
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
         { OverlayStatus.Text = "Current display position is unavailable. Refresh displays and choose a corner instead."; }

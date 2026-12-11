@@ -6,7 +6,7 @@ namespace RMPCS.App;
 // v0.15.4 New badge for startup entries. See RMPCS.Core/StartupSeen.cs. Isolated UI checks never read or write it.
 public partial class MainWindow
 {
-    internal static string StartupSeenFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "startup-seen.txt");
+    internal static string StartupSeenFile => AppData.File("startup-seen.txt");
 
     private StartupItem[] MarkNewStartupEntries(StartupItem[] entries, string scope, out int newCount)
     {
@@ -14,8 +14,8 @@ public partial class MainWindow
         if (TestMode || entries.Length == 0 && !File.Exists(StartupSeenFile)) return entries;
         try
         {
-            string file = StartupSeenFile; string folder = Path.GetDirectoryName(file)!;
-            Directory.CreateDirectory(folder); SessionLog.CheckPath(folder);
+            string file = StartupSeenFile;
+            AppData.Ensure();
             var state = StartupSeen.Parse(File.Exists(file) ? File.ReadAllText(file) : null);
             var (updated, fresh) = StartupSeen.Update(state, scope, entries.Select(e => e.Id), DateOnly.FromDateTime(DateTime.Now));
             string text = StartupSeen.Format(updated), temp = file + ".tmp";

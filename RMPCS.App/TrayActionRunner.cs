@@ -51,6 +51,7 @@ internal static class TrayActionRunner
     }
 
     internal static void OpenFolder(string path) => Launch(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + path + "\"", Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+    internal static void OpenLink(Uri uri) => Launch(uri.AbsoluteUri, "", Environment.GetFolderPath(Environment.SpecialFolder.System));
     private static void Launch(string file, string arguments, string folder)
     {
         if (Elevated) { ShellLaunch(file, arguments, folder); return; }

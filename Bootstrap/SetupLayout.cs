@@ -158,14 +158,35 @@ namespace RMPCS.Bootstrap
         internal async Task UpdateAsync()
         {
             ShowPage(2); heading.Text="Updating RMPCS"; caption.Text="Installing RMPCS "+Program.VersionLabel+" with your current choices. RMPCS reopens when it finishes.";
-            for(int i=0;i<60&&RmpcsRunning();i++){status.Text="Waiting for RMPCS to close...";await Task.Delay(1000);}
-            if(RmpcsRunning()){ShowPage(1);status.Text="RMPCS is still running. Quit RMPCS from its tray menu, then choose Install.";return;}
+            for(int i=0;i<60&&RunningRmpcsMessage()!=null;i++){status.Text="Waiting for RMPCS to close...";await Task.Delay(1000);}
+            string blocking=RunningRmpcsMessage();
+            // Stay on the progress page so the reason is visible; Retry installs once RMPCS has closed.
+            if(blocking!=null){status.Text=blocking+" Then choose Retry.";OperationDidNotComplete();return;}
             await ContinueAsync();
         }
-        private static bool RmpcsRunning()
+        // Only the installed RMPCS blocks setup; portable copies elsewhere are left alone. Returns null when nothing blocks.
+        internal static string RunningRmpcsMessage()
         {
-            foreach(var running in Process.GetProcessesByName("RMPCS"))using(running)if(!running.HasExited)return true;
-            return false;
+            int session=Process.GetCurrentProcess().SessionId;bool here=false,elsewhere=false;
+            foreach(var running in Process.GetProcessesByName("RMPCS"))
+                using(running)
+                {
+                    string path=ImagePath(running.Id);
+                    if(path!=null&&!string.Equals(path,InstalledExe(),StringComparison.OrdinalIgnoreCase))continue; // unknown path counts as installed
+                    if(running.SessionId==session)here=true;else elsewhere=true;
+                }
+            if(here)return "RMPCS is still running. Choose Quit RMPCS in its tray menu.";
+            if(elsewhere)return "RMPCS is open in another signed-in Windows account. Close it there, or sign that account out.";
+            return null;
         }
+        private static string ImagePath(int id)
+        {
+            IntPtr process=OpenProcess(0x1000,false,id);if(process==IntPtr.Zero)return null;
+            try{var name=new System.Text.StringBuilder(32768);int size=name.Capacity;return QueryFullProcessImageNameW(process,0,name,ref size)?name.ToString(0,size):null;}
+            finally{CloseHandle(process);}
+        }
+        [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)] private static extern IntPtr OpenProcess(int access,bool inherit,int id);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,SetLastError=true,ExactSpelling=true)] [return:System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] private static extern bool QueryFullProcessImageNameW(IntPtr process,int flags,System.Text.StringBuilder name,ref int size);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] [return:System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] private static extern bool CloseHandle(IntPtr handle);
     }
 }

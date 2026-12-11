@@ -125,3 +125,33 @@ internal static class WindowsFile
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetFileInformationByHandle(SafeFileHandle file, int infoClass, ref Disposition info, uint size);
 }
+
+// v1.0.8: copies RMPCS's own files out of the old per-user folder (which the signed-in user controls) into the
+// protected data folder. Reads go through a handle whose final path is checked, so a folder link cannot make the
+// administrator process read or delete somewhere else.
+public static class LegacyFiles
+{
+    public static bool Copy(string source, string root, string target, long maximumBytes)
+    {
+        if (File.Exists(target) || WindowsFile.Exists(source) != true) return false;
+        string temp = target + ".tmp";
+        try
+        {
+            using (var input = WindowsFile.OpenLogRead(source, root, maximumBytes))
+            using (var output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                input.CopyTo(output);
+            File.Move(temp, target);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(temp); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
+            return false;
+        }
+    }
+    public static bool Delete(string path, string root)
+    {
+        try { return WindowsFile.Exists(path) == true && WindowsFile.DeleteEligible(path, root, DateTime.MaxValue) is not null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+}

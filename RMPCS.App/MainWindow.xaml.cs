@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     {
         TestMode = testMode;
         InitializeComponent();
+        InitializeScheduleTime();
         SetBusy(false);
         SourceInitialized += (_,_)=>ThemeManager.ApplyTitleBar(this);
         InitializePreferences();
@@ -98,7 +99,7 @@ public partial class MainWindow : Window
 
         RunButton.IsEnabled = ScheduleSaveFooter.IsEnabled = AutomationPanel.IsEnabled = !value && admin;
         CareButton.IsEnabled = !value;
-        AutostartSwitch.IsEnabled=ScheduleEnabledSwitch.IsEnabled=!value&&admin&&automationStatusKnown&&TaskSchedulerService.IsInstalled;
+        ScheduleEnabledSwitch.IsEnabled=!value&&admin&&automationStatusKnown&&TaskSchedulerService.IsInstalled;SaveScheduleButton.IsEnabled=!value&&scheduleEnabled&&ScheduleEnabledSwitch.IsEnabled;
         StopButton.IsEnabled = value;
         StopButton.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         Progress.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
@@ -259,11 +260,10 @@ public partial class MainWindow : Window
         try
         {
             automationStatusKnown=false;
-            var startup = AppStartupService.Read();StartupStatus.Text = startup.Enabled ? "On. Manage Windows startup in Settings > Installation & automation." : "Off. Manage Windows startup in Settings > Installation & automation.";
-            autostartEnabled=startup.Enabled;AutostartSwitch.IsChecked=autostartEnabled;AutostartSwitch.IsEnabled=!busy;
+            var startup = AppStartupService.Read();StartupStatus.Text = startup.Enabled ? "On: RMPCS opens when you sign in." : "Off: RMPCS doesn't open when you sign in.";
             var state = TaskSchedulerService.Read(false); ScheduleStatus.Text = state.Status; ShowScheduleHistory();
             automationStatusKnown=true;
-            scheduleEnabled=state.Status.StartsWith("Enabled",StringComparison.Ordinal);ScheduleEnabledSwitch.IsChecked=scheduleEnabled;ScheduleEnabledSwitch.IsEnabled=admin&&!busy&&TaskSchedulerService.IsInstalled;
+            scheduleEnabled=state.Status.StartsWith("Enabled",StringComparison.Ordinal);ScheduleEnabledSwitch.IsChecked=scheduleEnabled;ScheduleEnabledSwitch.IsEnabled=admin&&!busy&&TaskSchedulerService.IsInstalled;SaveScheduleButton.IsEnabled=scheduleEnabled&&ScheduleEnabledSwitch.IsEnabled;
             if (state.Xml is not null)
             {
                 // A task edited outside RMPCS (extra trigger, changed arguments) must not hide the
@@ -276,13 +276,13 @@ public partial class MainWindow : Window
                     return;
                 }
                 Frequency.SelectedIndex = options.Frequency == ScheduleFrequency.Daily ? 0 : 1;
-                WeekDay.SelectedIndex = (int)options.Day; ScheduleTime.Text = $"{options.Hour:00}:{options.Minute:00}";
+                WeekDay.SelectedIndex = (int)options.Day; SetScheduleTime(options.Hour, options.Minute);
                 ScheduleProfile.SelectedIndex = options.Repair ? 1 : 0; IdleOnly.IsChecked = options.RequireIdle; AcOnly.IsChecked = options.RequireAc;
                 StartWindowChoice.SelectedIndex = Array.IndexOf(new[] { 0, 60, 120, 240 }, options.StartWindowMinutes);
                 WorkloadDeferChoice.SelectedIndex = Array.IndexOf(new[] { 0, 15, 30, 60 }, options.WorkloadDeferMinutes);
             }
         }
-        catch (Exception ex) { StartupStatus.Text = ScheduleStatus.Text = "Status unavailable: " + ex.Message;automationStatusKnown=false;AutostartSwitch.IsEnabled=ScheduleEnabledSwitch.IsEnabled=false; }
+        catch (Exception ex) { StartupStatus.Text = ScheduleStatus.Text = "Status unavailable: " + ex.Message;automationStatusKnown=false;ScheduleEnabledSwitch.IsEnabled=SaveScheduleButton.IsEnabled=false; }
     }
     private void ChangeAutomation(Action action)
     {
@@ -291,15 +291,6 @@ public partial class MainWindow : Window
         RefreshAutomation();
     }
     private void StartupOn_Click(object sender, RoutedEventArgs e) => OpenAppStartupSettings();
-    private void SaveSchedule_Click(object sender, RoutedEventArgs e)
-    {
-        if (!TimeOnly.TryParseExact(ScheduleTime.Text.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) { Dialogs.Show(this, "Enter a 24-hour local time such as 19:00."); return; }
-        var options = new ScheduleOptions(Frequency.SelectedIndex == 0 ? ScheduleFrequency.Daily : ScheduleFrequency.Weekly, (DayOfWeek)WeekDay.SelectedIndex, time.Hour, time.Minute, ScheduleProfile.SelectedIndex == 1, IdleOnly.IsChecked == true, AcOnly.IsChecked == true)
-        { StartWindowMinutes = new[] { 0, 60, 120, 240 }[Math.Clamp(StartWindowChoice.SelectedIndex, 0, 3)], WorkloadDeferMinutes = new[] { 0, 15, 30, 60 }[Math.Clamp(WorkloadDeferChoice.SelectedIndex, 0, 3)] };
-        if (!Confirm($"Enable {options.Frequency.ToString().ToLowerInvariant()} automatic {(options.Repair ? "cleanup and Windows repair" : "light cleanup")} at {time:HH:mm} local PC time" + (options.Frequency == ScheduleFrequency.Weekly ? $" on {options.Day}" : "") + "?\n\nThis authorizes unattended permanent deletion of eligible temp files older than 7 days and DNS flushing" + (options.Repair ? ", followed by DISM and SFC" : "") + ". You must be signed in. Advanced cleanup, network lease resets and restarts are excluded. Logs are saved locally.")) return;
-        if ((options.StartWindowMinutes != 0 || options.WorkloadDeferMinutes != 0) && !Confirm($"Start window: {(options.StartWindowMinutes == 0 ? "unrestricted" : options.StartWindowMinutes + " minutes after scheduled time")}. Workload wait: {options.WorkloadDeferMinutes} minutes maximum.\n\nWhen enabled, workload checks defer for CPU >=70%, RAM >=85%, network >=5 MiB/s, Windows full-screen/presentation/quiet signals, active microphone sessions or unavailable signals. Detection is best effort. Runs are skipped when the window/wait expires. These guards never terminate a task already running.")) return;
-        ChangeAutomation(() => TaskSchedulerService.Save(false, options));
-    }
     private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshAutomation();
     private void RefreshHistory()
     {

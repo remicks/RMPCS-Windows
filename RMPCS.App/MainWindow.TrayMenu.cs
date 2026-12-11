@@ -78,7 +78,7 @@ public partial class MainWindow
             case "app.help": Page("Help"); break;
             case "app.updates": ShowFromTray(); ShowUpdates_Click(this, new RoutedEventArgs()); CheckUpdates_Click(this, new RoutedEventArgs()); break;
             case "app.wizard": ShowFromTray(); if (!busy) RunSetupWizard(firstRun: false); break;
-            case "app.logs": Directory.CreateDirectory(SessionLog.Folder); TrayActionRunner.OpenFolder(SessionLog.Folder); break;
+            case "app.logs": AppData.Ensure(); TrayActionRunner.OpenFolder(SessionLog.Folder); break;
             default: throw new InvalidOperationException("Unknown RMPCS action.");
         }
     }

@@ -1,4 +1,13 @@
-# RMPCS 1.0.7 - Rusty's PC Toolkit
+# RMPCS 1.0.8 - Rusty's PC Toolkit
+
+## Safety and simpler settings v1.0.8
+
+- **Safer own files:** RMPCS runs as administrator, so the files it writes for itself (logs, problem reports, check history, app and startup memory, the update note) now live in `ProgramData\RMPCS\Users\<your account>`, which only administrators can change. Your files from `%LocalAppData%\RMPCS` are copied across once.
+- **Normal rights for outside programs:** project links open your browser as your normal account, and the optional temperature-sensor driver setup starts as your normal account and asks for administrator rights through its own Windows prompt.
+- **Safer Recycle Bin moves:** while an item is moved, its parent folders are locked and checked again, so none can be swapped for a link.
+- **Updates and uninstall:** if RMPCS is still open during an update, setup now says so with a Retry button, and only the installed copy counts. Uninstall no longer fails when a Group Policy blocks PowerShell scripts or Task Scheduler can't be read.
+- **One Save button:** Save settings now applies Windows startup too, and the overlay page's button is Save overlay settings. Sign-in startup is changed only in Settings; Schedules shows its status with a link.
+- **Simpler schedules:** the switch turns automatic maintenance on and off; pick the hour and minute from lists, Day only shows for weekly schedules, and one confirmation covers everything. Save schedule keeps changes while it's on.
 
 ## Quick wins v1.0.7
 
@@ -6,7 +15,7 @@
 - **Blue screen explanations:** Troubleshooting > Show crash details explains what common stop codes usually point to (drivers, memory, storage, overheating) under each blue screen.
 - **Clearer confirmations:** each confirmation's heading is the actual question and the button names the action (Move to Recycle Bin, Remove permanently, Start uninstaller). Permanent removals, uninstallers, restarts and running without a restore point get a warning style.
 - **Duplicate finder helpers:** Check copies in Downloads, Keep the oldest and Clear checks tick rows for you to review; the kept copy is never ticked and removal is still confirmed.
-- **One Save button in Settings:** Save settings now covers the sidebar and tray menu too; only Windows startup keeps its own Apply.
+- **One Save button in Settings:** Save settings now covers the sidebar and tray menu too (and Windows startup, since v1.0.8).
 
 ## Release workflow fix v1.0.6
 
@@ -100,7 +109,7 @@ In-app Help now covers every recent feature. New articles explain **window, task
 
 ## Custom overlay labels v0.14.18
 
-**Monitoring > System overlay > Metric and sensor labels** renames system metrics, gaming metrics and discovered temperature sensors (up to 48 characters each), for example CPU to AMD 9800X3D. **Apply overlay settings** saves them; an empty label or **Use original name** restores the default. Labels apply to combined overlays and separate widgets and never change which sensor is read.
+**Monitoring > System overlay > Metric and sensor labels** renames system metrics, gaming metrics and discovered temperature sensors (up to 48 characters each), for example CPU to AMD 9800X3D. **Save overlay settings** saves them; an empty label or **Use original name** restores the default. Labels apply to combined overlays and separate widgets and never change which sensor is read.
 
 ## Resizable overlay layouts v0.14.17
 
@@ -108,7 +117,7 @@ Unlocked overlays and widgets have resize handles on the right edge, bottom edge
 
 Choose Vertical for a single metric column or Horizontal for rows that wrap to the available width. Left/Center/Right aligns labels, values and gauges inside each metric cell. These controls are available on the page and right-click menu. Custom width is 180-1600 scaled pixels; height is 120-1600 or 0 for automatic content fitting. Windows fit to the selected monitor work area. Each widget can keep its own size; global size choices reset size overrides and keep saved positions/locks. Layout controls organize combined overlays; detached widgets retain individual placement.
 
-The overlay page now has a fixed Apply overlay settings bar below its scrolling content. Saving geometry does not enable monitoring or capture, and monitoring settings remain separate from general Settings.
+The overlay page now has a fixed Save overlay settings bar below its scrolling content. Saving geometry does not enable monitoring or capture, and monitoring settings remain separate from general Settings.
 
 ## Startup manager and persistent Settings save v0.14.16
 
@@ -200,13 +209,13 @@ With **Fully transparent background** on, the overlay and widgets can again be r
 
 ## Overlay right-click options and layout fixes v0.14.3
 
-Right-click the system overlay or any separate widget for quick options: lock, always on top, transparent background, separate widgets, click-through, metrics, display style, update interval, text size, width, opacity, font, network scale, position and display, plus **Overlay settings…** and **Hide**. Choices apply and save immediately, the same as **Apply overlay settings**; dragged positions and widget locks are kept. While click-through is on the menu is unavailable; turn it off in Settings.
+Right-click the system overlay or any separate widget for quick options: lock, always on top, transparent background, separate widgets, click-through, metrics, display style, update interval, text size, width, opacity, font, network scale, position and display, plus **Overlay settings…** and **Hide**. Choices apply and save immediately, the same as **Save overlay settings**; dragged positions and widget locks are kept. While click-through is on the menu is unavailable; turn it off in Settings.
 
 The left navigation now runs the full window height and the activity log sits only beneath the page, aligned with it. Saving the setup wizard (or other messages on Settings and Help) no longer expands the log over the page. Windows startup status no longer shows "The system cannot find the file specified (0x80070002)" when no older sign-in task exists.
 
 ## Windows startup, tray clicks and embedded activity log v0.14.2
 
-Settings > Installation & automation now offers **Start Rusty's PC Toolkit with Windows**, a **This Windows user / All Windows users** scope, and **Launch closed to the system tray** directly below. Use **Apply Windows startup** to save these Windows integration choices. User startup supports installed and portable copies; all-user startup requires administrator access and the protected installed copy. Sign-in launches request administrator approval through RMPCS.Startup.exe; cancelling leaves the app closed. Existing elevated sign-in tasks for the current user are removed when applying the new setting with administrator access. Maintenance schedules are separate. Windows can independently disable a startup entry in Task Manager; reapply after moving a portable copy. Startup registrations are excluded from settings backup/restore and interface reset.
+Settings > Installation & automation now offers **Start Rusty's PC Toolkit with Windows**, a **This Windows user / All Windows users** scope, and **Launch closed to the system tray** directly below. Use **Save settings** to apply these Windows integration choices. User startup supports installed and portable copies; all-user startup requires administrator access and the protected installed copy. Sign-in launches request administrator approval through RMPCS.Startup.exe; cancelling leaves the app closed. Existing elevated sign-in tasks for the current user are removed when applying the new setting with administrator access. Maintenance schedules are separate. Windows can independently disable a startup entry in Task Manager; reapply after moving a portable copy. Startup registrations are excluded from settings backup/restore and interface reset.
 
 A single left-click on the tray icon now opens a hidden/minimized main window; the next click hides it to the tray. Right-click > Open always opens it. The large right-hand results pane has been replaced by a compact, collapsible **Activity log** beneath the full-width tool page. It opens for output and keeps selectable text, scrolling, progress, manual run summaries and export. Sidebar mode retains its dedicated output page.
 
@@ -257,7 +266,7 @@ Installer EXEs now include their version: `RMPCS-Setup-0.13.9-x64.exe`. Release 
 
 The setup EXE offers an unchecked **Review / install optional temperature sensor package** choice on Your preferences. It opens the shared review window only after RMPCS installs successfully; the installer stays visible while that window runs. The standalone MSI offers the same opt-in on its successful Finished page. Silent/basic MSI execution never downloads or installs sensors. If Windows reports a pending restart, complete the restart and use the in-app route instead.
 
-To install later, including from a portable copy, open **Settings > Realtime system overlay > Temperature sources > Review / install optional sensor components**. Standard sessions request Windows administrator approval for this separate setup. Opening the review does not download anything; **Download & open official setup** begins verification and visible vendor setup. Cancelling or failing this optional stage keeps RMPCS installed. Installation does not enable temperature monitoring or low-level reads. Restart whenever the vendor requests it, then enable in-app reads, discover/select sources, choose their display styles, and Apply overlay settings.
+To install later, including from a portable copy, open **Settings > Realtime system overlay > Temperature sources > Review / install optional sensor components**. Standard sessions request Windows administrator approval for this separate setup. Opening the review does not download anything; **Download & open official setup** begins verification and visible vendor setup. Cancelling or failing this optional stage keeps RMPCS installed. Installation does not enable temperature monitoring or low-level reads. Restart whenever the vendor requests it, then enable in-app reads, discover/select sources, choose their display styles, and Save overlay settings.
 
 Both routes use the existing pinned hashes/publisher trust checks and protected component storage. Signature verification runs off the UI thread, setup windows show activity without inventing percentage progress, and a protected cross-process lease prevents simultaneous RMPCS component setup. The EXE additionally validates the installed helper files against an embedded manifest and holds them against write/delete while the helper runs. Windows security protections are never weakened; signed kernel code still has compatibility/security risks. Existing newer PawnIO registrations are retained rather than downgraded.
 
@@ -265,7 +274,7 @@ Help has quick links and numbered setup instructions for optional sensors, sourc
 
 ## Temperatures, transparent widgets and categorized navigation v0.13.7
 
-Main-screen sections now appear in categorized navigation trees; selecting a category never starts a maintenance action. Settings > Realtime system overlay adds a fully transparent background and separate metric widgets. Each widget can be dragged and locked independently; **Remember positions & locks**, then **Apply overlay settings** persists its monitor and position. **Unlock widgets / disable click-through** provides recovery from locked transparent windows. Tray, Settings and the optional shortcut hide/show the whole session. Widgets share one sampler; hidden metrics are excluded and hiding every widget stops polling. High Contrast keeps solid readable surfaces. Desktop overlays cannot guarantee visibility over exclusive full-screen games.
+Main-screen sections now appear in categorized navigation trees; selecting a category never starts a maintenance action. Settings > Realtime system overlay adds a fully transparent background and separate metric widgets. Each widget can be dragged and locked independently; **Remember positions & locks**, then **Save overlay settings** persists its monitor and position. **Unlock widgets / disable click-through** provides recovery from locked transparent windows. Tray, Settings and the optional shortcut hide/show the whole session. Widgets share one sampler; hidden metrics are excluded and hiding every widget stops polling. High Contrast keeps solid readable surfaces. Desktop overlays cannot guarantee visibility over exclusive full-screen games.
 
 Under **Temperature sources**, choose a local provider, discover its sensors, filter CPU/GPU/Storage/Motherboard/Firmware/Other, and select up to eight sources across providers. Windows firmware zones are explicitly labeled firmware rather than CPU cores. Windows storage, existing LibreHardwareMonitor/OpenHardwareMonitor WMI providers, and optional in-app hardware reads are separate choices. Temperature views support the same independent numbers/circle/value-circle/bar/graph combinations. The 0–120 °C gauge is a display reference, never a safety threshold. Missing, blocked, zero-sentinel or stale readings remain unavailable. Queries are bounded and serialized, run at most every five seconds, and save no readings. A provider can still report inaccurate or internally stale data.
 
@@ -275,7 +284,7 @@ Installation and driver-backed reads are separate opt-ins, both off by default. 
 
 ## Independent overlay metric views v0.13.6
 
-In **Settings > Realtime system overlay > Metric display styles**, choose CPU, RAM, Network, system-drive space or uptime, then independently select **Standalone numeric values**, **Plain circle gauge**, **Circle with numerical value inside**, **Bar gauge**, and **History graph**. Any combination is supported, including numbers + a value circle + a bar + a graph. Plain circles and value circles are separate options and can coexist. The selected metric's on/off switch is unchanged. Switch metrics in the editor to review each one's saved view choices, then Apply overlay settings.
+In **Settings > Realtime system overlay > Metric display styles**, choose CPU, RAM, Network, system-drive space or uptime, then independently select **Standalone numeric values**, **Plain circle gauge**, **Circle with numerical value inside**, **Bar gauge**, and **History graph**. Any combination is supported, including numbers + a value circle + a bar + a graph. Plain circles and value circles are separate options and can coexist. The selected metric's on/off switch is unchanged. Switch metrics in the editor to review each one's saved view choices, then Save overlay settings.
 
 CPU/RAM gauges show usage percentages; system-drive gauges show available space as a percentage of total capacity. Download and upload have separate displays sharing the network view choices. Their gauges/graphs use an explicit 1/10/100/1000 MiB/s reference, not link utilization; above-reference readings are labeled while standalone/inside-circle rates retain the actual value. Uptime gauges/graphs show the current 24-hour uptime cycle, with the actual elapsed duration in value circles. Unknown gauges have no filled arc/bar and are labeled unavailable rather than replaced by zero. Numeric views can remain available even when a gauge's reference is unavailable.
 
@@ -283,7 +292,7 @@ Hidden views trigger no extra sampling, and all view types can be off while a me
 
 ## Realtime system overlay v0.13.5
 
-**Settings > Realtime system overlay** offers an optional desktop overlay for CPU usage, physical RAM, network download/upload rates, system-drive available space and Windows uptime. It is off by default. **Show / hide overlay** previews the form without saving; **Apply overlay settings** saves only overlay choices. **Show overlay when RMPCS opens** displays it with the desktop app, including tray startup if that is separately enabled; it does not register Windows sign-in startup. The tray menu and optional **Ctrl+Alt+O** shortcut toggle visibility. Shortcut conflicts leave Settings and the tray available.
+**Settings > Realtime system overlay** offers an optional desktop overlay for CPU usage, physical RAM, network download/upload rates, system-drive available space and Windows uptime. It is off by default. **Show / hide overlay** previews the form without saving; **Save overlay settings** saves only overlay choices. **Show overlay when RMPCS opens** displays it with the desktop app, including tray startup if that is separately enabled; it does not register Windows sign-in startup. The tray menu and optional **Ctrl+Alt+O** shortcut toggle visibility. Shortcut conflicts leave Settings and the tray available.
 
 Choose metrics, 1/2/5-second updates (default 2), bounded CPU/RAM graphs, bundled/app font, text size, width, opacity, monitor and corner. Drag the unlocked frame, then **Use current position** and Apply to remember it. Position locking and click-through are independent options. The overlay does not activate itself, reserve desktop space or install hooks into other applications. It remains independent of the main window when that window hides to the tray, and exits with RMPCS. High Contrast overrides translucency. Missing/disconnected displays fall back to an available work area.
 
@@ -499,7 +508,7 @@ Daily/weekly care supports local 24-hour time, optional ten-minute idle detectio
 
 Missed runs may start later when conditions allow. Tasks do not wake the PC or force a running repair to end on resumed activity, battery changes or a timeout. Logging out, shutting down or forcibly closing a process can still interrupt it. An overlapping scheduled run skips. Removing a task does not terminate an already-running Windows tool.
 
-History displays the newest thirty local run logs under `%LOCALAPPDATA%\RMPCS\Logs`. Eligible RMPCS log files older than thirty days are cleaned on a new run with the same validated engine. Each log and the live view are bounded. Logs may contain local paths and network details; nothing is uploaded by the app. Export is user-directed.
+History displays the newest thirty local run logs under `%ProgramData%\RMPCS\Users\<your account>\Logs` (before 1.0.8: `%LOCALAPPDATA%\RMPCS\Logs`, copied across once). Eligible RMPCS log files older than thirty days are cleaned on a new run with the same validated engine. Each log and the live view are bounded. Logs may contain local paths and network details; nothing is uploaded by the app. Export is user-directed.
 
 ## Uninstall and release status
 

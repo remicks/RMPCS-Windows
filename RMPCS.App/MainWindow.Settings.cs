@@ -89,7 +89,7 @@ public partial class MainWindow
             if (!TestMode) SettingsStore.Save(next);
             preferences = next; ApplyPreferences();
             trayDraft = next.TrayMenu; RefreshTrayLists(); TrayMenuStatus.Text = "Tray menu saved.";
-            PreferencesStatus.Text = "Settings saved, including the sidebar and tray menu. Startup page and automatic update checks apply at the next launch. Current cleanup selections remain manual; review the age before running.";
+            PreferencesStatus.Text = "Settings saved, including the sidebar and tray menu." + SaveWindowsStartup() + " Startup page and automatic update checks apply at the next launch.";
         }
         catch { PreferencesStatus.Text = "Preferences could not be saved. Your previous preferences remain active."; }
     }
@@ -162,10 +162,10 @@ public partial class MainWindow
         if (!Uri.TryCreate(target, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.Port != 443 || uri.UserInfo.Length != 0) return;
         bool allowed = target == ProductInfo.Support || (uri.Host == "github.com" && (uri.AbsolutePath == "/" + ProductInfo.Repository || uri.AbsolutePath.StartsWith("/" + ProductInfo.Repository + "/", StringComparison.Ordinal) || uri.AbsolutePath == "/remicks/LootDrop-Windows"));
         if (!allowed) return;
-        try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
-        catch { Log("The browser could not be opened. Official project: " + target); }
+        // Opened through the desktop shell, so the browser runs as your normal account, not as administrator.
+        try { TrayActionRunner.OpenLink(uri); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.IO.IOException) { Log("The browser could not be opened. Official project: " + target); }
     }
-    private void AutomationSettings_Click(object sender, RoutedEventArgs e) => MainTabs.SelectedIndex = 2;
     private void ShowUpdates_Click(object sender, RoutedEventArgs e)
     {
         MainTabs.SelectedIndex = 5;

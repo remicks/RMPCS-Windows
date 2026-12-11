@@ -5,14 +5,14 @@ namespace RMPCS.App;
 
 internal sealed class SessionLog : IDisposable
 {
-    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "Logs");
+    public static string Folder => AppData.LogsFolder;
     private readonly StreamWriter writer;
     private long written;
     public string? Error { get; private set; }
     public string FilePath { get; }
     public SessionLog(string label)
     {
-        Directory.CreateDirectory(Folder);
+        AppData.Ensure();
         CheckPath(Folder);
         FilePath = Path.Combine(Folder, $"RMPCS-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.txt");
         writer = new StreamWriter(new FileStream(FilePath, FileMode.CreateNew, FileAccess.Write, FileShare.Read));

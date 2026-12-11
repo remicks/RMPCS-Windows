@@ -23,7 +23,7 @@ function Fetch([string]$Url,[string]$File,[long]$Limit){
                 if([int]$response.StatusCode -in 301,302,303,307,308){$address=[uri]::new($address,$response.Headers.Location);continue}
                 [void]$response.EnsureSuccessStatusCode();if($response.Content.Headers.ContentLength -gt $Limit){throw 'Redist download too large'}
                 $input=$response.Content.ReadAsStreamAsync().GetAwaiter().GetResult();$output=[IO.File]::Open($File,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-                try{$buffer=[byte[]]::new(81920);$total=0L;while(($n=$input.Read($buffer,0,$buffer.Length)) -gt 0){$total+=$n;if($total -gt $Limit){throw 'Redist download exceeded limit'};$output.Write($buffer,0,$n)}}finally{$input.Dispose();$output.Dispose()}
+                try{$buffer=[byte[]]::new(81920);$total=0L;while(($n=$input.Read($buffer,0,$buffer.Length)) -gt 0){$total+=$n;if($total -gt $Limit){throw 'Redist download exceeded limit'};$output.Write($buffer,0,$n)}}catch{$output.Dispose();Remove-Item -LiteralPath $File -Force -ErrorAction SilentlyContinue;throw}finally{$input.Dispose();$output.Dispose()}
                 return
             }finally{$response.Dispose()}
         }

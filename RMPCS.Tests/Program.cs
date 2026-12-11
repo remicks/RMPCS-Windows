@@ -122,7 +122,7 @@ try
     Version0156Checks.Run(Check);
     Version0157Checks.Run(Check);
     Version101Checks.Run(Check);
-    Version103Checks.Run(Check); Version107Checks.Run(Check);
+    Version103Checks.Run(Check); Version107Checks.Run(Check); Version108Checks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

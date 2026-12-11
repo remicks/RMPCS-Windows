@@ -24,7 +24,7 @@ public partial class MainWindow
         Check(ApplyDuplicateRule(_ => true, "x") == 0 && FileToolsStatus.Text == "Scan for duplicates first.", "Rules need a scan first");
 
         // One Save button in Settings.
-        Check(PreferencesStatus.Text.Contains("sidebar and tray menu") && !SettingsHasButton("Apply sidebar settings") && !SettingsHasButton("Apply tray menu") && SettingsHasButton("Apply Windows startup"), "Settings saves the sidebar and tray menu with Save settings; only Windows startup keeps its own Apply");
+        Check(PreferencesStatus.Text.Contains("everything on this page") && !SettingsHasButton("Apply sidebar settings") && !SettingsHasButton("Apply tray menu") && !SettingsHasButton("Apply Windows startup"), "Settings has one Save settings button for the sidebar, tray menu and (since 1.0.8) Windows startup");
 
         // Update notices need a tray icon; isolated sessions have none, so nothing is shown.
         Check(UpdateNoticeText("v9.9.9") is null, "Isolated UI mode never shows an update notice");

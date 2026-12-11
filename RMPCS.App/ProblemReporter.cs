@@ -22,7 +22,7 @@ internal static class ProblemReporter
     {
         try
         {
-            Directory.CreateDirectory(SessionLog.Folder);
+            AppData.Ensure();
             SessionLog.CheckPath(SessionLog.Folder);
             string path = Path.Combine(SessionLog.Folder, ProblemReport.FileName(DateTime.Now));
             using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read))

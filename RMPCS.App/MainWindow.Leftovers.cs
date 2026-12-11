@@ -50,8 +50,8 @@ public partial class MainWindow
     // v0.15.5: apps removed outside RMPCS since an earlier complete read of Installed apps.
     internal sealed record LeftoverChoice(InstalledApp App, string Label) { public override string ToString() => Label; }
     private readonly List<LeftoverChoice> leftoverChoices = [];
-    internal static string HealthHistoryFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "health-history.json");
-    internal static string InstalledAppMemoryFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RMPCS", "installed-apps.json");
+    internal static string HealthHistoryFile => AppData.File("health-history.json");
+    internal static string InstalledAppMemoryFile => AppData.File("installed-apps.json");
 
     private void ShowLeftoverChoices(InstalledApp? select = null)
     {
@@ -70,8 +70,8 @@ public partial class MainWindow
         if (TestMode) return;
         try
         {
-            string file = InstalledAppMemoryFile, folder = Path.GetDirectoryName(file)!;
-            Directory.CreateDirectory(folder); SessionLog.CheckPath(folder);
+            string file = InstalledAppMemoryFile;
+            AppData.Ensure();
             var (state, fresh) = InstalledAppMemory.Update(InstalledAppMemory.Parse(File.Exists(file) ? File.ReadAllText(file) : null), apps, complete, DateTime.UtcNow);
             string temp = file + ".tmp"; File.WriteAllText(temp, InstalledAppMemory.Format(state)); File.Move(temp, file, true);
             foreach (var removed in state.RemovedApps.Where(r => leftoverChoices.All(c => c.App.Identity != r.App.Identity)))

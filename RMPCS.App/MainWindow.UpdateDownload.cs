@@ -16,6 +16,7 @@ namespace RMPCS.App;
 public partial class MainWindow
 {
     private bool updateNewer;
+    internal static string UpdateNotePath => AppData.File("update-handoff.json");
     internal static string UpdatesRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RMPCS-Updates");
     internal static string InstalledFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Degenerates Inc", "RMPCS");
     private static bool InstalledCopy => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory)), InstalledFolder, StringComparison.OrdinalIgnoreCase);
@@ -33,7 +34,7 @@ public partial class MainWindow
     // Shown once after an update hand-off: "Updated from X to Y", or that the update didn't finish.
     internal void ReportFinishedUpdate()
     {
-        if (TestMode || UpdateHandoff.Finish(UpdateHandoff.NotePath, AppVersion, DateTime.UtcNow) is not string message) return;
+        if (TestMode || UpdateHandoff.Finish(UpdateNotePath, AppVersion, DateTime.UtcNow) is not string message) return;
         UpdateStatus.Text = Status.Text = message; Log(message);
     }
 
@@ -74,7 +75,8 @@ public partial class MainWindow
                 SensorComponents.AssertProtected(final);
                 if (!string.Equals(Convert.ToHexString(SHA256.HashData(held)), expected, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("The verified setup changed after it was checked, so it will not be run.");
-                UpdateHandoff.Write(UpdateHandoff.NotePath, AppVersion, offer.Tag.TrimStart('v'), DateTime.UtcNow);
+                try { AppData.Ensure(); UpdateHandoff.Write(UpdateNotePath, AppVersion, offer.Tag.TrimStart('v'), DateTime.UtcNow); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("Update note not saved (the update still runs): " + ex.Message); }
                 using var process = Process.Start(new ProcessStartInfo(final, UpdateHandoff.SetupArgument) { UseShellExecute = true, WorkingDirectory = root })
                     ?? throw new IOException("Setup did not start.");
             }
@@ -90,7 +92,7 @@ public partial class MainWindow
             if (partial is not null) try { File.Delete(partial); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             if (!closing)
             {
-                try { File.Delete(UpdateHandoff.NotePath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                try { File.Delete(UpdateNotePath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                 checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer;
             }
         }

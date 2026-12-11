@@ -29,8 +29,8 @@ namespace RMPCS.Bootstrap
         private async Task<int> InstallPackageAsync(string path, bool repair)
         {
             if(!Elevated())throw new UnauthorizedAccessException("Restart RMPCS Setup and approve the Windows administrator prompt.");
-            foreach(var running in System.Diagnostics.Process.GetProcessesByName("RMPCS"))
-                using(running) { if(!running.HasExited)throw new InvalidOperationException("RMPCS is still running. Choose Quit RMPCS in the app or tray, then Retry setup."); }
+            string blocking=RunningRmpcsMessage();
+            if(blocking!=null)throw new InvalidOperationException(blocking+" Then choose Retry.");
             installing=msiActive=true;msiCancel=false;msiError=null;msiTotal=msiPosition=msiStep=0;
             cancel.Enabled=true;cancel.Text="Cancel";
             status.Text="Installing RMPCS. Progress and any errors appear here.";

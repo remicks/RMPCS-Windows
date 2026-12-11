@@ -145,7 +145,7 @@ internal static class HealthScanner
     {
         try
         {
-            string folder = Path.GetDirectoryName(file)!; Directory.CreateDirectory(folder); SessionLog.CheckPath(folder);
+            AppData.Ensure();
             var state = HealthHistory.Parse(File.Exists(file) ? File.ReadAllText(file) : null);
             var findings = HealthHistory.Compare(HealthHistory.Baseline(state, snapshot.AtUtc), snapshot).ToArray();
             string temp = file + ".tmp"; File.WriteAllText(temp, HealthHistory.Format(HealthHistory.Add(state, snapshot))); File.Move(temp, file, true);

@@ -27,7 +27,7 @@ public partial class MainWindow
     private void AppActionNext_Click(object sender,RoutedEventArgs e)
     {
         if(busy||TestMode)return;
-        if(activeAppAction is not null && !Confirm($"Have you finished or closed every uninstaller, installer and console window for {activeAppAction.Name}?\n\nRMPCS cannot reliably observe these separate windows. Choose No if any are still working. The next app will not start until you confirm."))return;
+        if(activeAppAction is not null && !Confirm($"Have you finished or closed every uninstaller, installer and console window for {activeAppAction.Name}?\n\nRMPCS can't see these separate windows. Choose Cancel if any are still working. The next app won't start until you confirm.","Start next app"))return;
         uninstallWatch?.Cancel();activeAppAction=null;StartNextAppAction();
     }
     private void StartNextAppAction()

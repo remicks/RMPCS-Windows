@@ -50,12 +50,14 @@ internal static class SensorComponents
     }
     // Shared with the verified update download: a folder under Program Files that only administrators and SYSTEM can change.
     internal static void PrepareProtectedFolder(string path) { AssertProtected(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)); ProtectDirectory(path); }
-    private static void ProtectDirectory(string path)
+    private static void ProtectDirectory(string path) => ProtectDirectory(path, Readers);
+    // Creates (or verifies) a folder only administrators and SYSTEM can change; `reader` may only read it.
+    internal static void ProtectDirectory(string path, SecurityIdentifier reader)
     {
         AssertPath(path);if(Directory.Exists(path)){AssertProtected(path);return;}
         var security = new DirectorySecurity(); security.SetAccessRuleProtection(true,false); security.SetOwner(Administrators);
         foreach (var sid in new[] { Administrators, SystemSid }) security.AddAccessRule(new(sid,FileSystemRights.FullControl,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
-        security.AddAccessRule(new(Readers,FileSystemRights.ReadAndExecute,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
+        security.AddAccessRule(new(reader,FileSystemRights.ReadAndExecute,InheritanceFlags.ContainerInherit|InheritanceFlags.ObjectInherit,PropagationFlags.None,AccessControlType.Allow));
         new DirectoryInfo(path).Create(security); AssertProtected(path);
     }
     internal static FileStream CreateProtectedFile(string path)
@@ -163,12 +165,31 @@ internal static class SensorComponents
             using var held=new FileStream(setup,FileMode.Open,FileAccess.Read,FileShare.Read); CheckHash(held,DriverHash); held.Position=0;
             await Task.Run(()=>VerifyDriverSignature(setup,held.SafeFileHandle.DangerousGetHandle()));
             report("Hash, protected staging, Authenticode trust and pinned namazso.eu signer verified. Complete the visible official setup; Windows security settings are unchanged.");
-            using var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup) { UseShellExecute=true,Verb="runas",WorkingDirectory=staging }) ?? throw new IOException("Driver setup did not start.");
-            await process.WaitForExitAsync();
-            bool restart=process.ExitCode==3010,ready=(process.ExitCode is 0 or 3010) && DriverReady();
-            return new(ready,restart,restart?"The vendor reports a restart is required. Restart Windows before enabling in-app reads. No monitoring was enabled automatically.":ready?"PawnIO registration and verified libraries are present. Restart if the vendor requested it, then enable in-app reads, discover/select sensors and Apply in Settings. No monitoring was enabled automatically.":$"Vendor setup closed (exit {process.ExitCode}) without confirmed completion. RMPCS remains installed. Restart if requested or retry from Settings; no monitoring was enabled.");
+            // AGENTS.md: third-party installers never get RMPCS's administrator token. The desktop shell starts the
+            // vendor setup as your normal account; it asks for administrator rights through its own UAC prompt.
+            int? exit=await RunUnelevatedAsync(setup,staging);
+            if(exit is null && !DriverReady()) return new(false,false,"The vendor setup did not start, or its Windows permission prompt was declined. Nothing was installed; retry from Settings when you're ready.");
+            bool restart=exit==3010,ready=(exit is null or 0 or 3010) && DriverReady();
+            return new(ready,restart,restart?"The vendor reports a restart is required. Restart Windows before enabling in-app reads. No monitoring was enabled automatically.":ready?"PawnIO registration and verified libraries are present. Restart if the vendor requested it, then enable in-app reads, discover/select sensors and Apply in Settings. No monitoring was enabled automatically.":$"Vendor setup closed (exit {exit?.ToString() ?? "unknown"}) without confirmed completion. RMPCS remains installed. Restart if requested or retry from Settings; no monitoring was enabled.");
         }
         finally { try { File.Delete(setup); Directory.Delete(staging,false); } catch(IOException) { } catch(UnauthorizedAccessException) { } }
+    }
+    // Starts the verified setup through the desktop shell and waits for it. Returns its exit code, or null when it never
+    // appeared (prompt declined) or exited before RMPCS could see it.
+    private static async Task<int?> RunUnelevatedAsync(string setup,string folder)
+    {
+        TrayActionRunner.ShellLaunch(setup,"",folder);
+        string name=Path.GetFileNameWithoutExtension(setup);
+        for(var started=DateTime.UtcNow;DateTime.UtcNow-started<TimeSpan.FromMinutes(3);await Task.Delay(500))
+            foreach(var candidate in System.Diagnostics.Process.GetProcessesByName(name))
+            {
+                bool ours=false;
+                try{ours=string.Equals(candidate.MainModule?.FileName,setup,StringComparison.OrdinalIgnoreCase);}
+                catch(Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException){}
+                if(!ours){candidate.Dispose();continue;}
+                using(candidate){await candidate.WaitForExitAsync();try{return candidate.ExitCode;}catch(InvalidOperationException){return null;}}
+            }
+        return null;
     }
     internal static void VerifyDriverSignature(string path,IntPtr handle)
     {
