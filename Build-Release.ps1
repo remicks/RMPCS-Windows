@@ -88,7 +88,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $source 'Assets\Fonts') | O
 Get-ChildItem Assets\Fonts -File | Copy-Item -Destination (Join-Path $source 'Assets\Fonts') -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $source 'Assets\SensorLicenses') | Out-Null
 Get-ChildItem Assets\SensorLicenses -File | Copy-Item -Destination (Join-Path $source 'Assets\SensorLicenses') -Force
-Copy-Item Build-Release.ps1,NuGet.Config,.gitignore,README.md,RUNTIMES.md,ROADMAP.md,RELEASE-NOTES.md,release-version.txt,THIRD-PARTY-NOTICES.md,SENSOR-SECURITY.md,FILE-CLEANUP-SECURITY.md -Destination $source -Force
+Copy-Item Build-Release.ps1,Sign-Release.ps1,CODE-SIGNING-POLICY.md,NuGet.Config,.gitignore,README.md,RUNTIMES.md,ROADMAP.md,RELEASE-NOTES.md,release-version.txt,THIRD-PARTY-NOTICES.md,SENSOR-SECURITY.md,FILE-CLEANUP-SECURITY.md -Destination $source -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $source '.github\workflows') | Out-Null
 Get-ChildItem .github\workflows -File | Copy-Item -Destination (Join-Path $source '.github\workflows') -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $source '.github\scripts') | Out-Null

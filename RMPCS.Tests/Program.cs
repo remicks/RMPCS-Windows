@@ -1,5 +1,13 @@
 using RMPCS.Core;
 
+// Checks a real release's signature with the same code Install update uses: --verify-signature <tag> <SHA256SUMS.txt> <SHA256SUMS.txt.sig>
+if (args.Length == 4 && args[0] == "--verify-signature")
+{
+    bool valid = UpdateSignature.Verify(args[1], File.ReadAllBytes(args[2]), File.ReadAllText(args[3]));
+    Console.WriteLine(valid ? "Release signature for " + args[1] + " verifies with the public key built into RMPCS." : "Release signature for " + args[1] + " does NOT verify.");
+    Environment.ExitCode = valid ? 0 : 1;
+    return;
+}
 if (args.Length == 1 && args[0] == "--github-smoke")
 {
     using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false };
@@ -122,7 +130,7 @@ try
     Version0156Checks.Run(Check);
     Version0157Checks.Run(Check);
     Version101Checks.Run(Check);
-    Version103Checks.Run(Check); Version107Checks.Run(Check); Version108Checks.Run(Check);
+    Version103Checks.Run(Check); Version107Checks.Run(Check); Version108Checks.Run(Check); Version109Checks.Run(Check);
     Console.WriteLine($"{checks} checks passed.");
 }
 finally

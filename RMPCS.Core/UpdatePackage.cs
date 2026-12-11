@@ -9,8 +9,9 @@ public sealed record ReleaseAsset(string Name, string Url, long Size);
 
 // Release-download rules. The setup file is accepted only from this repository's release download URL
 // (redirects may go to GitHub's release-asset storage) and only when its size and SHA-256 match the
-// release's own SHA256SUMS.txt. This confirms the file is the one published with the release; it does
-// not replace code signing.
+// release's own SHA256SUMS.txt, and since v1.0.9 only when that list carries a valid offline signature
+// (SHA256SUMS.txt.sig, see UpdateSignature). The signature proves the release came from the maintainer;
+// it does not replace Windows code signing, so Windows still shows "Unknown publisher".
 public static class UpdatePackage
 {
     public const long MaximumSetupBytes = 64L * 1024 * 1024, MaximumSumsBytes = 64 * 1024;
@@ -36,23 +37,26 @@ public static class UpdatePackage
         }
         return sums;
     }
-    public static (ReleaseAsset Setup, ReleaseAsset Sums) Select(ReleaseOffer offer)
+    public static (ReleaseAsset Setup, ReleaseAsset Sums, ReleaseAsset Signature) Select(ReleaseOffer offer)
     {
         string setupName = SetupName(offer.Tag);
         var setup = offer.Assets?.FirstOrDefault(a => a.Name == setupName) ?? throw new InvalidDataException("This release has no " + setupName + " to download.");
         var sums = offer.Assets.FirstOrDefault(a => a.Name == SumsName) ?? throw new InvalidDataException("This release has no " + SumsName + " to verify the download against.");
+        var signature = offer.Assets.FirstOrDefault(a => a.Name == UpdateSignature.FileName) ?? throw new InvalidDataException("This release isn't signed for in-app updates, so Install update won't run it.");
         if (setup.Size is <= 0 or > MaximumSetupBytes) throw new InvalidDataException("The setup file size is outside the supported range.");
-        return (setup, sums);
+        return (setup, sums, signature);
     }
 }
 
 public sealed class UpdateDownloader(HttpClient client, string userAgent)
 {
-    public async Task<string> FetchTextAsync(string url, long maximum, CancellationToken token)
+    public async Task<string> FetchTextAsync(string url, long maximum, CancellationToken token) =>
+        Encoding.UTF8.GetString(await FetchBytesAsync(url, maximum, token).ConfigureAwait(false));
+    public async Task<byte[]> FetchBytesAsync(string url, long maximum, CancellationToken token)
     {
         using var buffer = new MemoryStream();
         await CopyAsync(url, buffer, maximum, null, null, token).ConfigureAwait(false);
-        return Encoding.UTF8.GetString(buffer.ToArray());
+        return buffer.ToArray();
     }
     // Streams to destination, enforcing the exact expected size, and returns the lowercase SHA-256.
     public async Task<string> DownloadAsync(string url, Stream destination, long expectedSize, IProgress<long>? progress, CancellationToken token)

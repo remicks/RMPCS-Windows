@@ -1,4 +1,10 @@
-# RMPCS 1.0.8 - Rusty's PC Toolkit
+# RMPCS 1.0.9 - Rusty's PC Toolkit
+
+## Signed updates v1.0.9
+
+- **Signed update checksums:** every release's `SHA256SUMS.txt` is now signed with a release key kept offline on the maintainer's PC, never on GitHub, and the signature is published as `SHA256SUMS.txt.sig`. Install update checks the signature before it downloads the setup, and refuses a release that isn't signed or doesn't verify. Someone who took over the GitHub account or the release workflow still couldn't push an update through RMPCS.
+- **What it doesn't change:** RMPCS's programs still aren't code-signed, so Windows still shows "Unknown publisher". See [CODE-SIGNING-POLICY.md](CODE-SIGNING-POLICY.md) for how to check a download yourself.
+- **Updating to 1.0.9:** works as before. From 1.0.9 on, Install update only accepts signed releases.
 
 ## Safety and simpler settings v1.0.8
 

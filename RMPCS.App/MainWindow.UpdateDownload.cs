@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Text;
 using System.Windows;
 using RMPCS.Core;
 
@@ -10,7 +11,7 @@ namespace RMPCS.App;
 
 // One-step verified updates (v1.0.3, modelled on RustyLlama's Install update). After the user confirms once, RMPCS:
 // downloads the release's setup into a folder only administrators can change, checks it against the release's
-// SHA256SUMS.txt, re-hashes it from a held handle, starts it with --update and closes. Setup then installs with the
+// SHA256SUMS.txt (whose offline signature must verify first, v1.0.9), re-hashes it from a held handle, starts it with --update and closes. Setup then installs with the
 // saved shortcut choices and reopens RMPCS, which reports "Updated from X to Y". RMPCS always runs as administrator,
 // so the setup it launches does too; that is why the download is protected and verified before it starts.
 public partial class MainWindow
@@ -23,12 +24,14 @@ public partial class MainWindow
 
     private void ResetUpdateDownload(ReleaseOffer? offer, bool newer)
     {
-        updateNewer = newer && offer?.Assets is { Count: > 0 };
+        bool listed = newer && offer?.Assets is { Count: > 0 };
+        updateNewer = listed && offer!.Assets!.Any(a => a.Name == UpdateSignature.FileName);
         InstallUpdateButton.IsEnabled = updateNewer && !TestMode;
         InstallUpdateButton.Content = updateNewer ? "Install " + offer!.Tag : "Install update";
         DownloadStatus.Text = updateNewer ? "Choose Install " + offer!.Tag + ". RMPCS downloads and verifies the setup, closes, installs the update with your current shortcut choices and opens again. Your settings are kept." :
+            listed ? "This release isn't signed for in-app updates, so Install update is off. Use Open matching release to install it yourself." :
             newer ? "This release has no downloadable setup listed. Use Open matching release instead." :
-            "When a newer release is found, Install update downloads it, checks it against the release's published SHA-256 list, installs it and reopens RMPCS. Nothing installs without your OK.";
+            "When a newer release is found, Install update downloads it, checks the release's signature and SHA-256 list, installs it and reopens RMPCS. Nothing installs without your OK.";
     }
 
     // Shown once after an update hand-off: "Updated from X to Y", or that the update didn't finish.
@@ -41,19 +44,24 @@ public partial class MainWindow
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (busy || TestMode || checkingUpdates || !updateNewer || updateOffer is not { } offer) return;
-        if (!Confirm($"Install RMPCS {offer.Tag} now?\n\nRMPCS downloads the setup from GitHub, checks it against the release's published SHA-256 list, closes, installs the update and opens again." +
+        if (!Confirm($"Install RMPCS {offer.Tag} now?\n\nRMPCS downloads the setup from GitHub, checks it against the release's signed SHA-256 list, closes, installs the update and opens again." +
             (InstalledCopy ? "" : "\n\nThis copy isn't the installed one, so setup installs RMPCS to Program Files.") + "\n\nYour settings and shortcut choices are kept.", "Install update")) return;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
         string? partial = null; bool closing = false;
         try
         {
-            var (setup, sums) = UpdatePackage.Select(offer);
+            var (setup, sums, signature) = UpdatePackage.Select(offer);
             using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false };
             using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token); deadline.CancelAfter(TimeSpan.FromMinutes(10));
             var downloader = new UpdateDownloader(client, "RMPCS/" + AppVersion);
-            DownloadStatus.Text = "Downloading the release's checksum list…";
-            var list = UpdatePackage.ParseSums(await downloader.FetchTextAsync(sums.Url, UpdatePackage.MaximumSumsBytes, deadline.Token));
+            DownloadStatus.Text = "Downloading the release's signed checksum list…";
+            byte[] sumBytes = await downloader.FetchBytesAsync(sums.Url, UpdatePackage.MaximumSumsBytes, deadline.Token);
+            string sigText = Encoding.ASCII.GetString(await downloader.FetchBytesAsync(signature.Url, UpdateSignature.MaximumBytes, deadline.Token));
+            if (!UpdateSignature.Verify(offer.Tag, sumBytes, sigText))
+                throw new InvalidDataException("The release's checksum list isn't signed with the RMPCS release key, so nothing was downloaded or run. Report this on GitHub.");
+            Log("Release signature verified for " + offer.Tag + ".");
+            var list = UpdatePackage.ParseSums(Encoding.UTF8.GetString(sumBytes));
             if (!list.TryGetValue(setup.Name, out var expected)) throw new InvalidDataException("The release's checksum list does not include " + setup.Name + ".");
             string root = UpdatesRoot;
             SensorComponents.PrepareProtectedFolder(root);
