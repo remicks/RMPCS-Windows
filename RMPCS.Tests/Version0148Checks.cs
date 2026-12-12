@@ -28,7 +28,7 @@ internal static class Version0148Checks
         check(UpdatePackage.SetupName("v0.15.0") == "RMPCS-Setup-0.15.0-x64.exe", "setup name follows the release tag");
         bool badTag = false; try { UpdatePackage.SetupName("0.15.0"); } catch (ArgumentException) { badTag = true; } check(badTag, "release tags without the v prefix are refused");
         check(UpdatePackage.AllowedHost(new("https://github.com/x")) && UpdatePackage.AllowedHost(new("https://release-assets.githubusercontent.com/a")) && UpdatePackage.AllowedHost(new("https://objects.githubusercontent.com/a")), "GitHub and its release-asset hosts are allowed");
-        check(!UpdatePackage.AllowedHost(new("http://github.com/x")) && !UpdatePackage.AllowedHost(new("https://github.com.evil.example/x")) && !UpdatePackage.AllowedHost(new("https://evilgithubusercontent.com/x")) &&
+        check(!UpdatePackage.AllowedHost(new("http://github.com/x")) && !UpdatePackage.AllowedHost(new("https://github.com.evil.example/x")) && !UpdatePackage.AllowedHost(new("https://evilgithubusercontent.com/x")) && !UpdatePackage.AllowedHost(new("https://gist.githubusercontent.com/x")) && !UpdatePackage.AllowedHost(new("https://raw.githubusercontent.com/x")) &&
               !UpdatePackage.AllowedHost(new("https://github.com:8443/x")) && !UpdatePackage.AllowedHost(new("https://user@github.com/x")), "plain HTTP, look-alike hosts, other ports and credentials are refused");
         string hashA = new('a', 64), hashB = new('B', 64);
         var sums = UpdatePackage.ParseSums($"{hashA}  RMPCS-Setup-0.15.0-x64.exe\r\n{hashB} *RUNTIMES.md\r\n\r\n");

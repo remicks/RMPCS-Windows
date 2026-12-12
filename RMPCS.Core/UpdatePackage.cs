@@ -20,7 +20,8 @@ public static class UpdatePackage
         tag.Length > 1 && tag[0] == 'v' && ReleaseVersion.TryParse(tag, out _) ? $"RMPCS-Setup-{tag[1..]}-x64.exe" : throw new ArgumentException("Unsupported release tag.");
     public static string AssetUrl(string tag, string name) => ProductInfo.Releases + "/download/" + Uri.EscapeDataString(tag) + "/" + Uri.EscapeDataString(name);
     public static bool AllowedHost(Uri uri) => uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && string.IsNullOrEmpty(uri.UserInfo) &&
-        (uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase));
+        // Release downloads start at github.com and redirect to GitHub's release-asset hosts; nothing else is followed.
+        uri.Host.ToLowerInvariant() is "github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
     public static IReadOnlyDictionary<string, string> ParseSums(string text)
     {
         if (text.Length > MaximumSumsBytes) throw new InvalidDataException("The checksum list is too large.");

@@ -16,6 +16,8 @@ internal static class SensorComponents
     internal sealed record SetupOutcome(bool Ready,bool RestartRequired,string Message);
     internal const string DriverUrl = "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe";
     internal const string DriverHash = "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032";
+    // One size limit for the pinned PawnIO setup, online and offline (Build-Redist.ps1 allows 8 MB too). The hash is pinned.
+    internal const int DriverMaximumBytes = 8_000_000;
     internal const string DriverSigner = "F380DCC9F706E2756A5047B832FFE719E1BC35F5";
     private const string LibraryUrl = "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.NET.10.zip";
     private const string LibraryHash = "29739C4959B01B348FDDAD87664066634BCFD4F46E9BF41E4E916C318BCFDB99";
@@ -129,12 +131,12 @@ internal static class SensorComponents
         string? previous=OfflineRedist;string fixture=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!,"redist-fixture-"+Guid.NewGuid().ToString("N"));
         try
         {
-            OfflineRedist=redist;_=await Download(LibraryUrl,LibraryHash,12_000_000);_=await Download(DriverUrl,DriverHash,8_000_000);
+            OfflineRedist=redist;_=await Download(LibraryUrl,LibraryHash,12_000_000);_=await Download(DriverUrl,DriverHash,DriverMaximumBytes);
             Directory.CreateDirectory(fixture);OfflineRedist=fixture;int checks=2;
-            bool rejected=false;try{_=await Download(DriverUrl,DriverHash,8_000_000);}catch(FileNotFoundException){rejected=true;}if(!rejected)throw new IOException("Missing offline package did not fail closed.");checks++;
-            string file=Path.Combine(fixture,"PawnIO_setup.exe");File.WriteAllText(file,"tampered fixture");rejected=false;try{_=await Download(DriverUrl,DriverHash,8_000_000);}catch(IOException){rejected=true;}if(!rejected)throw new IOException("Damaged offline package was accepted.");checks++;
-            using(var stream=new FileStream(file,FileMode.Create,FileAccess.Write,FileShare.None))stream.SetLength(8_000_001);
-            rejected=false;try{_=await Download(DriverUrl,DriverHash,8_000_000);}catch(IOException){rejected=true;}if(!rejected)throw new IOException("Oversized offline package was accepted.");checks++;
+            bool rejected=false;try{_=await Download(DriverUrl,DriverHash,DriverMaximumBytes);}catch(FileNotFoundException){rejected=true;}if(!rejected)throw new IOException("Missing offline package did not fail closed.");checks++;
+            string file=Path.Combine(fixture,"PawnIO_setup.exe");File.WriteAllText(file,"tampered fixture");rejected=false;try{_=await Download(DriverUrl,DriverHash,DriverMaximumBytes);}catch(IOException){rejected=true;}if(!rejected)throw new IOException("Damaged offline package was accepted.");checks++;
+            using(var stream=new FileStream(file,FileMode.Create,FileAccess.Write,FileShare.None))stream.SetLength(DriverMaximumBytes+1);
+            rejected=false;try{_=await Download(DriverUrl,DriverHash,DriverMaximumBytes);}catch(IOException){rejected=true;}if(!rejected)throw new IOException("Oversized offline package was accepted.");checks++;
             File.WriteAllText(output,$"{checks} offline sensor package checks passed. Real pinned packages verified; missing, changed and oversized isolated fixtures rejected without download fallback. No setup, driver, monitoring or system change performed.\n");
         }
         finally{OfflineRedist=previous;string file=Path.Combine(fixture,"PawnIO_setup.exe");if(File.Exists(file))File.Delete(file);if(Directory.Exists(fixture)&&Directory.GetFileSystemEntries(fixture).Length==0)Directory.Delete(fixture);}
@@ -146,7 +148,7 @@ internal static class SensorComponents
         string gate=Path.Combine(Root,"setup.lock");if(!File.Exists(gate)){using var created=CreateProtectedFile(gate);}AssertProtected(gate);
         using var lease=new FileStream(gate,FileMode.Open,FileAccess.ReadWrite,FileShare.None); // Across installer and Settings processes; never force another setup to stop.
         report(OfflineRedist is not null||Directory.Exists(Path.Combine(AppContext.BaseDirectory,"Redist"))?"Verifying bundled Redist sensor packages. Missing or damaged files stop setup; no download fallback. No driver has run.":"Downloading pinned official sensor library and PawnIO 2.2.0 installer. No driver has run.");
-        byte[] library=await Download(LibraryUrl,LibraryHash,12_000_000), driver=await Download(DriverUrl,DriverHash,4_000_000);
+        byte[] library=await Download(LibraryUrl,LibraryHash,12_000_000), driver=await Download(DriverUrl,DriverHash,DriverMaximumBytes);
         AssertProtected(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));ProtectDirectory(Root); ProtectDirectory(LibraryRoot);
         using(var zip=new ZipArchive(new MemoryStream(library),ZipArchiveMode.Read))
             foreach(var (name,entry) in Files)

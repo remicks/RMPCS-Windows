@@ -113,22 +113,4 @@ internal static class SettingsStore
         }
         catch { return false; } // Manual checking remains available when storage/coordination is unavailable.
     }
-    public static bool AlwaysAdmin() => true;
-    public static void SetAlwaysAdmin(bool enabled)
-    {
-        if (!enabled) throw new InvalidOperationException("Administrator access is required and cannot be disabled.");
-        if (!TaskSchedulerService.IsInstalled) throw new InvalidOperationException("This preference applies only to the protected installed copy.");
-        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        using var key = machine.OpenSubKey(InstallKey, true) ?? throw new InvalidOperationException("Installation settings are missing. Repair the installation.");
-        string current = key.GetValue("AlwaysAdmin") as string ?? throw new InvalidOperationException("Installation preference is missing.");
-        if (current is not ("0" or "1")) throw new InvalidOperationException("Installation preference is invalid.");
-        if (current == (enabled ? "1" : "0")) return;
-        key.SetValue("AdminPreferenceUndo", System.Text.Json.JsonSerializer.Serialize(new AdminUndo(current == "1", enabled, System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value)), RegistryValueKind.String);
-        key.SetValue("AlwaysAdmin", enabled ? "1" : "0", RegistryValueKind.String);
-    }
-    private sealed record AdminUndo(bool Before, bool After, string Owner);
-    public static bool UndoAdministrator()
-    {
-        throw new InvalidOperationException("Administrator access is required and cannot be undone.");
-    }
 }
