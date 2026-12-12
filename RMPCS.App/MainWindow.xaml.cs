@@ -60,7 +60,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_,_)=>ThemeManager.ApplyTitleBar(this);
         InitializePreferences();
         InitializePortedOptions();InitializeNavigationLayout();InitializeStartupLocations();
-        Activity.Text="";
+        Activity.Text="";Activity.TextChanged+=Activity_TextChanged;
     }
     public void CheckAdministrator(bool showWarning = true)
     {
@@ -73,15 +73,44 @@ public partial class MainWindow : Window
         RefreshAutomation();
         RefreshHistory();
     }
+    // Activity log. Lines from background work (DISM/SFC output can be thousands of lines) are queued and appended
+    // in one batch about every 150 ms; lines logged on the UI thread are appended at once, after any queued lines.
+    // The text length is tracked in a field, so a line no longer copies the whole log just to measure it.
+    private readonly System.Text.StringBuilder pendingLog = new();
+    private bool logFlushQueued, activityLengthKnown, appendingActivity;
+    private int activityLength;
     private void Log(string text)
     {
-        if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => Log(text)); return; }
         // Incoming messages preserve the user's summary/detail view.
         ProblemReporter.Note(text);
-        if (Activity.Text.Length > 180_000) Activity.Text = "[Earlier activity trimmed; full run is in History]\n" + Activity.Text[^120_000..];
-        Activity.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
+        string line = $"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}";
+        if (Dispatcher.CheckAccess()) { lock (pendingLog) pendingLog.Append(line); FlushLog(); return; }
+        bool schedule;
+        lock (pendingLog) { pendingLog.Append(line); schedule = !logFlushQueued; logFlushQueued = true; }
+        if (schedule) _ = Task.Delay(150).ContinueWith(_ => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(FlushLog)), TaskScheduler.Default);
+    }
+    private void FlushLog()
+    {
+        string batch;
+        lock (pendingLog) { batch = pendingLog.ToString(); pendingLog.Clear(); logFlushQueued = false; }
+        if (batch.Length == 0) return;
+        if (!activityLengthKnown) { activityLength = Activity.Text.Length; activityLengthKnown = true; }
+        appendingActivity = true;
+        try
+        {
+            if (activityLength + batch.Length > 180_000)
+            {
+                string kept = Activity.Text + batch;
+                Activity.Text = "[Earlier activity trimmed; full run is in History]\n" + kept[^Math.Min(kept.Length, 120_000)..];
+                activityLength = Activity.Text.Length;
+            }
+            else { Activity.AppendText(batch); activityLength += batch.Length; }
+        }
+        finally { appendingActivity = false; }
         Activity.ScrollToEnd();
     }
+    // Any other change to the text (a loaded report, Clear) makes the tracked length unknown until the next flush.
+    private void Activity_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) { if (!appendingActivity) activityLengthKnown = false; }
     // Used by the last-chance error handler after a recoverable error. An action that failed outside its own
     // try/finally can leave busy set; the user may release it, but never while a maintenance lease shows a step running.
     internal bool BusyWithoutLease => busy && !RunLease.HeldByThisProcess;
@@ -102,10 +131,6 @@ public partial class MainWindow : Window
         CareToolsLayout.IsEnabled=FileCleanupPanel.IsEnabled=ComponentCleanupPanel.IsEnabled=DriverPanel.IsEnabled=LeftoverPanel.IsEnabled=!value;
         DiagnosticsPanel.IsEnabled = ProtectionPanel.IsEnabled = !value;
         CreateRestoreButton.IsEnabled = !value && admin;
-        UndoAdminButton.IsEnabled = false;
-        UndoAdminButton.Visibility = Visibility.Collapsed;
-        InstalledAdminChoice.IsChecked = true;
-        ApplyAdminPreference.IsEnabled = InstalledAdminChoice.IsEnabled = false;
 
         RunButton.IsEnabled = ScheduleSaveFooter.IsEnabled = AutomationPanel.IsEnabled = !value && admin;
         CareButton.IsEnabled = !value;
@@ -200,6 +225,7 @@ public partial class MainWindow : Window
     }
     private async void Preview_Click(object sender, RoutedEventArgs e)
     {
+        if (busy) return;
         var plan = SelectedPlan();
         if (!plan.CleanupAreas().Any()) { Status.Text = "Select a file cleanup task first."; return; }
         stopRequested = false; SetBusy(true); ShowSidebarResults();
@@ -230,10 +256,18 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("Health scan could not finish: " + ex.Message); }
         finally { SetBusy(false); }
     }
-    private void RefreshStartupApps()
+    // Reads the list off the UI thread; only the newest request is shown. note replaces the summary line when given.
+    private int startupListVersion;
+    private async void RefreshStartupApps(string? note = null)
     {
-        try { var entries=(TestMode?Array.Empty<StartupItem>():StartupManager.List(Log,StartupLocation)).Where(item=>item.Scope==StartupLocation).ToArray();entries=MarkNewStartupEntries(entries,StartupLocation,out int newEntries);StartupEntries.ItemsSource = entries; StartupCommand.Text = "Select an entry to review its stored command. Commands are never launched here.";StartupListStatus.Text=(entries.GroupBy(x=>x.Id).Any(g=>g.Count()>1)?"A live entry and saved backup overlap. Review the details; conflicting values are never overwritten. ":"")+$"{entries.Length} startup entries. On means an entry is present, not that Windows guarantees it will start."+StartupSeen.Summary(newEntries)+(!admin?" Run as administrator to change these switches.":""); }
-        catch (Exception ex) { Log("Startup list unavailable: " + ex.Message); }
+        int version = ++startupListVersion; string location = StartupLocation;
+        try
+        {
+            IReadOnlyList<StartupItem> all = TestMode ? Array.Empty<StartupItem>() : await StaWork.Run(() => StartupManager.List(Log, location));
+            if (version != startupListVersion) return;
+            var entries=all.Where(item=>item.Scope==location).ToArray();entries=MarkNewStartupEntries(entries,location,out int newEntries);StartupEntries.ItemsSource = entries; StartupCommand.Text = "Select an entry to review its stored command. Commands are never launched here.";StartupListStatus.Text=note??(entries.GroupBy(x=>x.Id).Any(g=>g.Count()>1)?"A live entry and saved backup overlap. Review the details; conflicting values are never overwritten. ":"")+$"{entries.Length} startup entries. On means an entry is present, not that Windows guarantees it will start."+StartupSeen.Summary(newEntries)+(!admin?" Run as administrator to change these switches.":"");
+        }
+        catch (Exception ex) { if (version == startupListVersion) Log("Startup list unavailable: " + ex.Message); }
     }
     private void StartupAppsRefresh_Click(object sender, RoutedEventArgs e) => RefreshSelectedStartupLocation();
     private void StartupSelection_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -252,7 +286,7 @@ public partial class MainWindow : Window
             if(outcome==StartupSwitchResult.Changed){Log("Startup entry " +(requested?"restored: ":"disabled with backup: ")+item.Name);RefreshStartupApps();}
             else StartupListStatus.Text=outcome==StartupSwitchResult.Denied?"Administrator access is required to change startup entries.":"No startup entry was changed.";
         }
-        catch(Exception ex){Log("Startup change could not be completed: "+ex.Message);RefreshStartupApps();StartupListStatus.Text="Change could not be confirmed. Review the refreshed entry and its details. "+ex.Message;}
+        catch(Exception ex){Log("Startup change could not be completed: "+ex.Message);RefreshStartupApps("Change could not be confirmed. Review the refreshed entry and its details. "+ex.Message);}
     }
     private void ShowStartup_Click(object sender,RoutedEventArgs e)=>MainTabs.SelectedIndex=3;
     private void MainTabs_Changed(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
@@ -265,13 +299,18 @@ public partial class MainWindow : Window
         if(MainTabs.SelectedIndex==5&&!busy&&!TestMode)RefreshAppStartup();
     }
     private void Stop_Click(object sender, RoutedEventArgs e) {if(fileWorkCancel is not null){fileWorkCancel.Cancel();StopButton.IsEnabled=false;FileToolsStatus.Text=CacheStatus.Text="Stopping at the next safe boundary; completed removals remain permanent.";return;}stopRequested = true; StopButton.IsEnabled = false; Log("Stopping after current task; DHCP renewal is still attempted after release."); }
-    private void RefreshAutomation()
+    // Task Scheduler COM can take seconds on a busy PC, so the reads run off the UI thread; only the newest result is shown.
+    private int automationVersion;
+    private async void RefreshAutomation()
     {
+        int version = ++automationVersion;
         try
         {
             automationStatusKnown=false;
-            var startup = AppStartupService.Read();StartupStatus.Text = startup.Enabled ? "On: RMPCS opens when you sign in." : "Off: RMPCS doesn't open when you sign in.";
-            var state = TaskSchedulerService.Read(false); ScheduleStatus.Text = state.Status; ShowScheduleHistory();
+            var (startup, state) = await StaWork.Run(() => (AppStartupService.Read(), TaskSchedulerService.Read(false)));
+            if (version != automationVersion) return;
+            StartupStatus.Text = startup.Enabled ? "On: RMPCS opens when you sign in." : "Off: RMPCS doesn't open when you sign in.";
+            ScheduleStatus.Text = state.Status; ShowScheduleHistory();
             automationStatusKnown=true;
             scheduleEnabled=state.Status.StartsWith("Enabled",StringComparison.Ordinal);ScheduleEnabledSwitch.IsChecked=scheduleEnabled;ScheduleEnabledSwitch.IsEnabled=admin&&!busy&&TaskSchedulerService.IsInstalled;SaveScheduleButton.IsEnabled=scheduleEnabled&&ScheduleEnabledSwitch.IsEnabled;
             if (state.Xml is not null)
@@ -292,7 +331,7 @@ public partial class MainWindow : Window
                 WorkloadDeferChoice.SelectedIndex = Array.IndexOf(new[] { 0, 15, 30, 60 }, options.WorkloadDeferMinutes);
             }
         }
-        catch (Exception ex) { StartupStatus.Text = ScheduleStatus.Text = "Status unavailable: " + ex.Message;automationStatusKnown=false;ScheduleEnabledSwitch.IsEnabled=SaveScheduleButton.IsEnabled=false; }
+        catch (Exception ex) { if (version != automationVersion) return; StartupStatus.Text = ScheduleStatus.Text = "Status unavailable: " + ex.Message;automationStatusKnown=false;ScheduleEnabledSwitch.IsEnabled=SaveScheduleButton.IsEnabled=false; }
     }
     private void ChangeAutomation(Action action)
     {
