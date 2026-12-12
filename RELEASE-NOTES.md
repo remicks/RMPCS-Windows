@@ -1,9 +1,10 @@
-RMPCS v1.0.10 - A new look for setup
+RMPCS v1.0.11 - Safer elevation and a steadier app
 
-- **Restyled setup.** RMPCS Setup now looks like the rest of the Degenerates Inc. family: a brand panel on the left with the RMPCS logo, version and a note that RMPCS needs administrator rights, RMPCS's own colours and Barlow font, and a dark or light look that follows Windows.
-- **Clearer steps.** Welcome, Where and how, Installing and All set, each with a big heading and a one-line intro. Cancel sits bottom left; Back and Next sit bottom right, with Next reading Get started, Install or Finish.
-- **Switches for your choices.** Start menu and desktop shortcuts, starting RMPCS in the tray when you sign in, the optional temperature sensors and opening RMPCS when setup finishes are all on one page.
-- **Live progress.** The Installing page shows a progress bar and a running log of each step.
-- **Updates are spelled out.** If RMPCS is already installed, the Welcome page says setup will update it and keep your settings. If RMPCS is still open, setup still says so and offers Retry.
-- **Optional parts don't fail the install.** If the sign-in startup entry or the temperature sensors can't be set up, All set lists what didn't work and RMPCS stays installed.
-- **What hasn't changed.** RMPCS installs to the same folder with the same Windows Installer package identity, so updates, DegenHub and uninstall work as before. Install update inside RMPCS still checks the signed checksum list and updates in one step, and the offline setup still carries everything it needs.
+- **RMPCS carries its own .NET.** RMPCS now ships its own .NET 10 runtime in its protected install folder, so it no longer needs, checks for or installs the Microsoft .NET Desktop Runtime. Because of this, the setup and the portable ZIP grow to about 65 MB.
+- **Harder to hijack while elevated.** RMPCS no longer uses a .NET runtime found through your account's settings, ignores .NET startup hooks, and refuses to keep running as administrator when .NET loader variables are set.
+- **Safer setup staging.** Setup puts its installer files in a new folder only administrators can change and checks each file's hash again just before it runs.
+- **Problems are recorded.** If RMPCS fails while starting, it saves a problem report instead of closing silently. Serious errors save a report and close RMPCS; smaller ones keep it running and, if an action was left holding the controls, let you release them.
+- **Smoother app.** The activity log, startup list, automation status, game capture and temperature reads no longer hold up the window.
+- **Sharper setup on high-DPI monitors.** Setup scales properly when it starts on, or moves to, a monitor with a different scale.
+- **Smaller fixes.** Leftover checks for apps installed for one user look only in that user's folders; update and PresentMon downloads follow only GitHub's own hosts.
+- **Updating** works as before: Install update in RMPCS checks the signed checksum list and updates in one step.
