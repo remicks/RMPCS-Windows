@@ -6,23 +6,18 @@
     <ApplicationIcon>../Assets/RMPCS.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupLauncherOutput>$(MSBuildProjectDirectory)\obj\$(Configuration)\startup\RMPCS.Startup.exe</StartupLauncherOutput>
-  </PropertyGroup>
-  <!-- RMPCS always runs elevated, and its scheduled tasks start it elevated without a UAC prompt. A framework-dependent
-       apphost would honor the user's own environment (DOTNET_ROOT, DOTNET_ADDITIONAL_DEPS, DOTNET_SHARED_STORE) and load
-       a runtime or assemblies of their choosing before any RMPCS code runs. Shipping our own runtime beside RMPCS.exe in
-       the admin-only install folder removes that lookup, and startup hooks (DOTNET_STARTUP_HOOKS) are switched off in
-       RMPCS.runtimeconfig.json. LoaderEnvironment refuses to continue if other loader variables are set. -->
-  <PropertyGroup>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
-    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <StartupHookSupport>false</StartupHookSupport>
-  </PropertyGroup>
-  <!-- UI and read-only self-check modes write reports to paths given on the command line. They are compiled only into
-       Debug builds and the separate check build that Build-Release.ps1 makes with -p:DevelopmentChecks=true; the
-       published app and the MSI never contain them. -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Debug' Or '$(DevelopmentChecks)' == 'true'">
-    <DefineConstants>$(DefineConstants);DEVELOPMENT_CHECKS</DefineConstants>
+    <!-- RMPCS always runs elevated, and its scheduled tasks start it elevated without a UAC prompt. A framework-dependent
+         apphost would honor the user's own environment (DOTNET_ROOT, DOTNET_ADDITIONAL_DEPS, DOTNET_SHARED_STORE) and load
+         a runtime or assemblies of their choosing before any RMPCS code runs. Shipping our own runtime beside RMPCS.exe in
+         the admin-only install folder removes that lookup, and startup hooks (DOTNET_STARTUP_HOOKS) are switched off in
+         RMPCS.runtimeconfig.json. LoaderEnvironment refuses to continue if other loader variables are set. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages><StartupHookSupport>false</StartupHookSupport>
+    <!-- UI and read-only self-check modes write reports to paths given on the command line. They are compiled only into
+         Debug builds and the separate check build that Build-Release.ps1 makes with -p:DevelopmentChecks=true; the
+         published app and the MSI never contain them. (One PropertyGroup: release.yml and Build-Release.ps1 read
+         Project.PropertyGroup.Version.) -->
+    <DefineConstants Condition="'$(Configuration)' == 'Debug' Or '$(DevelopmentChecks)' == 'true'">$(DefineConstants);DEVELOPMENT_CHECKS</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Debug' And '$(DevelopmentChecks)' != 'true'">
     <Compile Remove="*Checks.cs" />
