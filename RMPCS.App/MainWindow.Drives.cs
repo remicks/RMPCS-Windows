@@ -83,6 +83,7 @@ public partial class MainWindow
         finally { SetBusy(false); RefreshHistory(); }
     }
 
+#if DEVELOPMENT_CHECKS
     internal void VerifyDriveUi(string output)
     {
         if (!TestMode) throw new InvalidOperationException("Drive UI checks require an isolated test session.");
@@ -125,4 +126,5 @@ public partial class MainWindow
             return false;
         }
     }
+#endif
 }

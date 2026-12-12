@@ -16,7 +16,7 @@ namespace RMPCS.Bootstrap
     internal sealed partial class SetupForm
     {
         private readonly Panel welcomePage=new Panel(), optionsPage=new Panel(), operationPage=new Panel(), finishPage=new Panel();
-        private readonly Label heading=new Label(), caption=new Label(), summary=new Label(), runtimeNote=new Label();
+        private readonly Label heading=new Label(), caption=new Label(), summary=new Label();
         private readonly SwitchBox desktopChoice=new SwitchBox(), menuChoice=new SwitchBox(), startupChoice=new SwitchBox(), runAfter=new SwitchBox(), sensorChoice=new SwitchBox();
         private string sensorSummary="Temperature sensors: not selected. You can add them later in RMPCS > Monitoring.";
         private readonly List<string> problems=new List<string>();
@@ -96,7 +96,7 @@ namespace RMPCS.Bootstrap
                 else if(Program.Installer && page==0)ShowPage(1);
                 else await ContinueAsync();
             };
-            SetupTheme.StyleButton(back,false);SetupTheme.StyleButton(cancel,false);SetupTheme.StyleButton(offline,false);SetupTheme.StyleButton(proceed,true);
+            SetupTheme.StyleButton(back,false);SetupTheme.StyleButton(cancel,false);SetupTheme.StyleButton(proceed,true);
             Controls.AddRange(new Control[]{heading,caption,back,cancel,proceed});
             AcceptButton=proceed;CancelButton=cancel;
             ShowPage(0);
@@ -115,22 +115,7 @@ namespace RMPCS.Bootstrap
                 welcomePage.Controls.Add(TextLabel("RMPCS "+existingVersion+" is already installed in "+Path.GetDirectoryName(InstalledExe())+". Setup will "+action+" it and keep your settings.",0,y,ContentWidth,44,9.5f,Muted));
                 y+=52;
             }
-            // Microsoft .NET 10 Desktop Runtime: shown only when it is missing or comes from a bundled package.
-            runtimeNote.SetBounds(0,y,ContentWidth,64);runtimeNote.ForeColor=Muted;runtimeNote.Font=SetupTheme.Ui(9.5f);runtimeNote.UseMnemonic=false;
-            bool present=Program.RuntimePresent();
-            runtimeNote.Text=present?"":"RMPCS needs the Microsoft .NET 10 Desktop Runtime. Setup checks Microsoft's package and signature, then installs it for you.";
-            offlinePath=BootstrapPolicy.BundledRuntime(AppDomain.CurrentDomain.BaseDirectory);
-            if(Program.OfflinePortable)offlinePath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Redist",BootstrapPolicy.RuntimeFileName);
-            if(offlinePath!=null&&!present)runtimeNote.Text+=" The bundled runtime in Redist is used; a missing or damaged file stops setup instead of downloading.";
-            if(Program.OfflineInstaller){offline.Enabled=false;if(!present)runtimeNote.Text+=" This offline setup carries everything it needs and downloads nothing.";}
-            runtimeNote.Visible=!present;welcomePage.Controls.Add(runtimeNote);
-            prerequisite.SetBounds(0,y+70,ContentWidth,30);prerequisite.Text="Install the Microsoft .NET 10 Desktop Runtime";prerequisite.Checked=true;prerequisite.Visible=!present;prerequisite.BackColor=Canvas;
-            welcomePage.Controls.Add(prerequisite);
-            offline.SetBounds(0,y+112,250,34);offline.Text="Use an offline runtime installer...";offline.Visible=!present;
-            offline.Click+=delegate {using(var dialog=new OpenFileDialog {Filter="Microsoft runtime installer (*.exe)|*.exe"}) if(dialog.ShowDialog(this)==DialogResult.OK){offlinePath=dialog.FileName; prerequisite.Checked=true;runtimeNote.Text="Offline installer selected. Setup checks its checksum and Microsoft signature before it runs.";}};
-            welcomePage.Controls.Add(offline);
-            var help=new LinkLabel {Left=262,Top=y+120,Width=266,Height=22,Text="Microsoft's .NET 10 download page",LinkColor=SetupTheme.AccentText,ActiveLinkColor=SetupTheme.AccentText,Visible=!present,Font=SetupTheme.Ui(9.5f)};
-            help.LinkClicked+=delegate {Process.Start(new ProcessStartInfo("https://dotnet.microsoft.com/en-us/download/dotnet/10.0"){UseShellExecute=true});};welcomePage.Controls.Add(help);
+            // No runtime prerequisite: RMPCS ships its own .NET runtime.
         }
         private const string StartupHint="Windows asks for administrator approval when it starts.", StartupAllUsersHint="Already set to start for everyone on this PC. Change it in RMPCS Settings.",
             SensorHint="Opens its own review after RMPCS installs. Sensor reads stay off until you turn them on.", SensorReadyHint="The PawnIO driver is installed. Setup checks the sensor libraries after RMPCS installs.";

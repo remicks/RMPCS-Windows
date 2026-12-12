@@ -5,8 +5,13 @@ Signs RMPCS releases for in-app updates and publishes them.
 The release workflow builds each release as a draft. This script runs on the maintainer's PC, where the private
 signing key lives (never on GitHub). It checks the draft, signs its SHA256SUMS.txt, uploads SHA256SUMS.txt.sig and
 publishes the release, which sends the Discord announcement. RMPCS's Install update refuses any release whose
-checksum list isn't signed with this key, so someone who takes over the GitHub account or the workflow still can't
-push an update through the in-app updater.
+checksum list isn't signed with this key, so someone who only takes over the GitHub account can't push an update
+through the in-app updater.
+
+What the signature does and doesn't cover: this script checks that the draft was built from the commit checked out
+here and that every file matches the draft's SHA256SUMS.txt. It doesn't rebuild the release or compare the binaries
+with a local build, so it signs whatever the release workflow produced. A compromised workflow, runner, SDK or
+dependency would still get a valid signature. Review what the workflow ran before signing.
 
   ./Sign-Release.ps1                     Sign and publish the draft for release-version.txt.
   ./Sign-Release.ps1 -Version 1.0.9      Sign and publish that draft.
@@ -147,6 +152,7 @@ try {
     $setupVersion = (Get-Item -LiteralPath $setup).VersionInfo.ProductVersion
     if (-not $setupVersion -or -not $setupVersion.StartsWith($Version)) { throw "The setup reports version '$setupVersion', not $Version." }
     Write-Output "Checked $($others.Count) files in the $tag draft against SHA256SUMS.txt (built from $head)."
+    Write-Output "Note: these are the files the release workflow built. They were not rebuilt or compared with a local build."
 
     $key = Open-Key
     try {

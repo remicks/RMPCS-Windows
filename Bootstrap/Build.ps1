@@ -64,9 +64,8 @@ Write-Output ('Created '+(Join-Path $portableRoot 'Launch-RMPCS.exe'))
     Get-ChildItem -LiteralPath $portableRoot -File | Copy-Item -Destination $offlineRoot -Force
     Copy-Item -LiteralPath $redist -Destination $offlineRoot -Recurse -Force
     'Offline RMPCS portable: keep the complete Redist folder. See Redist/README.md.' | Set-Content -LiteralPath (Join-Path $offlineRoot 'OFFLINE-PORTABLE.txt')
-    $runtimeName=[regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'BootstrapPolicy.cs') -Raw),'const string RuntimeFileName = "([^"]+)";').Groups[1].Value
-    if(!$runtimeName){throw 'Runtime filename pin missing'}
-    $names=@($runtimeName,'PawnIO_setup.exe','LibreHardwareMonitor.NET.10.zip')
+    # Optional sensor packages only: the app is self-contained, so no .NET runtime installer is bundled (see BootstrapPolicy.RedistNames).
+    $names=@('PawnIO_setup.exe','LibreHardwareMonitor.NET.10.zip')
     $redistManifest=Join-Path $outputRoot 'redist-manifest.txt'
     $names|ForEach-Object {$_+'|'+(Get-FileHash -LiteralPath (Join-Path $redist $_) -Algorithm SHA256).Hash.ToLowerInvariant()}|Set-Content -LiteralPath $redistManifest -Encoding ascii
     & $compiler @common '/define:OFFLINEPORTABLE' ('/out:'+(Join-Path $offlineRoot 'Launch-RMPCS.exe')) ('/resource:'+$portableManifest+',PayloadManifest') ('/resource:'+$redistManifest+',RedistManifest') @sources

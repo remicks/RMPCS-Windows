@@ -49,9 +49,9 @@ public partial class MainWindow
         }
         foreach (string family in FontCatalog.LicenseIds)
         {
-            using var license = Application.GetResourceStream(new Uri($"pack://application:,,,/FontLicenses/OFL-{family}.txt")).Stream;
-            using var reader = new StreamReader(license);
-            Check(reader.ReadToEnd().Contains("SIL OPEN FONT LICENSE"), "Bundled font copyright/license text is packaged");
+            // The licence texts ship once, as files beside RMPCS.exe (no longer also embedded as resources).
+            string license = Path.Combine(AppContext.BaseDirectory, $"OFL-{family}.txt");
+            Check(File.Exists(license) && File.ReadAllText(license).Contains("SIL OPEN FONT LICENSE"), "Bundled font copyright/license text is packaged");
         }
         preferences = initial; PutAppearanceControls(); ApplyPreferences();
         FontChoice.SelectedItem = "Rajdhani"; UpdateLayout();

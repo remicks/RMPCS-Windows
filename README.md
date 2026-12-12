@@ -233,7 +233,7 @@ A single left-click on the tray icon now opens a hidden/minimized main window; t
 
 ## Offline distributions v0.14.1
 
-Each release now also includes an **offline-portable ZIP** with a `Redist` folder and a separate **offline setup EXE** embedding the same prerequisites. Both carry the pinned Microsoft .NET 10 Desktop Runtime and optional PawnIO/LibreHardwareMonitor packages. The portable launcher automatically uses local installers; offline setup supplies embedded packages to its optional sensor review. Consent, publisher/hash verification, progress, upgrade and shortcut choices remain in place. Missing or changed offline packages stop setup without an automatic package-download fallback. Windows certificate/revocation checks may still need internet; no security checks are bypassed. Sensors remain optional and monitoring stays off. See [offline instructions](Bootstrap/OFFLINE-README.md).
+Each release now also includes an **offline-portable ZIP** with a `Redist` folder and a separate **offline setup EXE** embedding the same prerequisites. Both carry the optional PawnIO/LibreHardwareMonitor packages (RMPCS ships its own .NET runtime, so no runtime installer is needed). The portable launcher automatically uses local installers; offline setup supplies embedded packages to its optional sensor review. Consent, publisher/hash verification, progress, upgrade and shortcut choices remain in place. Missing or changed offline packages stop setup without an automatic package-download fallback. Windows certificate/revocation checks may still need internet; no security checks are bypassed. Sensors remain optional and monitoring stays off. See [offline instructions](Bootstrap/OFFLINE-README.md).
 
 - [Offline setup EXE](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.9/RMPCS-Offline-Setup-0.14.9-x64.exe)
 - [Offline portable ZIP](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.9/RMPCS-v0.14.9-win-x64-offline-portable.zip)
@@ -377,19 +377,18 @@ Validation includes geometry/preference tests, WPF page routing, real positionin
 ## Downloads and first launch
 
 - [Setup EXE with optional prerequisite installation](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.9/RMPCS-Setup-0.14.9-x64.exe)
-- [Standalone MSI for PCs that already have the runtime](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.9/RMPCS-Setup-0.14.9-x64.msi)
+- [Standalone MSI](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.9/RMPCS-Setup-0.14.9-x64.msi)
 - [Portable ZIP with first-run launcher](https://github.com/remicks/RMPCS-Windows/releases/download/v0.14.9/RMPCS-v0.14.9-win-x64-portable.zip)
 - [Runtime requirements and official Microsoft links](RUNTIMES.md)
 
 **Installer filenames:** releases from v0.13.9 use `RMPCS-Setup-<version>-x64.exe`, matching the versioned MSI. Published v0.13.8 and earlier retain `RMPCS.Setup.exe` and their existing download links.
 
-**Installed edition:** run the setup EXE for your downloaded version. It detects the runtime and offers to install the missing Microsoft .NET 10 Windows x64 Desktop Runtime before opening the embedded MSI. The MSI installs under Program Files, offers branded desktop and Start Menu shortcuts and an uninstall entry, and leaves startup/schedules off. You can instead run the MSI directly if the runtime is already installed.
+**Installed edition:** run the setup EXE for your downloaded version. It installs the embedded MSI; no separate .NET runtime is needed because RMPCS ships its own. The MSI installs under Program Files, offers branded desktop and Start Menu shortcuts and an uninstall entry, and leaves startup/schedules off. You can instead run the MSI directly.
 
-**Portable edition:** extract every file and open `Launch-RMPCS.exe`. When a compatible runtime is present, it verifies its companion app files and launches RMPCS. Otherwise it offers the prerequisite setup screen. Use `Launch-RMPCS.exe --setup` to open that screen explicitly. Keep the EXE, DLL and JSON files together. A portable app can still require installing a shared system runtime.
+**Portable edition:** extract every file and open `Launch-RMPCS.exe`. It verifies its companion app files and launches RMPCS. Use `Launch-RMPCS.exe --setup` to open the optional sensor setup screen. Keep the EXE, DLL and JSON files together. The portable app carries its own .NET runtime and installs no shared runtime.
 
-The bootstrap launchers use the .NET Framework supplied with Windows 11 and do not require .NET 10 to show setup. The main application requires .NET 10 Desktop Runtime. See [Bootstrap/Build.ps1](Bootstrap/Build.ps1) for the launcher build process.
+The bootstrap launchers use the .NET Framework supplied with Windows 11 and do not require .NET 10 to show setup. The main application is published self-contained: its own .NET 10 runtime ships beside RMPCS.exe, so no shared .NET runtime is installed or used. See [Bootstrap/Build.ps1](Bootstrap/Build.ps1) for the launcher build process.
 
-Microsoft runtime downloads use HTTPS, an exact pinned SHA-512 from official release metadata, and Windows Authenticode trust verification with a Microsoft Corporation publisher check. A failed integrity/trust check stops execution. No certificate-validation bypass or unknown-host redirect is accepted. Downloads are size-limited, cancellable, and have a deadline. An offline-file option accepts the exact pinned installer and applies the same checks; offline signature validation depends on available certificate/revocation information. A compatible already-installed runtime is reused.
 
 Microsoft's setup remains visible for its Windows permissions and license prompts. Cancelled or failed setup stops the chain. Restart-required results are reported; RMPCS's prerequisite launcher does not request an automatic restart. Runtime and MSI files are held against modification during verification/execution. The portable launcher similarly verifies and holds its app payload while the session runs.
 
@@ -526,7 +525,7 @@ History displays the newest thirty local run logs under `%ProgramData%\RMPCS\Use
 
 Close RMPCS and finish active maintenance, then uninstall through Windows Installed apps or the MSI. The uninstall action removes only matching RMPCS automatic tasks before files/shortcuts are removed. It rejects detected active RMPCS maintenance/tasks. User logs and startup-manager backups/choices are retained. Upgrades preserve task registrations targeting the installed executable.
 
-RMPCS 1.0 is a stable release; the setup files are not yet code-signed, so Windows SmartScreen may warn before running them (the published SHA256SUMS.txt lets you verify each file). Build/GUI smoke tests, isolated workflow checks, launcher self-checks and offline MSI verification are performed. Live elevated install/uninstall, missing-runtime installation, real startup-entry mutation, task execution, repairs, index reset, Recycle Bin emptying and reboot require supervised validation on a suitable test PC. No live cleanup or configuration changes are made as build tests. Junction fixture creation remains blocked by this execution environment.
+RMPCS 1.0 is a stable release; the setup files are not yet code-signed, so Windows SmartScreen may warn before running them (the published SHA256SUMS.txt lets you verify each file). Build/GUI smoke tests, isolated workflow checks, launcher self-checks and offline MSI verification are performed. Live elevated install/uninstall, real startup-entry mutation, task execution, repairs, index reset, Recycle Bin emptying and reboot require supervised validation on a suitable test PC. No live cleanup or configuration changes are made as build tests. Junction fixture creation remains blocked by this execution environment.
 
 ## Build from source
 
@@ -534,7 +533,7 @@ On Windows 11 with the .NET 10 SDK, from the source root:
 
 ```powershell
 dotnet run --project RMPCS.Tests/RMPCS.Tests.csproj -c Release
-dotnet publish RMPCS.App/RMPCS.App.csproj -c Release --self-contained false -o artifacts/App
+dotnet publish RMPCS.App/RMPCS.App.csproj -c Release -r win-x64 --self-contained true -o artifacts/App
 dotnet artifacts/App/RMPCS.dll --smoke-test
 dotnet run --project RMPCS.Packaging/RMPCS.Packaging.csproj -c Release -- artifacts/App Installer/TaskCleanup.ps1 artifacts/RMPCS-Setup-0.13.8-x64.msi
 dotnet run --project RMPCS.Packaging/RMPCS.Packaging.csproj -c Release -- --verify artifacts/RMPCS-Setup-0.13.8-x64.msi artifacts/App Installer/TaskCleanup.ps1

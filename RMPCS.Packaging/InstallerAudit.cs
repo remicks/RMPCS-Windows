@@ -22,9 +22,11 @@ static class InstallerAudit
         check(upgrades.Count == 2 && upgrades.Single(r => r[6] == "OLDPRODUCTS").SequenceEqual(new[] { PackageVersion.UpgradeCode, "0.0.0", version, "1033", "257", "", "OLDPRODUCTS" }), "older-version detection includes legacy packages and excludes the current release");
         check(upgrades.Single(r => r[6] == "NEWERFOUND").SequenceEqual(new[] { PackageVersion.UpgradeCode, version, "", "1033", "258", "", "NEWERFOUND" }), "same/newer detection starts at the actual release version");
         var secure = properties["SecureCustomProperties"].Split(';');
-        check(new[] { "OLDPRODUCTS", "NEWERFOUND", "CREATE_DESKTOP", "CREATE_STARTMENU", "ALWAYS_ADMIN", "DOTNETDESKTOP10", "DOTNETCORE10", "DOTNETHOST10" }.All(secure.Contains), "upgrade detection, runtime discovery and install choices cross the elevated MSI boundary");
+        check(new[] { "OLDPRODUCTS", "NEWERFOUND", "CREATE_DESKTOP", "CREATE_STARTMENU", "ALWAYS_ADMIN" }.All(secure.Contains), "upgrade detection and install choices cross the elevated MSI boundary");
         var conditions = db.Query("SELECT `Condition`,`Description` FROM `LaunchCondition`");
-        check(conditions.Any(r => r[0] == "Installed OR NOT NEWERFOUND") && conditions.Any(r => r[0] == "Installed OR (DOTNETDESKTOP10 AND DOTNETCORE10 AND DOTNETHOST10)") && conditions.Any(r => r[0] == "VersionNT64"), "downgrade, complete-runtime and architecture conditions are retained");
+        check(conditions.Any(r => r[0] == "Installed OR NOT NEWERFOUND") && conditions.Any(r => r[0] == "VersionNT64"), "downgrade and architecture conditions are retained");
+        // The app is self-contained: a shared .NET runtime is neither needed nor searched for.
+        check(conditions.Count == 2 && !conditions.Any(r => r[0].Contains("DOTNET", StringComparison.OrdinalIgnoreCase)), "no shared .NET runtime prerequisite blocks installation");
         check(db.Query("SELECT `Title` FROM `Dialog` WHERE `Dialog`='WelcomeDlg'").Single()[0] == "RMPCS [ProductVersion] Setup" && db.Query("SELECT `Text` FROM `Control` WHERE `Dialog_`='WelcomeDlg' AND `Control`='Title'").Single()[0].Contains("[ProductVersion]"), "welcome title derives from ProductVersion rather than a stale literal");
         var execute = db.Query("SELECT `Action`,`Condition`,`Sequence` FROM `InstallExecuteSequence`").ToDictionary(r => r[0]);
         var ui = db.Query("SELECT `Action`,`Condition`,`Sequence` FROM `InstallUISequence`").ToDictionary(r => r[0]);
@@ -85,7 +87,7 @@ static class InstallerAudit
             ("stale-newer-boundary", "DELETE FROM `Upgrade` WHERE `ActionProperty`='NEWERFOUND'"),
             ("stale-welcome-version", "UPDATE `Dialog` SET `Title`='RMPCS 0.9.2 Setup' WHERE `Dialog`='WelcomeDlg'"),
             ("missing-downgrade-guard", "DELETE FROM `LaunchCondition` WHERE `Condition`='Installed OR NOT NEWERFOUND'"),
-            ("partial-runtime-bypass", "DELETE FROM `LaunchCondition` WHERE `Condition`='Installed OR (DOTNETDESKTOP10 AND DOTNETCORE10 AND DOTNETHOST10)'"),
+            ("stale-runtime-prerequisite", "INSERT INTO `LaunchCondition` (`Condition`,`Description`) VALUES ('Installed OR DOTNETDESKTOP10','Stale shared-runtime prerequisite fixture')"),
             ("unsafe-upgrade-removal", "UPDATE `InstallExecuteSequence` SET `Sequence`=1499 WHERE `Action`='RemoveExistingProducts'"),
             ("repair-removes-app", "UPDATE `InstallUISequence` SET `Condition`='Installed AND NOT REINSTALL' WHERE `Action`='RemoveDlg'")
         };
@@ -100,7 +102,6 @@ static class InstallerAudit
                     if(name=="sensor-without-opt-in")edited.Row("ControlEvent","FinishDlg","Finish","DoAction","LaunchSensorSetup","1",3);
                     if (name == "stale-old-product-boundary") edited.Row("Upgrade", PackageVersion.UpgradeCode, "0.0.0", "0.9.2", "1033", 257, null, "OLDPRODUCTS");
                     if (name == "stale-newer-boundary") edited.Row("Upgrade", PackageVersion.UpgradeCode, "0.9.2", null, "1033", 258, null, "NEWERFOUND");
-                    if (name == "partial-runtime-bypass") edited.Row("LaunchCondition", "Installed OR DOTNETDESKTOP10", "Broken prerequisite fixture");
                     edited.Commit();
                 }
                 bool rejected = false;
@@ -136,26 +137,19 @@ static class InstallerAudit
                 check(title.ToString() == "RMPCS " + version + " Setup", "Windows Installer resolves the welcome title to the actual product version");
             }
             finally { MsiNative.MsiCloseHandle(titleRecord); }
-            string[] fields = ["Installed", "OLDPRODUCTS", "NEWERFOUND", "REMOVE", "REINSTALL", "UPGRADINGPRODUCTCODE", "DOTNETDESKTOP10", "DOTNETCORE10", "DOTNETHOST10", "RUN_AFTER", "SENSOR_SETUP", "ReplacedInUseFiles", "MsiSystemRebootPending", "CREATE_DESKTOP", "CREATE_STARTMENU", "ALWAYS_ADMIN", "PREVIOUS_CREATE_DESKTOP", "PREVIOUS_CREATE_STARTMENU", "PREVIOUS_ALWAYS_ADMIN"];
+            string[] fields = ["Installed", "OLDPRODUCTS", "NEWERFOUND", "REMOVE", "REINSTALL", "UPGRADINGPRODUCTCODE", "RUN_AFTER", "SENSOR_SETUP", "ReplacedInUseFiles", "MsiSystemRebootPending", "CREATE_DESKTOP", "CREATE_STARTMENU", "ALWAYS_ADMIN", "PREVIOUS_CREATE_DESKTOP", "PREVIOUS_CREATE_STARTMENU", "PREVIOUS_ALWAYS_ADMIN"];
             var ui = db.Query("SELECT `Action`,`Condition` FROM `InstallUISequence`").ToDictionary(r => r[0], r => r[1]);
-            var runtime = db.Query("SELECT `Condition` FROM `LaunchCondition`").Single(r=>r[0].Contains("DOTNETDESKTOP10"))[0];
             var downgrade = db.Query("SELECT `Condition` FROM `LaunchCondition` WHERE `Condition`='Installed OR NOT NEWERFOUND'").Single()[0];
             void Set(string key, string? value) => MsiNative.Check(MsiSetPropertyW(session, key, value), "Set fixture property " + key);
             bool Eval(string expression) { int result = MsiEvaluateConditionW(session, expression); if (result == 3) throw new InvalidDataException("Invalid MSI condition: " + expression); return result is 1 or 2; }
             void Reset() { foreach (string field in fields) Set(field, null); }
-            Reset(); foreach(string component in new[]{"DOTNETDESKTOP10","DOTNETCORE10","DOTNETHOST10"})Set(component,"ready");
-            check(Eval(runtime) && Eval(downgrade) && Eval(ui["WelcomeDlg"]) && !Eval(ui["MaintenanceDlg"]) && !Eval(ui["RemoveDlg"]) && Eval(ui["FinishDlg"]), "native engine routes fresh install to welcome and success-only Finish");
+            Reset();
+            check(Eval(downgrade) && Eval(ui["WelcomeDlg"]) && !Eval(ui["MaintenanceDlg"]) && !Eval(ui["RemoveDlg"]) && Eval(ui["FinishDlg"]), "native engine routes fresh install to welcome and success-only Finish");
             Set("OLDPRODUCTS", "{00000000-0000-0000-0000-000000000001}");
             check(Eval(downgrade) && Eval(ui["WelcomeDlg"]) && !Eval(ui["RemoveDlg"]), "native engine allows upgrades from a related older package");
             Set("NEWERFOUND", "{00000000-0000-0000-0000-000000000002}"); check(!Eval(downgrade), "native engine blocks equal/newer related packages");
-            Reset(); check(!Eval(runtime), "missing runtime blocks a fresh installation");
-            foreach(string missing in new[]{"DOTNETDESKTOP10","DOTNETCORE10","DOTNETHOST10"})
-            {
-                foreach(string component in new[]{"DOTNETDESKTOP10","DOTNETCORE10","DOTNETHOST10"})Set(component,component==missing?null:"ready");
-                check(!Eval(runtime), "partial runtime blocks fresh installation: missing "+missing);
-            }
             Reset();
-            Set("Installed", "1"); check(Eval(runtime) && Eval(ui["MaintenanceDlg"]) && !Eval(ui["RemoveDlg"]) && !Eval(ui["FinishDlg"]), "installed product offers maintenance without requiring the runtime for removal");
+            Set("Installed", "1"); check(Eval(ui["MaintenanceDlg"]) && !Eval(ui["RemoveDlg"]) && !Eval(ui["FinishDlg"]), "installed product offers maintenance");
             Set("REINSTALL", "ALL"); check(!Eval(ui["MaintenanceDlg"]) && !Eval(ui["RemoveDlg"]) && !Eval(ui["FinishDlg"]), "explicit repair bypasses removal and post-install launch");
             Set("REINSTALL", null); Set("REMOVE", "ALL"); check(Eval(ui["RemoveDlg"]) && !Eval(ui["MaintenanceDlg"]) && !Eval(ui["FinishDlg"]), "explicit uninstall reaches removal confirmation only");
             string cleanup = db.Query("SELECT `Condition` FROM `InstallExecuteSequence` WHERE `Action`='CleanupTasks'").Single()[0];

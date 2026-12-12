@@ -2,11 +2,9 @@ param([Parameter(Mandatory=$true)][string]$OutputPath)
 $ErrorActionPreference='Stop'
 $target=[IO.Path]::GetFullPath($OutputPath)
 New-Item -ItemType Directory -Force -Path $target | Out-Null
-$policy=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'BootstrapPolicy.cs') -Raw
 $sensor=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../RMPCS.App/SensorComponents.cs') -Raw
 function Constant([string]$Text,[string]$Name){$m=[regex]::Match($Text,('const string '+$Name+' = "([^"]+)";'));if(!$m.Success){throw "Missing package pin: $Name"};$m.Groups[1].Value}
 $packages=@(
-    @{Name=(Constant $policy 'RuntimeFileName');Url=(Constant $policy 'RuntimeUrl');Hash=(Constant $policy 'RuntimeSha512');Algorithm='SHA512';Limit=200MB},
     @{Name='PawnIO_setup.exe';Url=(Constant $sensor 'DriverUrl');Hash=(Constant $sensor 'DriverHash');Algorithm='SHA256';Limit=8MB},
     @{Name='LibreHardwareMonitor.NET.10.zip';Url=(Constant $sensor 'LibraryUrl');Hash=(Constant $sensor 'LibraryHash');Algorithm='SHA256';Limit=12MB}
 )
@@ -17,7 +15,7 @@ function Fetch([string]$Url,[string]$File,[long]$Limit){
     try{
         $address=[uri]$Url
         for($redirect=0;$redirect -lt 5;$redirect++){
-            if($address.Scheme -ne 'https' -or $address.Port -ne 443 -or $address.UserInfo -or $address.Host -notin @('builds.dotnet.microsoft.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','codeload.github.com')){throw 'Unapproved redist download address'}
+            if($address.Scheme -ne 'https' -or $address.Port -ne 443 -or $address.UserInfo -or $address.Host -notin @('github.com','release-assets.githubusercontent.com','objects.githubusercontent.com','codeload.github.com')){throw 'Unapproved redist download address'}
             $response=$client.GetAsync($address,[Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
             try{
                 if([int]$response.StatusCode -in 301,302,303,307,308){$address=[uri]::new($address,$response.Headers.Location);continue}
@@ -51,4 +49,4 @@ Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '../Assets/SensorLicenses') 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'OFFLINE-README.md') -Destination (Join-Path $target 'README.md') -Force
 @{Packages=$packages;Sources=$sources}|ConvertTo-Json -Depth 5|Set-Content -LiteralPath (Join-Path $target 'PROVENANCE.json') -Encoding utf8
 Get-ChildItem -LiteralPath $target -Recurse -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object FullName | ForEach-Object {(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetRelativePath($target,$_.FullName).Replace('\','/')} | Set-Content -LiteralPath (Join-Path $target 'SHA256SUMS.txt') -Encoding ascii
-Write-Output 'Offline prerequisites prepared. No runtime, driver or application installed.'
+Write-Output 'Offline sensor packages prepared. No driver or application installed. (RMPCS is self-contained, so no .NET runtime installer is bundled.)'

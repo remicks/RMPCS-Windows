@@ -7,6 +7,26 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupLauncherOutput>$(MSBuildProjectDirectory)\obj\$(Configuration)\startup\RMPCS.Startup.exe</StartupLauncherOutput>
   </PropertyGroup>
+  <!-- RMPCS always runs elevated, and its scheduled tasks start it elevated without a UAC prompt. A framework-dependent
+       apphost would honor the user's own environment (DOTNET_ROOT, DOTNET_ADDITIONAL_DEPS, DOTNET_SHARED_STORE) and load
+       a runtime or assemblies of their choosing before any RMPCS code runs. Shipping our own runtime beside RMPCS.exe in
+       the admin-only install folder removes that lookup, and startup hooks (DOTNET_STARTUP_HOOKS) are switched off in
+       RMPCS.runtimeconfig.json. LoaderEnvironment refuses to continue if other loader variables are set. -->
+  <PropertyGroup>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <StartupHookSupport>false</StartupHookSupport>
+  </PropertyGroup>
+  <!-- UI and read-only self-check modes write reports to paths given on the command line. They are compiled only into
+       Debug builds and the separate check build that Build-Release.ps1 makes with -p:DevelopmentChecks=true; the
+       published app and the MSI never contain them. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' Or '$(DevelopmentChecks)' == 'true'">
+    <DefineConstants>$(DefineConstants);DEVELOPMENT_CHECKS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'Debug' And '$(DevelopmentChecks)' != 'true'">
+    <Compile Remove="*Checks.cs" />
+  </ItemGroup>
   <ItemGroup><ProjectReference Include="../RMPCS.Core/RMPCS.Core.csproj" /></ItemGroup>
   <Target Name="BuildStartupLauncher" BeforeTargets="PrepareForBuild" Inputs="../Bootstrap/StartupLauncher.cs;../Bootstrap/app.manifest;../Assets/RMPCS.ico" Outputs="$(StartupLauncherOutput)">
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(StartupLauncherOutput)'))" />
@@ -19,7 +39,6 @@
     <Resource Include="../Assets/RMPCS.ico" Link="Assets/RMPCS.ico" />
     <Resource Include="../Assets/RMPCS.png" Link="Assets/RMPCS.png" />
     <Resource Include="../Assets/Fonts/*.ttf" Link="Fonts/%(Filename)%(Extension)" />
-    <Resource Include="../Assets/Fonts/OFL-*.txt" Link="FontLicenses/%(Filename)%(Extension)" />
     <Content Include="../Assets/Fonts/OFL-*.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Assets/PresentMon-LICENSE.txt" Link="PresentMon-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

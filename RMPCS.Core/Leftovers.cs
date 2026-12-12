@@ -43,17 +43,28 @@ public sealed partial class LeftoverScan
     private static bool Usable(string name) =>
         name.Length is >= 3 and <= 120 && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && name.Trim('.', ' ').Length == name.Length && !Generic.Contains(name.ToLowerInvariant());
 
+    // Scope of apps registered under HKEY_CURRENT_USER. Any program running as the user can write those entries,
+    // including InstallLocation and the display name, so they are looked for only in the user's own folders.
+    public const string UserScope = "This Windows user";
+
     // roots: standard folders with their labels. otherApps: names, publishers and install folders of apps that are
     // still installed; anything matching or containing one of them is never offered. keyExists probes registry
     // paths (read-only). protectedPaths: folders that must never be offered or contain an offer (RMPCS itself).
+    // userRoots: the user's own profile folders (AppData). For a per-user app (UserScope) only roots inside these are
+    // searched, so a per-user uninstall entry can never point the elevated app at Program Files, ProgramData or Windows.
     public static LeftoverScan Scan(InstalledApp app, IEnumerable<(string Root, string Label)> roots, IReadOnlyCollection<InstalledApp> otherApps,
-        Func<string, bool> keyExists, IEnumerable<string> protectedPaths, CancellationToken cancel)
+        Func<string, bool> keyExists, IEnumerable<string> protectedPaths, CancellationToken cancel, IReadOnlyCollection<string>? userRoots = null)
     {
         var names = NameVariants(app.Name); var publishers = PublisherVariants(app.Publisher);
         var taken = new HashSet<string>(otherApps.SelectMany(a => NameVariants(a.Name).Concat(PublisherVariants(a.Publisher))), StringComparer.OrdinalIgnoreCase);
         var otherLocations = otherApps.Select(a => a.Location).Where(l => l.Length > 3 && Path.IsPathFullyQualified(l)).Select(l => Path.TrimEndingDirectorySeparator(l)).ToArray();
         var guarded = protectedPaths.Where(p => p.Length > 3).Select(p => Path.TrimEndingDirectorySeparator(p)).ToArray();
         var rootList = roots.Where(r => r.Root.Length > 3 && Path.IsPathFullyQualified(r.Root)).Select(r => (Root: Path.TrimEndingDirectorySeparator(r.Root), r.Label)).ToArray();
+        if (app.Scope == UserScope)
+        {
+            var own = (userRoots ?? Array.Empty<string>()).Where(u => u.Length > 3 && Path.IsPathFullyQualified(u)).Select(u => Path.TrimEndingDirectorySeparator(u)).ToArray();
+            rootList = rootList.Where(r => own.Any(u => r.Root.Equals(u, StringComparison.OrdinalIgnoreCase) || SafeFileScope.Inside(r.Root, u))).ToArray();
+        }
         var rows = new List<(Leftover, string, (int, long, long))>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

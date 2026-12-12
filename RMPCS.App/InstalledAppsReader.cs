@@ -13,7 +13,7 @@ internal static class InstalledAppsReader
         var apps = new List<InstalledApp>(); int skipped = 0, unreadableLocations = 0; bool limited = false;
         await Task.Run(() =>
         {
-            foreach (var (hive, scope) in new[] { (RegistryHive.CurrentUser, "This Windows user"), (RegistryHive.LocalMachine, "All users") })
+            foreach (var (hive, scope) in new[] { (RegistryHive.CurrentUser, LeftoverScan.UserScope), (RegistryHive.LocalMachine, "All users") })
             foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
             {
                 cancel.ThrowIfCancellationRequested();
