@@ -1,4 +1,10 @@
-# RMPCS 1.0.9 - Rusty's PC Toolkit
+# RMPCS 1.0.10 - Rusty's PC Toolkit
+
+## New setup look v1.0.10
+
+- **Restyled setup:** the setup program matches the rest of the Degenerates Inc. family: a brand panel with the logo, version and the administrator-rights note, RMPCS's colours and Barlow font, and a dark or light look that follows Windows.
+- **Four clear pages:** Welcome (says when it will update an existing install and keep your settings), Where and how (shortcuts, start in the tray at sign-in, optional temperature sensors, open when finished), Installing (progress bar and live log) and All set. Problems with optional parts are listed there without failing the install.
+- **Unchanged:** install folder, Windows Installer package identity, Install update, signed checksums and the offline setup.
 
 ## Signed updates v1.0.9
 
@@ -270,7 +276,7 @@ Installer EXEs now include their version: `RMPCS-Setup-0.13.9-x64.exe`. Release 
 
 ## Optional sensor setup and practical Help v0.13.8
 
-The setup EXE offers an unchecked **Review / install optional temperature sensor package** choice on Your preferences. It opens the shared review window only after RMPCS installs successfully; the installer stays visible while that window runs. The standalone MSI offers the same opt-in on its successful Finished page. Silent/basic MSI execution never downloads or installs sensors. If Windows reports a pending restart, complete the restart and use the in-app route instead.
+The setup EXE offers a **Set up temperature sensors (optional)** switch, off by default, on its Where and how page (**Check the temperature sensor components** when PawnIO is already installed). It opens the shared review window only after RMPCS installs successfully; the installer stays visible while that window runs. The standalone MSI offers the same opt-in on its successful Finished page. Silent/basic MSI execution never downloads or installs sensors. If Windows reports a pending restart, complete the restart and use the in-app route instead.
 
 To install later, including from a portable copy, open **Settings > Realtime system overlay > Temperature sources > Review / install optional sensor components**. Standard sessions request Windows administrator approval for this separate setup. Opening the review does not download anything; **Download & open official setup** begins verification and visible vendor setup. Cancelling or failing this optional stage keeps RMPCS installed. Installation does not enable temperature monitoring or low-level reads. Restart whenever the vendor requests it, then enable in-app reads, discover/select sources, choose their display styles, and Save overlay settings.
 
