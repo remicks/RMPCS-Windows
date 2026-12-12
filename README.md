@@ -1,4 +1,10 @@
-# RMPCS 1.0.10 - Rusty's PC Toolkit
+# RMPCS 1.0.11 - Rusty's PC Toolkit
+
+## Safer elevation v1.0.11
+
+- **Own .NET runtime:** RMPCS is published self-contained, so it no longer needs or installs the Microsoft .NET Desktop Runtime; setup and the portable ZIP grow to about 65 MB.
+- **Elevation hardening:** no runtime lookup through the user's DOTNET_ROOT, .NET startup hooks off, and RMPCS refuses to run elevated with loader variables set. Setup stages its installers in an admin-only folder and re-checks their hashes before running them.
+- **Steadier app:** startup failures and serious errors save a problem report; slow reads (startup list, automation status, temperatures, game capture) run off the UI thread. Setup scales per monitor.
 
 ## New setup look v1.0.10
 
