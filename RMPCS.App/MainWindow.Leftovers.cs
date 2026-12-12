@@ -30,6 +30,10 @@ public partial class MainWindow
         }.Where(r => r.Item1.Length > 0).Distinct().ToArray();
     }
 
+    // The user's own profile folders: the only places leftovers of a per-user (HKCU) app are looked for.
+    internal static string[] LeftoverUserRoots() =>
+        new[] { Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) }.Where(r => r.Length > 0).ToArray();
+
     private static bool RegistryKeyExists(string path)
     {
         int slash = path.IndexOf('\\'); if (slash < 0) return false;
@@ -92,7 +96,7 @@ public partial class MainWindow
             leftoverScan = null; LeftoverRows.ItemsSource = null; LeftoverStatus.Text = $"Looking for leftovers of {app.Name}. Nothing is changed.";
             if (await Task.Run(() => AppActionLauncher.StillRegistered(app), token)) { LeftoverStatus.Text = $"{app.Name} is registered again, so RMPCS won't look for leftovers."; return; }
             var others = installedApps.Where(a => a.Identity != app.Identity).ToArray();
-            var scan = await Task.Run(() => LeftoverScan.Scan(app, LeftoverRoots(), others, RegistryKeyExists, [AppContext.BaseDirectory], token), token);
+            var scan = await Task.Run(() => LeftoverScan.Scan(app, LeftoverRoots(), others, RegistryKeyExists, [AppContext.BaseDirectory], token, LeftoverUserRoots()), token);
             leftoverScan = scan; LeftoverRows.ItemsSource = scan.Entries.Select(x => new LeftoverRow(x)).ToArray();
             int folders = scan.Entries.Count(x => x.Removable), keys = scan.Entries.Count - folders;
             LeftoverStatus.Text = scan.Entries.Count == 0 ? $"No folders or registry keys named after {app.Name} were found in the standard locations."

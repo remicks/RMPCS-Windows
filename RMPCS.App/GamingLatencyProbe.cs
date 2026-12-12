@@ -14,7 +14,7 @@ internal sealed class GamingLatencyProbe : IDisposable
         lock(gate)
         {
             if(worker is {IsCompleted:false})throw new InvalidOperationException("The previous latency probe is active or stopping. Stop it, then retry.");
-            cancel=new();window=new();lastReply=double.NegativeInfinity;Target=address.ToString();int ticket=++generation;var token=cancel.Token;
+            var source=new CancellationTokenSource();cancel=source;window=new();lastReply=double.NegativeInfinity;Target=address.ToString();int ticket=++generation;var token=source.Token;
             worker=Task.Run(async()=>
             {
                 using var ping=new Ping();
@@ -29,10 +29,12 @@ internal sealed class GamingLatencyProbe : IDisposable
                     }
                 }
                 catch(OperationCanceledException){}
+                // The worker owns its token source: Stop only cancels it, so the loop never touches a disposed source.
+                finally{source.Dispose();}
             });
         }
     }
     internal LatencyReading Read(){lock(gate)return GameFrameCapture.Now-lastReply<=4?window.Read():new();}
-    internal void Stop(){lock(gate){generation++;cancel?.Cancel();cancel?.Dispose();cancel=null;window=new();lastReply=double.NegativeInfinity;Target="";}}
+    internal void Stop(){lock(gate){generation++;try{cancel?.Cancel();}catch(ObjectDisposedException){}cancel=null;window=new();lastReply=double.NegativeInfinity;Target="";}}
     public void Dispose()=>Stop();
 }

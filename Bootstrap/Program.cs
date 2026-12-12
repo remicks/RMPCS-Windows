@@ -41,11 +41,14 @@ namespace RMPCS.Bootstrap
         internal static async Task ExtractRedist(string root)
         {
             Directory.CreateDirectory(root);
-            foreach(string name in new[]{BootstrapPolicy.RuntimeFileName,"PawnIO_setup.exe","LibreHardwareMonitor.NET.10.zip"})
+            foreach(string name in BootstrapPolicy.RedistNames)
             {
                 using(var source=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
                 using(var output=new FileStream(Path.Combine(root,name),FileMode.CreateNew,FileAccess.Write,FileShare.None))
                 {if(source==null||source.Length<=0||source.Length>200L*1024*1024)throw new InvalidDataException("Missing or oversized embedded prerequisite.");await source.CopyToAsync(output);}
+                // Check the staged copy, not only the embedded resource, before anything elevated reads it.
+                using(var staged=new FileStream(Path.Combine(root,name),FileMode.Open,FileAccess.Read,FileShare.Read))
+                    if(BootstrapPolicy.Hash(staged,false)!=Manifest("RedistManifest")[name])throw new InvalidDataException("Staged package integrity check failed: "+name);
             }
         }
         // Set by "--update" when RMPCS hands an update to this setup: keep the installed choices, install, then reopen RMPCS.
@@ -96,27 +99,6 @@ namespace RMPCS.Bootstrap
             }
             catch{foreach(var stream in held)stream.Dispose();throw;}
         }
-        internal static bool RuntimePresent()
-        {
-            string registered = null;
-            try { using (var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32)) using (var key = machine.OpenSubKey(@"SOFTWARE\dotnet\Setup\InstalledVersions\x64")) registered = key == null ? null : key.GetValue("InstallLocation") as string; } catch (System.Security.SecurityException) { }
-            // .NET registers x64 installation discovery in the 32-bit registry view.
-            // The MSI uses that same registration. Portable apphost lookup also respects
-            // process environment overrides, then registration, then the default root.
-            string root = registered;
-            if (!Installer)
-            {
-                string custom = Environment.GetEnvironmentVariable("DOTNET_ROOT_X64");
-                if (String.IsNullOrEmpty(custom)) custom = Environment.GetEnvironmentVariable("DOTNET_ROOT");
-                if (!String.IsNullOrEmpty(custom)) root = custom;
-                if (String.IsNullOrEmpty(root)) root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet");
-            }
-            if (String.IsNullOrEmpty(root)) return false;
-            try { return HasFramework(Path.Combine(root, "shared", "Microsoft.WindowsDesktop.App"), "PresentationFramework.dll") && HasFramework(Path.Combine(root, "shared", "Microsoft.NETCore.App"), "coreclr.dll") && HasFramework(Path.Combine(root, "host", "fxr"), "hostfxr.dll"); }
-            catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } catch (ArgumentException) { return false; }
-        }
-        private static bool HasFramework(string root, string file)
-        { if (!Directory.Exists(root)) return false; foreach (string path in Directory.GetDirectories(root)) if (BootstrapPolicy.CompatibleVersion(Path.GetFileName(path)) && File.Exists(Path.Combine(path, file))) return true; return false; }
         internal static List<FileStream> OpenVerifiedPayload()
         {
             var held = new List<FileStream>();
@@ -134,11 +116,6 @@ namespace RMPCS.Bootstrap
         [STAThread]
         private static int Main(string[] args)
         {
-            if(args.Length==3&&args[0]=="--runtime-package-check")
-            {
-                try{using(var file=new FileStream(args[1],FileMode.Open,FileAccess.Read,FileShare.Read)){if(file.Length<=0||file.Length>200L*1024*1024||BootstrapPolicy.Hash(file,true)!=BootstrapPolicy.RuntimeSha512)throw new InvalidDataException("Runtime checksum mismatch.");Signature.VerifyMicrosoft(args[1],file.SafeFileHandle.DangerousGetHandle());}File.WriteAllText(args[2],"Pinned Microsoft Desktop Runtime checksum and Authenticode trust/revocation checks passed. No installation or execution performed.");return 0;}
-                catch(Exception ex){File.WriteAllText(args[2],"Runtime verification failed: "+ex.Message);return 1;}
-            }
             if (Array.IndexOf(args, "--self-test") >= 0)
             {
                 try
@@ -161,7 +138,7 @@ namespace RMPCS.Bootstrap
                     using(var elevated=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location) {UseShellExecute=true,Verb="runas",WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory,Arguments=UpdateMode?"--update":""}))
                     {if(elevated==null)throw new IOException("Setup could not start.");elevated.WaitForExit();return elevated.ExitCode;}
                 }
-                if (!Installer && !smoke && !preview && !progressCheck && Array.IndexOf(args, "--setup") < 0 && RuntimePresent())
+                if (!Installer && !smoke && !preview && !progressCheck && Array.IndexOf(args, "--setup") < 0)
                 {
                     using (var ownership = new HeldPayload(OpenVerifiedPayload()))
                     {
@@ -197,10 +174,6 @@ namespace RMPCS.Bootstrap
         {
             int count = 0;
             Action<bool> check = delegate(bool ok) { if (!ok) throw new InvalidDataException("Bootstrap self-test failed at " + (count + 1)); count++; };
-            check(BootstrapPolicy.CompatibleVersion("10.0.15")); check(!BootstrapPolicy.CompatibleVersion("9.0.15"));
-            check(!BootstrapPolicy.CompatibleVersion("11.0.0")); check(!BootstrapPolicy.CompatibleVersion("10.0.0-preview.1"));
-            check(BootstrapPolicy.RuntimeSha512.Length == 128 && BootstrapPolicy.IsHex(BootstrapPolicy.RuntimeSha512));
-            check(new Uri(BootstrapPolicy.RuntimeUrl).Scheme == "https" && new Uri(BootstrapPolicy.RuntimeUrl).Host == "builds.dotnet.microsoft.com");
             check(BootstrapPolicy.AcceptedExit(0) && BootstrapPolicy.AcceptedExit(3010) && !BootstrapPolicy.AcceptedExit(1602) && !BootstrapPolicy.AcceptedExit(1641));
             check(BootstrapPolicy.RequiresRepair(5)&&!BootstrapPolicy.RequiresRepair(-1)&&!BootstrapPolicy.RequiresRepair(0)&&!BootstrapPolicy.RequiresRepair(1));
             check(Guid.Parse(PackageIdentity.ProductCode).ToString("B").ToUpperInvariant()==PackageIdentity.ProductCode);
@@ -213,12 +186,8 @@ namespace RMPCS.Bootstrap
             check(UpdateRequested(new[]{"--update"})&&!UpdateRequested(new string[0])&&!UpdateRequested(new[]{"--update","x"})&&!UpdateRequested(new[]{"--UPDATE"}));
             bool badPath=false;try{SetupChoices.MsiArguments("bad\"path",true,true,true);}catch(ArgumentException){badPath=true;}check(badPath);
             bool rejected = false; try { BootstrapPolicy.ParseManifest("../bad.exe|" + new string('a', 64)); } catch (InvalidDataException) { rejected = true; } check(rejected);
-            using (var bytes = new MemoryStream(new byte[] {1,2,3})) check(BootstrapPolicy.Hash(bytes, true) != BootstrapPolicy.RuntimeSha512);
-            bool signatureRejected = false;
-            string self = Assembly.GetExecutingAssembly().Location;
-            using (var heldSelf = new FileStream(self, FileMode.Open, FileAccess.Read, FileShare.Read))
-                try { Signature.VerifyMicrosoft(self, heldSelf.SafeFileHandle.DangerousGetHandle()); } catch (InvalidDataException) { signatureRejected = true; }
-            check(signatureRejected);
+            using (var bytes = new MemoryStream(new byte[] {1,2,3})) check(BootstrapPolicy.Hash(bytes, false) == "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81");
+            check(BootstrapPolicy.RedistNames.Length == 2 && Array.IndexOf(BootstrapPolicy.RedistNames, "PawnIO_setup.exe") >= 0);
             check(!SetupChoices.OfferSensors(false,0,false)&&SetupChoices.OfferSensors(true,0,false));
             check(!SetupChoices.OfferSensors(true,3010,false)&&!SetupChoices.OfferSensors(true,0,true)&&!SetupChoices.OfferSensors(true,1602,false)&&!SetupChoices.OfferSensors(true,1603,false));
             if (Installer)
@@ -232,7 +201,7 @@ namespace RMPCS.Bootstrap
                 foreach(var entry in Manifest("RedistManifest"))
                     using(var file=OfflineInstaller?Assembly.GetExecutingAssembly().GetManifestResourceStream(entry.Key):(Stream)new FileStream(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Redist",entry.Key),FileMode.Open,FileAccess.Read,FileShare.Read))
                         check(file!=null&&BootstrapPolicy.Hash(file,false)==entry.Value);
-                check(Manifest("RedistManifest").Count==3);
+                check(Manifest("RedistManifest").Count==BootstrapPolicy.RedistNames.Length);
                 if(OfflineInstaller)using(var file=Assembly.GetExecutingAssembly().GetManifestResourceStream("RedistSources"))check(file!=null&&file.Length>0);
             }
             return count;
@@ -244,44 +213,20 @@ namespace RMPCS.Bootstrap
     internal sealed partial class SetupForm : Form
     {
         private readonly Label status = new Label();
-        private readonly SwitchBox prerequisite = new SwitchBox();
-        private readonly Button proceed = new Button(), offline = new Button(), cancel = new Button();
+        private readonly Button proceed = new Button(), cancel = new Button();
         private readonly ThemedProgress progress = new ThemedProgress();
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private bool busy, installing, restartRequired;
-        private string offlinePath;
         private async Task ContinueAsync()
         {
             if (busy) return;
-            if (!Program.RuntimePresent() && !prerequisite.Checked) { MessageBox.Show(this, "Install the Desktop Runtime manually using the Microsoft link, then try again. No changes were made."); return; }
-            if (!Program.RuntimePresent() && MessageBox.Show(this, "Install the selected Microsoft .NET 10 Desktop Runtime? This installs a shared system component. RMPCS Setup installs it in the background after verifying Microsoft's package; the portable launcher opens Microsoft's setup window. RMPCS will not request an automatic restart.", "Install prerequisite", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            busy = true; problems.Clear(); Stage("Preparing setup", "Preparing verified installation files..."); back.Visible=false; proceed.Enabled = offline.Enabled = prerequisite.Enabled = false;
+            busy = true; problems.Clear(); Stage("Preparing setup", "Preparing verified installation files..."); back.Visible=false; proceed.Enabled = false;
             string temp = null;
             bool sessionCompleted=false;
             try
             {
-                temp = PrivateDirectory();
-                if(Program.OfflineInstaller){string redist=Path.Combine(temp,"Redist");await Program.ExtractRedist(redist);offlinePath=Path.Combine(redist,BootstrapPolicy.RuntimeFileName);}
-                if (!Program.RuntimePresent())
-                {
-                    string runtime = Path.Combine(temp, "MicrosoftDesktopRuntime.exe");
-                    Stage("Preparing the Microsoft runtime", "Preparing the required Microsoft Desktop Runtime installer...");
-                    if (offlinePath == null) await DownloadAsync(runtime);
-                    else { using (var source = new FileStream(offlinePath, FileMode.Open, FileAccess.Read, FileShare.Read)) { if (source.Length <= 0 || source.Length > 200L * 1024 * 1024) throw new IOException("Unexpected offline runtime installer size."); using (var dest = new FileStream(runtime, FileMode.CreateNew, FileAccess.Write, FileShare.None)) await source.CopyToAsync(dest); } }
-                    using (var held = new FileStream(runtime, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    {
-                        Stage("Verifying the Microsoft runtime", "Checking the runtime checksum and Microsoft Authenticode trust...");
-                        await Task.Run((Action)delegate {
-                            if (BootstrapPolicy.Hash(held, true) != BootstrapPolicy.RuntimeSha512) throw new InvalidDataException("Runtime checksum mismatch. Nothing was executed. Choose Microsoft's exact 10.0.15 Windows x64 Desktop Runtime installer or retry the official download.");
-                            Signature.VerifyMicrosoft(runtime, held.SafeFileHandle.DangerousGetHandle());
-                        });
-                        operationHeading.Text="Installing the Microsoft runtime";
-                        int code = await ExecuteAsync(runtime, Program.Installer?"/install /quiet /norestart":"/install /norestart", true);
-                        if (!BootstrapPolicy.AcceptedExit(code)) throw new InvalidOperationException(code == 1602 ? "Runtime installation was cancelled." : "Runtime installer returned " + code + ". Setup stopped.");
-                        if (code == 3010) { restartRequired=true; MessageBox.Show(this, "Microsoft reports that a restart is required. Save your work and restart later. RMPCS will not schedule a restart or automatically open the app before that restart.", "Restart needed"); }
-                    }
-                    if (!Program.RuntimePresent()) throw new InvalidOperationException("The required runtime is not available yet. Restart if Microsoft requested it, then retry. A custom DOTNET_ROOT override can also prevent portable runtime discovery; installing a system runtime does not change that override.");
-                }
+                if (Program.Installer) temp = StagingDirectory();
+                if(Program.OfflineInstaller)await Program.ExtractRedist(Path.Combine(temp,"Redist"));
                 if (Program.Installer)
                 {
                     Stage("Preparing RMPCS", "Extracting and verifying the embedded Windows Installer package...");
@@ -325,7 +270,6 @@ namespace RMPCS.Bootstrap
                 }
                 else
                 {
-                    if (restartRequired) throw new InvalidOperationException("The Microsoft runtime was installed but requires a Windows restart. Restart Windows, then open Launch-RMPCS.exe again. RMPCS was not launched.");
                     Stage("RMPCS is opening", "Verifying the portable application. This launcher keeps its payload files protected until the app closes.");
                     int code;
                     using (var held = new Program.HeldPayload(Program.OpenVerifiedPayload())) code=await ExecuteAsync(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RMPCS.exe"), "", true);
@@ -334,42 +278,15 @@ namespace RMPCS.Bootstrap
                     sessionCompleted=true;
                 }
             }
-            catch (OperationCanceledException) { status.Text = "Setup was cancelled or timed out before the next launch. Any earlier completed prerequisite installation is kept. Close and reopen setup to retry."; }
+            catch (OperationCanceledException) { status.Text = "Setup was cancelled or timed out before the next step. Close and reopen setup to retry."; }
             catch (System.ComponentModel.Win32Exception ex) { if (ex.NativeErrorCode != 1223) { status.Text = ex.Message; MessageBox.Show(this, ex.Message, "Setup did not complete", MessageBoxButtons.OK, MessageBoxIcon.Warning); } else status.Text = "The Windows permission prompt was declined, so that step did not run. Anything already completed is kept. Open this launcher again and approve the prompt to continue."; }
             catch (Exception ex) { status.Text = ex.Message; MessageBox.Show(this, ex.Message, "Setup did not complete", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             finally
             {
                 installing = busy = false; cancel.Enabled = true; cancel.Text="Close";
                 if(completed){progress.Style=ProgressBarStyle.Blocks;progress.Value=100;}else if(sessionCompleted)PortableSessionFinished();else OperationDidNotComplete();
-                proceed.Enabled = !cancellation.IsCancellationRequested; offline.Enabled = !Program.RuntimePresent() && !cancellation.IsCancellationRequested;
-                prerequisite.Enabled = !Program.RuntimePresent(); progress.Style = ProgressBarStyle.Blocks;
-                if (temp != null) { foreach(string name in new[]{BootstrapPolicy.RuntimeFileName,"PawnIO_setup.exe","LibreHardwareMonitor.NET.10.zip"})try{File.Delete(Path.Combine(temp,"Redist",name));}catch(IOException){}catch(UnauthorizedAccessException){}try{Directory.Delete(Path.Combine(temp,"Redist"),false);}catch(IOException){}catch(UnauthorizedAccessException){}foreach (string name in new[] { "MicrosoftDesktopRuntime.exe", "RMPCS.msi" }) try { File.Delete(Path.Combine(temp, name)); } catch (IOException) { } catch (UnauthorizedAccessException) { } try { Directory.Delete(temp, false); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
-            }
-        }
-        private async Task DownloadAsync(string path)
-        {
-            // TLS 1.2 minimum; also allow TLS 1.3 where Windows supports it (Tls12 alone disabled 1.3).
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls13;
-            using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token))
-            using (var handler = new HttpClientHandler { AllowAutoRedirect = false }) using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(15) })
-            {
-                deadline.CancelAfter(TimeSpan.FromMinutes(15));
-                using (var response = await client.GetAsync(BootstrapPolicy.RuntimeUrl, HttpCompletionOption.ResponseHeadersRead, deadline.Token))
-                {
-                response.EnsureSuccessStatusCode();
-                if (response.Content.Headers.ContentLength > 200L * 1024 * 1024) throw new IOException("Unexpected runtime download size.");
-                using (var source = await response.Content.ReadAsStreamAsync()) using (var dest = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                {
-                    byte[] buffer = new byte[81920]; long total = 0; int count;
-                    while ((count = await source.ReadAsync(buffer, 0, buffer.Length, deadline.Token)) > 0)
-                    {
-                        total += count; if (total > 200L * 1024 * 1024) throw new IOException("Runtime download exceeded the size limit.");
-                        await dest.WriteAsync(buffer, 0, count, deadline.Token); status.Text = "Downloading from Microsoft: " + (total / 1048576d).ToString("N1") + " MB. You can cancel before installation.";
-                        long? length=response.Content.Headers.ContentLength;
-                        if(length.HasValue&&length.Value>0){progress.Style=ProgressBarStyle.Blocks;progress.Value=(int)Math.Min(100,100d*total/length.Value);}
-                    }
-                }
-                }
+                proceed.Enabled = !cancellation.IsCancellationRequested; progress.Style = ProgressBarStyle.Blocks;
+                if (temp != null) { foreach(string name in BootstrapPolicy.RedistNames)try{File.Delete(Path.Combine(temp,"Redist",name));}catch(IOException){}catch(UnauthorizedAccessException){}try{Directory.Delete(Path.Combine(temp,"Redist"),false);}catch(IOException){}catch(UnauthorizedAccessException){}foreach (string name in new[] { "RMPCS.msi" }) try { File.Delete(Path.Combine(temp, name)); } catch (IOException) { } catch (UnauthorizedAccessException) { } try { Directory.Delete(temp, false); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             }
         }
         private async Task<int> ExecuteAsync(string executable, string arguments, bool elevated,bool sensors=false)
@@ -380,58 +297,38 @@ namespace RMPCS.Bootstrap
             operationHint.Text=sensors?"This optional step has its own review and vendor setup. Cancelling it does not roll back RMPCS. Nothing enables monitoring automatically.":Program.Installer||elevated?"This window remains open. Windows Installer displays detailed progress in its own window. To cancel, use that window and allow any rollback to finish.":"RMPCS is running. Close the application when you are finished; the portable launcher will keep its verified payload protected until then.";
             var start = new ProcessStartInfo(executable, arguments) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(executable) };
             if (elevated) start.Verb = "runas";
-            if(Program.Installer&&!sensors&&arguments.Contains("/quiet"))
-            {status.Text="Installing the verified Microsoft Desktop Runtime. Please keep setup open.";operationHint.Text="The prerequisite runs in the background. Waiting for Microsoft to finish; Windows will not restart automatically.";}
             try { using (var process = Process.Start(start)) { if (process == null) throw new IOException("The process did not start."); await Task.Run((Action)process.WaitForExit); return process.ExitCode; } }
             finally { installing = false; cancel.Enabled = true; }
         }
-        private static string PrivateDirectory()
+        // Elevated setup runs the MSI (and, offline, the sensor packages) from here, so the folder must be one that only
+        // administrators can write: a new folder under %windir%\Temp (never the user's own %TEMP%, which any program
+        // running as the user can write to and plant DLLs in), created by this elevated process with a protected ACL
+        // for SYSTEM and Administrators only. Files are hashed again after staging, before they run.
+        internal static string StagingDirectory()
         {
-            string root = Path.GetFullPath(Path.GetTempPath());
-            for (string current = root; current != null; current = Path.GetDirectoryName(PathCompat.TrimEndingDirectorySeparatorCompat(current))) if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) throw new IOException("Temporary path contains a folder link; choose a normal Windows temp location.");
+            string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp");
+            for (string current = root; current != null; current = Path.GetDirectoryName(PathCompat.TrimEndingDirectorySeparatorCompat(current))) if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0) throw new IOException("The Windows temporary folder is a folder link. Setup stopped; nothing was installed.");
             string path = Path.Combine(root, "RMPCS-setup-" + Guid.NewGuid().ToString("N"));
-            var security = new DirectorySecurity(); security.SetAccessRuleProtection(true, false);
-            foreach (var sid in new[] { WindowsIdentity.GetCurrent().User, new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null) }) security.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-            Directory.CreateDirectory(path, security); return path;
+            if (Directory.Exists(path) || File.Exists(path)) throw new IOException("The setup staging folder already exists. Setup stopped; nothing was installed.");
+            var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+            var security = new DirectorySecurity(); security.SetAccessRuleProtection(true, false); security.SetOwner(admins);
+            foreach (var sid in new[] { system, admins }) security.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+            Directory.CreateDirectory(path, security);
+            AssertAdminOnly(path);
+            return path;
+        }
+        // An existing folder would keep its own ACL, so confirm the one we got: no link, admin owner, no other writers.
+        internal static void AssertAdminOnly(string path)
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("The setup staging folder is a link. Setup stopped; nothing was installed.");
+            var acl = new DirectoryInfo(path).GetAccessControl();
+            Func<IdentityReference,bool> trusted = delegate(IdentityReference sid) { return sid != null && (sid.Value == "S-1-5-32-544" || sid.Value == "S-1-5-18"); };
+            if (!trusted(acl.GetOwner(typeof(SecurityIdentifier)))) throw new IOException("The setup staging folder is not owned by Administrators. Setup stopped; nothing was installed.");
+            foreach (FileSystemAccessRule rule in acl.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+                if (rule.AccessControlType == AccessControlType.Allow && !trusted(rule.IdentityReference)) throw new IOException("The setup staging folder can be changed by non-administrators. Setup stopped; nothing was installed.");
         }
     }
     internal static class PathCompat
     { internal static string TrimEndingDirectorySeparatorCompat(string path) { string root = Path.GetPathRoot(path); return path.Length > root.Length ? path.TrimEnd('\\', '/') : path; } }
-    internal static class Signature
-    {
-        public static void VerifyMicrosoft(string path, IntPtr handle)
-        {
-            var file = new TrustFile { Size = (uint)Marshal.SizeOf(typeof(TrustFile)), Path = path, Handle = handle };
-            IntPtr pointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(TrustFile))); Marshal.StructureToPtr(file, pointer, false);
-            var trust = new TrustData { Size=(uint)Marshal.SizeOf(typeof(TrustData)), Ui=2, Revocation=1, Union=1, File=pointer, StateAction=1, Flags=0x80 };
-            Guid action = new Guid("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
-            try
-            {
-                int result = WinVerifyTrust(new IntPtr(-1), ref action, ref trust);
-                if (result != 0) throw new InvalidDataException("Microsoft installer signature/trust check failed (0x" + result.ToString("X8") + "). No installer was executed.");
-                IntPtr data=WTHelperProvDataFromStateData(trust.State);
-                if(data==IntPtr.Zero)throw new InvalidDataException("Missing verified runtime signer data.");
-                IntPtr signer=WTHelperGetProvSignerFromChain(data,0,false,0);
-                if(signer==IntPtr.Zero)throw new InvalidDataException("Missing verified runtime signer.");
-                var chain=(SignerHeader)Marshal.PtrToStructure(signer,typeof(SignerHeader));
-                if(chain.Count==0||chain.Count>64||chain.Certificates==IntPtr.Zero)throw new InvalidDataException("Invalid runtime signer chain.");
-                var leaf=(ProviderCertificate)Marshal.PtrToStructure(chain.Certificates,typeof(ProviderCertificate));
-                if(leaf.Certificate==IntPtr.Zero)throw new InvalidDataException("Missing runtime signer certificate.");
-                var encoded=(CertificateContext)Marshal.PtrToStructure(leaf.Certificate,typeof(CertificateContext));
-                if(encoded.Length==0||encoded.Length>1000000||encoded.Bytes==IntPtr.Zero)throw new InvalidDataException("Invalid runtime signer certificate.");
-                byte[] bytes=new byte[encoded.Length];Marshal.Copy(encoded.Bytes,bytes,0,bytes.Length);
-                using(var cert=new X509Certificate2(bytes))if(cert.Thumbprint!=BootstrapPolicy.RuntimeSigner||cert.GetNameInfo(X509NameType.SimpleName,false)!=".NET")throw new InvalidDataException("Unexpected Microsoft runtime signer certificate.");
-            }
-            finally { trust.StateAction=2; WinVerifyTrust(new IntPtr(-1), ref action, ref trust); Marshal.DestroyStructure(pointer, typeof(TrustFile)); Marshal.FreeHGlobal(pointer); }
-        }
-        [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] private struct TrustFile { public uint Size; [MarshalAs(UnmanagedType.LPWStr)] public string Path; public IntPtr Handle, Subject; }
-        [StructLayout(LayoutKind.Sequential)] private struct VerifiedFileTime {public uint Low,High;}
-        [StructLayout(LayoutKind.Sequential)] private struct SignerHeader {public uint Size;public VerifiedFileTime VerifiedAt;public uint Count;public IntPtr Certificates;}
-        [StructLayout(LayoutKind.Sequential)] private struct ProviderCertificate {public uint Size;public IntPtr Certificate;}
-        [StructLayout(LayoutKind.Sequential)] private struct CertificateContext {public uint Encoding;public IntPtr Bytes;public uint Length;public IntPtr Info,Store;}
-        [StructLayout(LayoutKind.Sequential)] private struct TrustData { public uint Size; public IntPtr Policy, Sip; public uint Ui, Revocation, Union; public IntPtr File; public uint StateAction; public IntPtr State, Url; public uint Flags, Context; public IntPtr Settings; }
-        [DllImport("wintrust.dll", ExactSpelling=true)] private static extern int WinVerifyTrust(IntPtr window, ref Guid action, ref TrustData data);
-        [DllImport("wintrust.dll",ExactSpelling=true)] private static extern IntPtr WTHelperProvDataFromStateData(IntPtr state);
-        [DllImport("wintrust.dll",ExactSpelling=true)] private static extern IntPtr WTHelperGetProvSignerFromChain(IntPtr data,uint index,[MarshalAs(UnmanagedType.Bool)]bool counter,uint counterIndex);
-    }
 }

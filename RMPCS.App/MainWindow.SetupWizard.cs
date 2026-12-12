@@ -47,6 +47,7 @@ public partial class MainWindow
         else if (firstRun) Log(outcome == SetupOutcome.Later ? "Setup postponed; it will be offered next time RMPCS opens. Settings > Run setup wizard opens it any time." : "Setup skipped. Settings > Run setup wizard opens it any time.");
     }
 
+#if DEVELOPMENT_CHECKS
     internal void VerifySetupWizardUi(string output)
     {
         if (!TestMode) throw new InvalidOperationException("Setup wizard checks require an isolated test session.");
@@ -96,4 +97,5 @@ public partial class MainWindow
             using var stream = File.Create(Path.ChangeExtension(output, $".step{step + 1}.png")); encoder.Save(stream);
         }
     }
+#endif
 }

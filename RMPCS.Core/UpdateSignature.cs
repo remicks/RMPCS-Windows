@@ -6,7 +6,10 @@ namespace RMPCS.Core;
 // Signed update checksums (v1.0.9). Each release's SHA256SUMS.txt is signed offline on the maintainer's PC with an
 // ECDSA P-256 key that never goes to GitHub (see Sign-Release.ps1), and the signature is published as
 // SHA256SUMS.txt.sig. Install update refuses a release whose checksum list doesn't verify against the public key
-// below, so taking over the GitHub account or the release workflow isn't enough to push an update through RMPCS.
+// below, so someone who only takes over the GitHub account can't publish an update that RMPCS installs.
+// The signature vouches for the files the release workflow built: Sign-Release.ps1 checks that the draft was built
+// from the checked-out commit and that its files match its checksum list, but it doesn't rebuild or compare the
+// binaries. A compromised workflow, runner, SDK or dependency could still produce files that get signed.
 // The signed text names this repository and the release tag, so a signature can't be reused for another release.
 public static class UpdateSignature
 {

@@ -71,10 +71,4 @@ public partial class MainWindow
         try { preferences = SettingsStore.UndoInterface(); PutPreferenceControls(); ApplyPreferences(); ProtectionStatus.Text = "Previous interface preferences restored. Launch preferences apply next time."; }
         catch (Exception ex) { ProtectionStatus.Text = "Interface undo unavailable: " + ex.Message; }
     }
-    private void UndoAdmin_Click(object sender, RoutedEventArgs e)
-    {
-        if (busy || !admin || TestMode || !TaskSchedulerService.IsInstalled || !Confirm("Undo the last installed administrator preference change made by this Windows identity?\n\nThis preference applies across Windows users. Windows UAC remains active.")) return;
-        try { SettingsStore.UndoAdministrator(); RefreshInstallPreference(); ProtectionStatus.Text = "Previous administrator preference restored for the next launch."; }
-        catch (Exception ex) { ProtectionStatus.Text = "Administrator preference undo unavailable: " + ex.Message; }
-    }
 }

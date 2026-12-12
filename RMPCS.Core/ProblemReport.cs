@@ -44,3 +44,27 @@ public static class ProblemReport
         return text.ToString();
     }
 }
+
+// Decides what the app does after an exception reaches the UI thread's last-chance handler.
+// Fatal: the process state can't be trusted (or errors keep repeating), so RMPCS saves a report and closes.
+// Recoverable: RMPCS keeps running, and the window releases its busy state if no maintenance lease is held.
+public sealed class ErrorTriage(int burstLimit = 3, TimeSpan? window = null)
+{
+    private readonly Queue<DateTime> recent = new();
+    private readonly TimeSpan span = window ?? TimeSpan.FromMinutes(1);
+    public static bool IsFatalType(Exception ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+            if (current is OutOfMemoryException or InsufficientExecutionStackException or AccessViolationException or System.Runtime.InteropServices.SEHException
+                or InvalidProgramException or BadImageFormatException or TypeInitializationException or TypeLoadException or MissingMemberException)
+                return true;
+        return false;
+    }
+    // Same thread only (the dispatcher). A burst of errors means the app is stuck in a failing loop.
+    public bool IsFatal(Exception ex, DateTime nowUtc)
+    {
+        while (recent.Count > 0 && nowUtc - recent.Peek() > span) recent.Dequeue();
+        recent.Enqueue(nowUtc);
+        return IsFatalType(ex) || recent.Count > burstLimit;
+    }
+}

@@ -51,7 +51,7 @@ namespace RMPCS.Bootstrap
             ShowPage(2);heading.Text="Setup did not complete";caption.Text="Read the message below, then choose Retry or Close.";
             operationHeading.Text="Nothing more was changed";
             progress.Style=ProgressBarStyle.Blocks;progress.Value=0;progress.Visible=true;
-            operationHint.Text="Anything already finished, such as the Microsoft runtime, is kept. Windows Installer rolls back its own changes; setup never forces it to stop.";
+            operationHint.Text="Windows Installer rolls back its own changes; setup never forces it to stop.";
         }
         private void PortableSessionFinished()
         {
@@ -80,12 +80,6 @@ namespace RMPCS.Bootstrap
             ShowPage(0);check(welcomePage.Visible&&proceed.Text==(Program.Installer?"Get started":"Open RMPCS")&&!back.Visible&&cancel.Visible&&heading.Text.Contains(Program.VersionLabel));
             check(Fits(welcomePage)&&HeaderFits()&&ButtonsInOrder());
             await snap("1-welcome");
-            // The Microsoft runtime section (only shown when the runtime is missing) must fit too.
-            var runtimeParts=new Control[]{runtimeNote,prerequisite,offline};var shown=new bool[runtimeParts.Length];
-            for(int i=0;i<runtimeParts.Length;i++){shown[i]=runtimeParts[i].Visible;runtimeParts[i].Visible=true;}
-            string note=runtimeNote.Text;if(note.Length==0)runtimeNote.Text="RMPCS needs the Microsoft .NET 10 Desktop Runtime. Setup checks Microsoft's package and signature, then installs it for you. The bundled runtime in Redist is used; a missing or damaged file stops setup instead of downloading.";
-            check(Fits(welcomePage));
-            runtimeNote.Text=note;for(int i=0;i<runtimeParts.Length;i++)runtimeParts[i].Visible=shown[i];
             // Options
             if(Program.Installer)
             {

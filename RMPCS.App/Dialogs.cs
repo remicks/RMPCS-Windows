@@ -34,6 +34,7 @@ internal static class Dialogs
         }
         finally {if(early){app.MainWindow=previousMain;app.ShutdownMode=previousMode;}}
     }
+#if DEVELOPMENT_CHECKS
     internal static bool VerifyEarlyDialog()
     {
         var original=Application.Current.ShutdownMode;
@@ -43,4 +44,5 @@ internal static class Dialogs
         try{return Show(null,"Startup dialog test only; no action will run.","Startup dialog test",MessageBoxButton.YesNo)==MessageBoxResult.No&&Application.Current.Windows.Count==0&&Application.Current.MainWindow is null&&Application.Current.ShutdownMode==original;}
         finally {timer.Stop();}
     }
+#endif
 }

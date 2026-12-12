@@ -66,6 +66,10 @@ internal static class Version0153Checks
             check(scan.Entries.Single(x => x.Path == Path.Combine(programs, "Fixture App")) is { Bytes: 5, Files: 2 }, "folder size and item count are measured");
             check(LeftoverScan.Scan(app, roots, others, _ => false, [Path.Combine(programs, "Fixture App", "bin")], CancellationToken.None).Entries.All(x => x.Path != Path.Combine(programs, "Fixture App")), "folders containing a protected path are never offered");
             check(LeftoverScan.Scan(app with { Location = temp }, roots, others, _ => false, [], CancellationToken.None).Entries.All(x => x.Path != temp), "an install folder outside the standard locations is not offered");
+            var perUser = app with { Scope = LeftoverScan.UserScope };
+            check(LeftoverScan.Scan(perUser, roots, others, _ => false, [], CancellationToken.None, [roaming]).Entries.Where(x => x.Removable).Select(x => x.Path).SequenceEqual([Path.Combine(roaming, "Fixture Co", "Fixture App")]), "a per-user app is looked for only in the user's own folders, never at its reported Program Files location");
+            check(LeftoverScan.Scan(perUser, roots, others, _ => false, [], CancellationToken.None).Entries.All(x => !x.Removable), "a per-user app offers no folders when the user's own folders are unknown");
+            check(LeftoverScan.Scan(app, roots, others, _ => false, [], CancellationToken.None, [roaming]).Entries.Any(x => x.Path == Path.Combine(programs, "Fixture App")), "an all-users app is still looked for in the standard program folders");
             var recycled = new List<string>();
             string changed = scan.Entries.Single(x => x.Path.StartsWith(roaming)).Id, install = scan.Entries.Single(x => x.Path.StartsWith(programs)).Id, key = scan.Entries.First(x => !x.Removable).Id;
             File.WriteAllText(Path.Combine(roaming, "Fixture Co", "Fixture App", "new.txt"), "changed");

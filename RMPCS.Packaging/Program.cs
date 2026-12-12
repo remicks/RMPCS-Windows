@@ -60,7 +60,7 @@ string product = Guid.NewGuid().ToString("B").ToUpperInvariant();
 foreach (var property in new Dictionary<string,string> {
     ["ProductCode"] = product, ["UpgradeCode"] = upgrade, ["ProductName"] = "RMPCS - Rusty\u0027s PC Toolkit", ["ProductVersion"] = packageVersion, ["ProductLanguage"] = "1033",
     ["Manufacturer"] = "Degenerates Inc.", ["ALLUSERS"] = "1", ["ARPNOMODIFY"] = "1", ["ARPPRODUCTICON"] = "RMPCS.ico", ["ARPCOMMENTS"] = "Rusty's PC maintenance toolkit. Automation is opt-in.",
-    ["SecureCustomProperties"] = "OLDPRODUCTS;NEWERFOUND;DOTNETDESKTOP10;DOTNETCORE10;DOTNETHOST10;CREATE_DESKTOP;CREATE_STARTMENU;ALWAYS_ADMIN", ["MSIRESTARTMANAGERCONTROL"] = "Disable", ["MSIDISABLERMRESTART"] = "1", ["INSTALLLEVEL"] = "1", ["RUN_AFTER"] = "1" }) db.Row("Property", property.Key, property.Value);
+    ["SecureCustomProperties"] = "OLDPRODUCTS;NEWERFOUND;CREATE_DESKTOP;CREATE_STARTMENU;ALWAYS_ADMIN", ["MSIRESTARTMANAGERCONTROL"] = "Disable", ["MSIDISABLERMRESTART"] = "1", ["INSTALLLEVEL"] = "1", ["RUN_AFTER"] = "1" }) db.Row("Property", property.Key, property.Value);
 db.Row("Directory", "TARGETDIR", null, "SourceDir");
 db.Row("Directory", "ProgramFiles64Folder", "TARGETDIR", ".");
 db.Row("Directory", "VENDORFOLDER", "ProgramFiles64Folder", "DEGENE~1|Degenerates Inc");
@@ -123,18 +123,8 @@ foreach (var (id, folder, property) in new[] { ("StartMenu", "MENUFOLDER", "CREA
 db.Row("RemoveFile", "MenuDirectory", "ShortcutStartMenu", null, "MENUFOLDER", 2);
 db.Row("RemoveFile", "InstallDirectory", exeComponent, null, "INSTALLFOLDER", 2);
 db.Row("RemoveFile", "VendorDirectory", exeComponent, null, "VENDORFOLDER", 2);
-// Search the registered x64 runtime root, including custom dotnet installations.
-db.Row("AppSearch", "DOTNETDESKTOP10", "Desktop10File");
-db.Row("RegLocator", "DotnetRoot", 2, @"SOFTWARE\dotnet\Setup\InstalledVersions\x64", "InstallLocation", 0);
-db.Row("DrLocator", "Desktop10File", "DotnetRoot", @"shared\Microsoft.WindowsDesktop.App", 1);
-db.Row("Signature", "Desktop10File", "PresentationFramework.dll", "10.0.0.0", "10.0.65535.65535", null, null, null, null, null);
-foreach (var (property, signature, folder, file) in new[] { ("DOTNETCORE10", "Core10File", @"shared\Microsoft.NETCore.App", "coreclr.dll"), ("DOTNETHOST10", "Host10File", @"host\fxr", "hostfxr.dll") })
-{
-    db.Row("AppSearch", property, signature);
-    db.Row("DrLocator", signature, "DotnetRoot", folder, 1);
-    db.Row("Signature", signature, file, "10.0.0.0", "10.0.65535.65535", null, null, null, null, null);
-}
-db.Row("LaunchCondition", "Installed OR (DOTNETDESKTOP10 AND DOTNETCORE10 AND DOTNETHOST10)", "Install or repair the Microsoft .NET 10 Desktop Runtime (Windows x64), then run this installer again. Desktop, Core and host components are required. Download: https://dotnet.microsoft.com/download/dotnet/10.0");
+// RMPCS is published self-contained (its own .NET runtime ships in INSTALLFOLDER), so no shared-runtime
+// prerequisite is searched for or required. A shared runtime is never needed to install, repair or remove it.
 db.Row("LaunchCondition", "VersionNT64", "RMPCS requires 64-bit Windows.");
 db.Row("Upgrade", upgrade, "0.0.0", packageVersion, "1033", 257, null, "OLDPRODUCTS");
 db.Row("Upgrade", upgrade, packageVersion, null, "1033", 258, null, "NEWERFOUND");
@@ -170,7 +160,7 @@ void Dialog(string name, string title, string body, string button, string action
     db.Row("ControlEvent", name, "Continue", "EndDialog", action, "1", 2);
     db.Row("ControlEvent", name, "Cancel", "EndDialog", "Exit", "1", 1);
 }
-Dialog("WelcomeDlg", "RMPCS [ProductVersion] Setup", "Install Rusty's PC maintenance toolkit to:\n[ProgramFiles64Folder]Degenerates Inc\\RMPCS\n\nRequires the .NET 10 Desktop Runtime.\n\nCreates a Start Menu shortcut and an uninstall entry. Startup and schedules remain OFF until you enable them in the app.\n\nClose RMPCS before installing or updating.", "Install", "Return");
+Dialog("WelcomeDlg", "RMPCS [ProductVersion] Setup", "Install Rusty's PC maintenance toolkit to:\n[ProgramFiles64Folder]Degenerates Inc\\RMPCS\n\nCreates a Start Menu shortcut and an uninstall entry. Startup and schedules remain OFF until you enable them in the app.\n\nClose RMPCS before installing or updating.", "Install", "Return");
 db.Sql("UPDATE `Control` SET `Text`='Choose how RMPCS fits into your desktop.\nWindows will still ask for permission when administrator access is requested.\n\nClose RMPCS using Quit RMPCS before continuing.' WHERE `Dialog_`='WelcomeDlg' AND `Control`='Body'");
 db.Sql("UPDATE `Control` SET `Height`=62 WHERE `Dialog_`='WelcomeDlg' AND `Control`='Body'");
 db.Sql("UPDATE `Control` SET `Control_Next`='DesktopChoice' WHERE `Dialog_`='WelcomeDlg' AND `Control`='Cancel'");
@@ -427,9 +417,10 @@ static class MsiVerification
         Check(sequence.Single(r => r[0] == "CleanupTasks")[1] == "REMOVE~=\"ALL\" AND NOT UPGRADINGPRODUCTCODE", "uninstall removes automation without removing it during upgrades");
         Check(int.Parse(sequence.Single(r => r[0] == "CleanupTasks")[2]) < int.Parse(sequence.Single(r => r[0] == "RemoveFiles")[2]), "automation removal precedes file removal");
         var locator = db.Query("SELECT `Type` FROM `RegLocator`");
-        Check(locator.Count(r => r[0] == "0") == 1 && locator.Count(r => r[0] == "18") == 3, "runtime and saved install choices use their correct registry views");
-        var runtimeSignatures=db.Query("SELECT `FileName`,`MinVersion`,`MaxVersion` FROM `Signature`");
-        Check(runtimeSignatures.Count==3&&runtimeSignatures.All(r=>r[1]=="10.0.0.0"&&r[2]=="10.0.65535.65535")&&new[]{"PresentationFramework.dll","coreclr.dll","hostfxr.dll"}.All(name=>runtimeSignatures.Any(r=>r[0]==name)), "installer checks .NET 10.0 Desktop, Core and host components consistently with the launcher");
+        Check(locator.Count == 3 && locator.All(r => r[0] == "18"), "saved install choices use the 64-bit registry view and no shared-runtime search remains");
+        Check(db.Query("SELECT `Property` FROM `AppSearch`").All(r => r[0].StartsWith("PREVIOUS_", StringComparison.Ordinal)), "installer searches only for saved install choices, not for a shared .NET runtime");
+        // Self-contained payload: the app's own runtime ships beside RMPCS.exe, so DOTNET_ROOT cannot redirect it.
+        Check(new[]{"hostfxr.dll","hostpolicy.dll","coreclr.dll","PresentationFramework.dll","RMPCS.runtimeconfig.json"}.All(name=>fileRows.Any(r=>r[2].Split('|').Last().Equals(name,StringComparison.OrdinalIgnoreCase))), "MSI installs the self-contained .NET runtime beside RMPCS.exe");
         var shortcuts = db.Query("SELECT `Shortcut`,`Icon_`,`IconIndex` FROM `Shortcut`");
         Check(db.Query("SELECT `Action` FROM `InstallUISequence`").Any(r => r[0] == "WelcomeDlg") && shortcuts.Count == 2 && shortcuts.All(r => r[1] == "RMPCS.ico" && r[2] == "0"), "installer has branded Start Menu and desktop shortcuts");
         Check(properties["ARPPRODUCTICON"] == "RMPCS.ico" && db.Query("SELECT `Name` FROM `Icon`").Single()[0] == "RMPCS.ico" && db.Query("SELECT `Name` FROM `Binary`").Single()[0] == "BrandIcon", "installer embeds branding for dialogs and Installed apps");

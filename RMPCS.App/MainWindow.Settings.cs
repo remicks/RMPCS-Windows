@@ -108,13 +108,7 @@ public partial class MainWindow
         bool installed = TaskSchedulerService.IsInstalled;
         InstallModeLabel.Text = installed ? "Installed edition. Desktop and Start Menu entries are managed by setup." : "Portable/development edition. Administrator access is required at every launch.";
         InstalledAdminChoice.IsChecked = true;
-        InstalledAdminChoice.IsEnabled = ApplyAdminPreference.IsEnabled = false;
-    }
-    private void ApplyAdminPreference_Click(object sender, RoutedEventArgs e)
-    {
-        if (busy || !admin || !TaskSchedulerService.IsInstalled || TestMode) return;
-        try { SettingsStore.SetAlwaysAdmin(InstalledAdminChoice.IsChecked == true); InstallModeLabel.Text = "Administrator preference saved for the installed copy across Windows users. Windows UAC remains active. It applies at the next launch."; }
-        catch { InstallModeLabel.Text = "The administrator preference could not be saved. Repair the installation if its settings are missing."; }
+        InstalledAdminChoice.IsEnabled = false;
     }
     internal async void BeginAutomaticUpdateCheck()
     {

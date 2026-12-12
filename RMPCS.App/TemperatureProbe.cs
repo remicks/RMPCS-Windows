@@ -19,14 +19,44 @@ internal static class TemperatureProbe
         OnboardSensors.RequestClose();
         if(Interlocked.CompareExchange(ref active,1,0)==0) _=Task.Run(()=>{try{OnboardSensors.CloseIfRequested();}catch{ }finally{Volatile.Write(ref active,0);}});
     }
+    // WMI connections are cached per provider: each ConnectServer costs a lot of CPU in WmiPrvSE, and sensors are
+    // read every few seconds. Only one query runs at a time (the active gate), so the cache needs no lock. A failed
+    // query drops the connection and tries once more on a new one (the provider may have restarted).
+    private static readonly Dictionary<string, object> wmiServices = new(StringComparer.Ordinal);
     private static IReadOnlyList<TemperatureValue> ReadWmi(string provider)
     {
         string scope = provider switch { "Windows firmware" => @"root\WMI", "Windows storage" => @"root\Microsoft\Windows\Storage", "LibreHardwareMonitor WMI" => @"root\LibreHardwareMonitor", "OpenHardwareMonitor WMI" => @"root\OpenHardwareMonitor", _ => throw new ArgumentException("Unknown WMI provider.") };
-        var values = new List<TemperatureValue>(); object? locator = null, service = null;
+        while (true)
+        {
+            bool reused = wmiServices.TryGetValue(provider, out object? service);
+            try
+            {
+                service ??= Connect(scope);
+                var result = QueryWmi(provider, service);
+                wmiServices[provider] = service;
+                return result;
+            }
+            catch (Exception ex)
+            {
+                wmiServices.Remove(provider); Release(service);
+                if (!reused || ex is not (COMException or InvalidCastException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)) throw;
+            }
+        }
+    }
+    private static object Connect(string scope)
+    {
+        object? locator = null;
         try
         {
             locator = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("76A64158-CB41-11D1-8B02-00600806D9B6"), true)!);
-            service = ((dynamic)locator!).ConnectServer(".", scope);
+            return ((dynamic)locator!).ConnectServer(".", scope);
+        }
+        finally { Release(locator); }
+    }
+    private static IReadOnlyList<TemperatureValue> QueryWmi(string provider, object service)
+    {
+        var values = new List<TemperatureValue>();
+        {
             if (provider == "Windows firmware")
                 Rows(service, "SELECT InstanceName, CurrentTemperature FROM MSAcpi_ThermalZoneTemperature", row => Add("Firmware", Text(row,"InstanceName"), "Thermal zone " + Text(row,"InstanceName"), Get(row,"CurrentTemperature")));
             else if (provider == "Windows storage")
@@ -44,7 +74,6 @@ internal static class TemperatureProbe
             }
             return values;
         }
-        finally { Release(service); Release(locator); }
         void Add(string category, string id, string name, object? value)
         {
             if (id.Length == 0 || values.Count >= 128) return;
@@ -96,6 +125,8 @@ internal sealed class TemperaturePoller
             }
             if (ticket == generation) values = fresh;
         }
+        // Fire-and-forget: anything the per-provider filter misses keeps the last readings instead of going unobserved.
+        catch (Exception) { }
         finally { busy = false; }
     }
 }

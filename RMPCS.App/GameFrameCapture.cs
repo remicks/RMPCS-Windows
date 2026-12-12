@@ -63,7 +63,7 @@ internal sealed class GameFrameCapture : IDisposable
         {lock(gate)if(ticket==generation)status=ex is OperationCanceledException?"Frame capture stopped.":"Frame capture unavailable: "+ex.Message;}
         finally
         {
-            try{if(!process.HasExited)process.Kill(true);process.WaitForExit(1500);}catch(Exception ex)when(ex is InvalidOperationException or System.ComponentModel.Win32Exception){}
+            try{if(!process.HasExited)process.Kill(true);using var wait=new CancellationTokenSource(1500);await process.WaitForExitAsync(wait.Token).ConfigureAwait(false);}catch(Exception ex)when(ex is InvalidOperationException or System.ComponentModel.Win32Exception or OperationCanceledException){}
             StopEtw(ownSession);try{await errors.ConfigureAwait(false);}catch(Exception ex)when(ex is OperationCanceledException or IOException or InvalidOperationException){}
             lock(gate){if(ticket==generation){child=null;frames=new();session=null;} }
             binary.Dispose();process.Dispose();
@@ -71,15 +71,21 @@ internal sealed class GameFrameCapture : IDisposable
     }
     internal static double Now=>Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
     internal FrameReading Read(){lock(gate)return frames.Read(Now);}
+    // Called from the UI. The lock only swaps state; stopping the trace and killing PresentMon happen outside it, and
+    // nothing here waits for the process to exit: the reader task does that in the background and disposes it.
     internal void Stop()
     {
+        Process? running;string? name;CancellationTokenSource? stopping;
         lock(gate)
         {
-            generation++;cancel?.Cancel();if(session is string name)StopEtw(name);
-            try{if(child is not null && !child.HasExited){child.Kill(true);child.WaitForExit(1500);}}catch(Exception ex)when(ex is InvalidOperationException or System.ComponentModel.Win32Exception){}
-            if(session is string again)StopEtw(again);child=null;session=null;frames=new();status="Frame capture stopped; restart explicitly when ready.";
-            cancel?.Dispose();cancel=null;
+            generation++;running=child;name=session;stopping=cancel;
+            child=null;session=null;cancel=null;frames=new();status="Frame capture stopped; restart explicitly when ready.";
         }
+        try{stopping?.Cancel();}catch(ObjectDisposedException){}
+        if(name is not null)StopEtw(name);
+        try{if(running is not null && !running.HasExited)running.Kill(true);}catch(Exception ex)when(ex is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException){}
+        if(name is not null)StopEtw(name);
+        stopping?.Dispose();
     }
     // Only the unique session created by this instance is stopped; never PresentMon/other tools' sessions.
     private static void StopEtw(string name)

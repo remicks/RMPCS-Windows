@@ -120,6 +120,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
             else Error = null;
         }
     }
+    private bool unexpectedReported;
     private async void Tick(object? sender, EventArgs e)
     {
         if (disposed || !activeSession || testMode || widgetKey is not null || !options.HasVisibleMetrics()) return;
@@ -141,6 +142,12 @@ internal partial class MonitoringOverlay : Window, IDisposable
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or Win32Exception or NotSupportedException or ArgumentException or System.Security.SecurityException)
         { if (!disposed && ticket == generation) { previous = null; ClearReadings("Windows counters are unavailable. Retrying at the selected interval."); } }
+        catch (Exception ex)
+        {
+            // Anything else would reach the app's error handler every few seconds: record it once and keep retrying.
+            if (!unexpectedReported) { unexpectedReported = true; ProblemReporter.Save("Overlay sampling error", ex.ToString()); }
+            if (!disposed && ticket == generation) { previous = null; ClearReadings("Sampling hit an unexpected problem. Retrying at the selected interval."); }
+        }
         finally { inFlight = false; }
     }
     private void ClearReadings(string text = "")
