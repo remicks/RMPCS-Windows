@@ -82,6 +82,16 @@ public partial class MainWindow : Window
         Activity.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
         Activity.ScrollToEnd();
     }
+    // Used by the last-chance error handler after a recoverable error. An action that failed outside its own
+    // try/finally can leave busy set; the user may release it, but never while a maintenance lease shows a step running.
+    internal bool BusyWithoutLease => busy && !RunLease.HeldByThisProcess;
+    internal bool RecoverAfterUnexpectedError()
+    {
+        if (!BusyWithoutLease) return false;
+        stopRequested = false; fileWorkCancel?.Cancel();
+        SetCareRunning(false); SetBusy(false); Status.Text = "An unexpected problem interrupted the last action. Nothing else was started; review Activity, then try again.";
+        return true;
+    }
     private void SetBusy(bool value)
     {
         busy = value;RefreshStartupEditMode();
