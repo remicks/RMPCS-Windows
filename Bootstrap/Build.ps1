@@ -32,7 +32,7 @@ $portableRoot=Join-Path $outputRoot 'Portable'
 New-Item -ItemType Directory -Path $portableRoot -Force | Out-Null
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path -LiteralPath $compiler)) { throw 'The Windows .NET Framework x64 C# compiler is required to build the bootstrap launchers.' }
-$sources=@((Join-Path $PSScriptRoot 'Program.cs'),(Join-Path $PSScriptRoot 'BootstrapPolicy.cs'),(Join-Path $PSScriptRoot 'SetupChoices.cs'),(Join-Path $PSScriptRoot 'SetupLayout.cs'),(Join-Path $PSScriptRoot 'SetupProgress.cs'),(Join-Path $PSScriptRoot 'SetupTheme.cs'))
+$sources=@((Join-Path $PSScriptRoot 'Program.cs'),(Join-Path $PSScriptRoot 'BootstrapPolicy.cs'),(Join-Path $PSScriptRoot 'SetupChoices.cs'),(Join-Path $PSScriptRoot 'SetupLayout.cs'),(Join-Path $PSScriptRoot 'SetupDpi.cs'),(Join-Path $PSScriptRoot 'SetupProgress.cs'),(Join-Path $PSScriptRoot 'SetupTheme.cs'))
 $versionSource=Join-Path $outputRoot 'GeneratedVersion.cs'
 @("using System.Reflection;",('[assembly: AssemblyVersion("'+$ExpectedVersion+'.0")]'),('[assembly: AssemblyFileVersion("'+$ExpectedVersion+'.0")]'),('[assembly: AssemblyInformationalVersion("'+$ExpectedVersion+'")]')) | Set-Content -LiteralPath $versionSource -Encoding ascii
 ('namespace RMPCS.Bootstrap { internal static class PackageIdentity { internal const string ProductCode="'+$productCode+'"; } }') | Add-Content -LiteralPath $versionSource -Encoding ascii
