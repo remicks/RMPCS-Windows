@@ -175,7 +175,7 @@ namespace RMPCS.Bootstrap
                 using (var form = new SetupForm())
                 {
                     if(progressCheck)form.Shown+=delegate {form.BeginInvoke((Action)(async delegate {
-                        try {int count=await form.VerifyProgressUiAsync();File.WriteAllText(args[1],count+" setup progress checks passed. No downloads, installation, removal, upgrade or app launch performed.");}
+                        try {int count=await form.VerifyProgressUiAsync(args[1]);File.WriteAllText(args[1],count+" setup progress checks passed. No downloads, installation, removal, upgrade or app launch performed.");}
                         catch(Exception ex){checkExit=1;File.WriteAllText(args[1],ex.ToString());}
                         finally {form.EndProgressCheck();form.Close();}
                     }));};
@@ -244,9 +244,9 @@ namespace RMPCS.Bootstrap
     internal sealed partial class SetupForm : Form
     {
         private readonly Label status = new Label();
-        private readonly CheckBox prerequisite = new CheckBox();
+        private readonly SwitchBox prerequisite = new SwitchBox();
         private readonly Button proceed = new Button(), offline = new Button(), cancel = new Button();
-        private readonly ProgressBar progress = new ProgressBar();
+        private readonly ThemedProgress progress = new ThemedProgress();
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private bool busy, installing, restartRequired;
         private string offlinePath;
@@ -255,7 +255,7 @@ namespace RMPCS.Bootstrap
             if (busy) return;
             if (!Program.RuntimePresent() && !prerequisite.Checked) { MessageBox.Show(this, "Install the Desktop Runtime manually using the Microsoft link, then try again. No changes were made."); return; }
             if (!Program.RuntimePresent() && MessageBox.Show(this, "Install the selected Microsoft .NET 10 Desktop Runtime? This installs a shared system component. RMPCS Setup installs it in the background after verifying Microsoft's package; the portable launcher opens Microsoft's setup window. RMPCS will not request an automatic restart.", "Install prerequisite", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            busy = true; Stage("Preparing setup", "Preparing verified installation files..."); back.Visible=false; proceed.Enabled = offline.Enabled = prerequisite.Enabled = false;
+            busy = true; problems.Clear(); Stage("Preparing setup", "Preparing verified installation files..."); back.Visible=false; proceed.Enabled = offline.Enabled = prerequisite.Enabled = false;
             string temp = null;
             bool sessionCompleted=false;
             try
@@ -294,12 +294,19 @@ namespace RMPCS.Bootstrap
                         operationHeading.Text=repair?"Repairing RMPCS":File.Exists(InstalledExe())?"Upgrading RMPCS":"Installing RMPCS";
                         int code = await InstallPackageAsync(msi,repair);
                         if (!BootstrapPolicy.AcceptedExit(code)) throw new InvalidOperationException(code == 1602 ? "RMPCS installation was cancelled." : "Windows Installer returned " + code + ". Review its message and retry.");
+                        status.Text="RMPCS is installed.";
+                        // Optional parts never turn an installed RMPCS into a failed setup: problems are listed on the All set page.
+                        if(!Program.UpdateMode)
+                        {
+                            try{ApplyStartupChoice();}
+                            catch(Exception ex){problems.Add("Start when you sign in: "+ex.Message+" Turn it on later in RMPCS Settings.");status.Text="Sign-in startup could not be changed: "+ex.Message;}
+                        }
                         if(sensorChoice.Checked)
                         {
-                            sensorSummary="Optional sensors: deferred; retry from RMPCS > Monitoring > System overlay after restarting.";
+                            sensorSummary="Temperature sensors: put off until after a restart. Set them up later in RMPCS > Monitoring.";
                             if(SetupChoices.OfferSensors(true,code,restartRequired))
                             {
-                                Stage("Optional temperature sensor setup","RMPCS is installed. Verifying the installed helper before opening its separate review window...");
+                                Stage("Optional temperature sensor setup","RMPCS is installed. Checking the installed helper before opening its own review window...");
                                 try
                                 {
                                     using(var helper=Program.OpenInstalledSensorPayload(Path.GetDirectoryName(InstalledExe())))
@@ -307,10 +314,10 @@ namespace RMPCS.Bootstrap
                                         string sensorArgs=Program.OfflineInstaller?"--sensor-setup --redist \""+Path.Combine(temp,"Redist")+"\"":"--sensor-setup";
                                         int sensors=await ExecuteAsync(InstalledExe(),sensorArgs,true,true);
                                         if(sensors==3010)restartRequired=true;
-                                        sensorSummary=sensors==0?"Optional sensors: components verified; enable reads in app Settings.":sensors==3010?"Optional sensors: restart required; monitoring stays off.":"Optional sensors: skipped/unfinished; retry from RMPCS > Monitoring > System overlay.";
+                                        sensorSummary=sensors==0?"Temperature sensors: components checked. Turn on sensor reads in RMPCS Settings.":sensors==3010?"Temperature sensors: restart Windows first. Monitoring stays off.":"Temperature sensors: skipped or not finished. Try again from RMPCS > Monitoring.";
                                     }
                                 }
-                                catch(Exception ex){sensorSummary="Optional sensors: not completed; retry from RMPCS > Monitoring > System overlay.";MessageBox.Show(this,"RMPCS was installed successfully. Optional sensor setup could not complete. Use Settings > Realtime system overlay > Temperature sources later.\n\n"+ex.Message,"Optional sensor setup",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+                                catch(Exception ex){sensorSummary="Temperature sensors: not set up.";problems.Add("Temperature sensors: "+ex.Message+" Try again from RMPCS > Monitoring.");status.Text="Temperature sensor setup could not finish: "+ex.Message;}
                             }
                         }
                         CompleteSetup(code == 3010 || restartRequired ? 3010 : 0);

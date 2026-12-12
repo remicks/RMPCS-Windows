@@ -1,55 +1,100 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 using System.Threading.Tasks;
 namespace RMPCS.Bootstrap
 {
     internal sealed partial class SetupForm
     {
-        private readonly Label operationHeading=new Label(),operationDetail=new Label(),operationHint=new Label();
+        // Installing page: the current step, a progress bar and a live log of every step and Windows Installer action.
+        private readonly Label operationHeading=new Label(),operationHint=new Label();
+        private readonly TextBox log=new TextBox();
         private void BuildOperationPage()
         {
-            operationHeading.SetBounds(22,22,546,36);operationHeading.Font=new Font("Segoe UI",15,FontStyle.Bold);operationHeading.ForeColor=Ink;
-            operationDetail.SetBounds(22,72,546,66);operationDetail.ForeColor=Muted;
-            progress.SetBounds(22,155,546,22);progress.Minimum=0;progress.Maximum=100;progress.MarqueeAnimationSpeed=25;progress.AccessibleName="Setup progress";
-            operationHint.SetBounds(22,202,546,94);operationHint.ForeColor=Muted;
-            operationPage.Controls.AddRange(new Control[]{operationHeading,operationDetail,progress,operationHint});
-            status.TextChanged+=delegate {operationDetail.Text=status.Text;};
+            operationHeading.SetBounds(0,0,ContentWidth,26);operationHeading.Font=SetupTheme.Strong(11.5f);operationHeading.ForeColor=Ink;operationHeading.UseMnemonic=false;
+            status.SetBounds(0,28,ContentWidth,40);status.ForeColor=Muted;status.Font=SetupTheme.Ui(9.5f);status.UseMnemonic=false;
+            progress.SetBounds(0,72,ContentWidth,10);progress.Minimum=0;progress.Maximum=100;progress.MarqueeAnimationSpeed=25;progress.AccessibleName="Setup progress";
+            log.SetBounds(0,94,ContentWidth,224);log.Multiline=true;log.ReadOnly=true;log.ScrollBars=ScrollBars.Vertical;log.WordWrap=true;log.MaxLength=0;
+            log.BackColor=SetupTheme.Raised;log.ForeColor=Ink;log.BorderStyle=BorderStyle.FixedSingle;log.Font=SetupTheme.Ui(9);log.TabStop=true;log.AccessibleName="Setup log";
+            operationHint.SetBounds(0,326,ContentWidth,48);operationHint.ForeColor=Muted;operationHint.Font=SetupTheme.Ui(9);operationHint.UseMnemonic=false;
+            operationPage.Controls.AddRange(new Control[]{operationHeading,status,progress,log,operationHint});
+            operationHeading.TextChanged+=delegate {Log(operationHeading.Text);};
+            status.TextChanged+=delegate {Log(status.Text);};
+        }
+        private string lastLogged;
+        private void Log(string line)
+        {
+            if(String.IsNullOrEmpty(line)||line==lastLogged)return;
+            lastLogged=line;
+            // Keep the log bounded on very long Windows Installer runs.
+            if(log.TextLength>60000)log.Text=log.Text.Substring(log.TextLength-40000);
+            log.AppendText((log.TextLength>0?Environment.NewLine:"")+line.Replace("\n"," "));
         }
         private void Stage(string title,string message)
         {
             ShowPage(2);operationHeading.Text=title;status.Text=message;
             progress.Visible=true;progress.Style=ProgressBarStyle.Marquee;
-            operationHint.Text="Setup stays open until the operation finishes. A moving bar indicates activity, not an overall percentage.";
+            operationHint.Text="Setup stays open until this finishes. A moving bar shows activity, not an overall percentage.";
         }
         private void PreviewOperation()
         {
             proceed.Text="Working...";proceed.Enabled=cancel.Enabled=false;
-            operationHeading.Text="Installing or upgrading RMPCS";operationDetail.Text="Example progress display only. No installation is running.";
+            operationHeading.Text="Installing RMPCS";status.Text="Example progress only. Nothing is being installed.";
+            foreach(string line in new[]{"Checking the embedded Windows Installer package...","Action: InstallFiles. Copying new files","Action: CreateShortcuts. Creating shortcuts"})Log(line);
             progress.Visible=true;progress.Style=ProgressBarStyle.Blocks;progress.Value=40;
-            operationHint.Text="Installation progress appears here. Cancel requests a safe rollback; setup waits for Windows to finish.";
+            operationHint.Text="Cancel asks Windows Installer to roll back safely; setup waits for it to finish.";
         }
         private void OperationDidNotComplete()
         {
-            ShowPage(2);heading.Text="Setup did not complete";caption.Text="Review the message below before retrying or closing setup.";
-            operationHeading.Text="Changes were not confirmed";operationDetail.Text=status.Text;
+            ShowPage(2);heading.Text="Setup did not complete";caption.Text="Read the message below, then choose Retry or Close.";
+            operationHeading.Text="Nothing more was changed";
             progress.Style=ProgressBarStyle.Blocks;progress.Value=0;progress.Visible=true;
-            operationHint.Text="Any earlier completed prerequisite installation is kept. Windows Installer handles cancellation and rollback; it is never forcibly terminated by this launcher.";
+            operationHint.Text="Anything already finished, such as the Microsoft runtime, is kept. Windows Installer rolls back its own changes; setup never forces it to stop.";
         }
         private void PortableSessionFinished()
         {
-            ShowPage(2);heading.Text="Session finished";caption.Text="The portable application has closed.";operationHeading.Text="RMPCS session finished";
-            operationDetail.Text=status.Text;progress.Style=ProgressBarStyle.Blocks;progress.Value=100;
-            operationHint.Text="You can close this launcher or open RMPCS again.";proceed.Text="Open again";
+            ShowPage(2);heading.Text="Session finished";caption.Text="The portable RMPCS has closed.";operationHeading.Text="RMPCS session finished";
+            progress.Style=ProgressBarStyle.Blocks;progress.Value=100;
+            operationHint.Text="Close this launcher, or open RMPCS again.";proceed.Text="Open again";
         }
         internal void EndProgressCheck(){busy=installing=false;}
-        internal async Task<int> VerifyProgressUiAsync()
+
+        // --progress-ui-check <report>: walks every page with fixture data (no install), checks the layout and
+        // behaviour, and saves a screenshot of each page next to the report as <report name>-<n>-<page>.png.
+        internal async Task<int> VerifyProgressUiAsync(string report)
         {
             int count=0;Action<bool> check=delegate(bool ok){if(!ok)throw new InvalidOperationException("Progress UI check "+(count+1)+" failed.");count++;};
-            bool versionFooter=false;foreach(Control parent in Controls)foreach(Control child in parent.Controls)if(child is Label&&child.Text=="DEGENERATES INC.\nVersion "+Program.VersionLabel)versionFooter=true;
-            check(!sensorChoice.Checked&&optionsPage.Controls.Contains(sensorChoice)&&sensorChoice.Enabled);
-            check(sensorChoice.Bottom<optionsPage.Height&&sensorChoice.Top>adminChoice.Bottom);
-            check(Text.EndsWith(Program.VersionLabel)&&versionFooter);
+            string prefix=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(report)),Path.GetFileNameWithoutExtension(report));
+            var saved=new List<string>();
+            Func<string,Task> snap=async delegate(string name){
+                await Task.Delay(60);Refresh();
+                string file=prefix+"-"+name+".png";
+                using(var bitmap=new Bitmap(Width,Height)){DrawToBitmap(bitmap,new Rectangle(0,0,Width,Height));bitmap.Save(file,System.Drawing.Imaging.ImageFormat.Png);}
+                saved.Add(file);
+            };
+            bool versionShown=versionNote!=null&&versionNote.Text==BrandVersionText&&BrandVersionText.Contains("Needs administrator rights.");
+            check(Text.EndsWith(Program.VersionLabel)&&versionShown&&SetupTheme.BundledFont);
+            // Welcome
+            ShowPage(0);check(welcomePage.Visible&&proceed.Text==(Program.Installer?"Get started":"Open RMPCS")&&!back.Visible&&cancel.Visible&&heading.Text.Contains(Program.VersionLabel));
+            check(Fits(welcomePage)&&HeaderFits()&&ButtonsInOrder());
+            await snap("1-welcome");
+            // The Microsoft runtime section (only shown when the runtime is missing) must fit too.
+            var runtimeParts=new Control[]{runtimeNote,prerequisite,offline};var shown=new bool[runtimeParts.Length];
+            for(int i=0;i<runtimeParts.Length;i++){shown[i]=runtimeParts[i].Visible;runtimeParts[i].Visible=true;}
+            string note=runtimeNote.Text;if(note.Length==0)runtimeNote.Text="RMPCS needs the Microsoft .NET 10 Desktop Runtime. Setup checks Microsoft's package and signature, then installs it for you. The bundled runtime in Redist is used; a missing or damaged file stops setup instead of downloading.";
+            check(Fits(welcomePage));
+            runtimeNote.Text=note;for(int i=0;i<runtimeParts.Length;i++)runtimeParts[i].Visible=shown[i];
+            // Options
+            if(Program.Installer)
+            {
+                ShowPage(1);check(optionsPage.Visible&&proceed.Text=="Install"&&back.Visible&&!sensorChoice.Checked&&sensorChoice.Enabled&&runAfter.Checked);
+                check(optionsPage.Controls.Contains(sensorChoice)&&optionsPage.Controls.Contains(startupChoice)&&optionsPage.Controls.Contains(menuChoice)&&optionsPage.Controls.Contains(desktopChoice));
+                check(Fits(optionsPage)&&ButtonsInOrder());
+                bool before=desktopChoice.Checked;desktopChoice.Checked=!before;check(desktopChoice.Checked!=before);desktopChoice.Checked=before;
+                await snap("2-options");
+            }
             VerifyInstallerMessages(check);
             ReadInstallerProgress("1: 0 2: 200 3: 0 4: 0");ReadInstallerProgress("1: 2 2: 60");check(msiTotal==200&&msiPosition==60);
             ReadInstallerProgress("1: 3 2: 100");check(msiTotal==300);
@@ -57,17 +102,29 @@ namespace RMPCS.Bootstrap
             check(SetupChoices.MsiProperties(false,true,true).Contains("REBOOT=ReallySuppress")&&SetupChoices.MsiProperties(false,true,true).Contains("REINSTALL=ALL")&&SetupChoices.MsiProperties(false,true,true).Contains("CREATE_DESKTOP=0 CREATE_STARTMENU=1 ALWAYS_ADMIN=1"));
             msiCancel=true;check(InstallerMessage(IntPtr.Zero,0x0A000000,"1: 2 2: 10")==2&&!msiCancel);
             check(InstallerMessage(IntPtr.Zero,0x0A000000,"1: 2 2: 10")==1&&msiPosition==160);
+            // Installing
             ShowPage(1);Stage("Preparing setup","Checking fixture status...");
-            check(operationPage.Visible&&!optionsPage.Visible&&!finishPage.Visible);
-            check(progress.Visible&&progress.Height>=20&&progress.Style==ProgressBarStyle.Marquee);
-            status.Text="Fixture phase changed";check(operationDetail.Text==status.Text);
-            busy=installing=true;cancel.Enabled=false;
+            check(operationPage.Visible&&!optionsPage.Visible&&!finishPage.Visible&&!back.Visible);
+            check(progress.Visible&&progress.Height>=8&&progress.Style==ProgressBarStyle.Marquee);
+            status.Text="Fixture phase changed";check(log.Text.EndsWith("Fixture phase changed")&&log.Text.Contains("Preparing setup"));
+            check(InstallerMessage(IntPtr.Zero,0x08000000,"Action 12:00:00: InstallFiles. Copying new files")==1&&log.Text.EndsWith("Copying new files"));
+            busy=installing=true;cancel.Enabled=false;ShowPage(2);
+            check(proceed.Text=="Working..."&&Fits(operationPage));
+            progress.Style=ProgressBarStyle.Blocks;progress.Value=45;
+            await snap("3-installing");
             Close();check(!IsDisposed&&Visible&&operationPage.Visible);
-            check(operationDetail.Text.Contains("will not be terminated"));
+            check(status.Text.Contains("will not be terminated"));
             busy=installing=false;cancel.Enabled=true;
-            status.Text="Fixture error";OperationDidNotComplete();
-            check(operationPage.Visible&&!finishPage.Visible&&progress.Value==0&&!completed);
-            CompleteSetup(0);check(finishPage.Visible&&!operationPage.Visible&&completed&&proceed.Text=="Finish");
+            // Failure stays on the Installing page with Retry, e.g. RMPCS still open during an update.
+            status.Text="RMPCS is still open. Choose Quit RMPCS in its tray menu. Then choose Retry.";OperationDidNotComplete();
+            check(operationPage.Visible&&!finishPage.Visible&&progress.Value==0&&!completed&&proceed.Text=="Retry"&&cancel.Visible);
+            await snap("3b-retry");
+            // All set, with one optional part reported but the install still a success.
+            problems.Clear();problems.Add("Start when you sign in: fixture failure");
+            CompleteSetup(0);check(finishPage.Visible&&!operationPage.Visible&&completed&&proceed.Text=="Finish"&&!cancel.Visible&&!back.Visible);
+            check(summary.Text.Contains("is installed in")&&summary.Text.Contains("fixture failure")&&runAfter.Enabled&&Fits(finishPage));
+            await snap("4-done");
+            problems.Clear();
             CompleteSetup(3010);check(finishPage.Visible&&!runAfter.Checked&&!runAfter.Enabled&&summary.Text.Contains("Restart Windows"));
             completed=false;bool failedCompletionBlocked=false;try{CompleteSetup(1603);}catch(InvalidOperationException){failedCompletionBlocked=true;}check(failedCompletionBlocked&&!completed);
             completed=false;status.Text="Fixture portable session finished";PortableSessionFinished();
@@ -76,8 +133,32 @@ namespace RMPCS.Bootstrap
             try {await ExecuteAsync(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"never-launch-"+Guid.NewGuid().ToString("N")+".exe"),"",false);}
             catch(OperationCanceledException){blocked=true;}
             check(blocked&&!installing);
+            foreach(string file in saved)check(File.Exists(file)&&new FileInfo(file).Length>2000);
             return count;
         }
+        // Every visible control sits inside its page and wrapped text is not cut off.
+        private static bool Fits(Panel page)
+        {
+            foreach(Control control in page.Controls)
+            {
+                if(!control.Visible)continue;
+                if(control.Left<0||control.Top<0||control.Right>page.Width||control.Bottom>page.Height)return false;
+                if(control is Label&&control.Text.Length>0)
+                {
+                    Size needed=TextRenderer.MeasureText(control.Text,control.Font,new Size(control.Width,int.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix);
+                    if(needed.Height>control.Height+2)return false;
+                }
+            }
+            return true;
+        }
+        private bool HeaderFits()
+        {
+            foreach(Label label in new[]{heading,caption})
+                if(TextRenderer.MeasureText(label.Text,label.Font,new Size(label.Width,int.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix).Height>label.Height+2)return false;
+            return true;
+        }
+        private bool ButtonsInOrder()
+        { return cancel.Left<back.Left&&back.Right<=proceed.Left&&proceed.Right<=ClientSize.Width&&cancel.Top==proceed.Top; }
         private void VerifyInstallerMessages(Action<bool> check)
         {
             int dialogs=0;
