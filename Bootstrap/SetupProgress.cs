@@ -92,6 +92,17 @@ namespace RMPCS.Bootstrap
                 ShowPage(1);check(optionsPage.Visible&&proceed.Text=="Install"&&back.Visible&&!sensorChoice.Checked&&sensorChoice.Enabled&&runAfter.Checked);
                 check(optionsPage.Controls.Contains(sensorChoice)&&optionsPage.Controls.Contains(startupChoice)&&optionsPage.Controls.Contains(menuChoice)&&optionsPage.Controls.Contains(desktopChoice));
                 check(Fits(optionsPage)&&ButtonsInOrder());
+                // Every hint variant fits, not only the ones this PC shows (PawnIO installed or not, all-users startup or not).
+                foreach(string startupHint in new[]{StartupHint,StartupAllUsersHint})foreach(string sensorHint in new[]{SensorHint,SensorReadyHint})
+                    using(var probe=new Panel{Width=ContentWidth,Height=PageHeight,BackColor=Canvas})
+                    {
+                        int y=94;
+                        y=Switch(probe,new SwitchBox(),"Start menu shortcut",null,y,true);y=Switch(probe,new SwitchBox(),"Desktop shortcut",null,y,true);
+                        y=Switch(probe,new SwitchBox(),"Start RMPCS in the tray when I sign in to Windows",startupHint,y,true);
+                        y=Switch(probe,new SwitchBox(),"Set up temperature sensors (optional)",sensorHint,y,false);
+                        y=Switch(probe,new SwitchBox(),"Open RMPCS when setup finishes",null,y,true);
+                        check(y<=PageHeight&&Fits(probe,true));
+                    }
                 bool before=desktopChoice.Checked;desktopChoice.Checked=!before;check(desktopChoice.Checked!=before);desktopChoice.Checked=before;
                 await snap("2-options");
             }
@@ -137,11 +148,11 @@ namespace RMPCS.Bootstrap
             return count;
         }
         // Every visible control sits inside its page and wrapped text is not cut off.
-        private static bool Fits(Panel page)
+        private static bool Fits(Panel page,bool unshown=false)
         {
             foreach(Control control in page.Controls)
             {
-                if(!control.Visible)continue;
+                if(!unshown&&!control.Visible)continue; // unshown: a probe panel that is never displayed
                 if(control.Left<0||control.Top<0||control.Right>page.Width||control.Bottom>page.Height)return false;
                 if(control is Label&&control.Text.Length>0)
                 {
