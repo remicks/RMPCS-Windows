@@ -54,7 +54,10 @@ namespace RMPCS.Bootstrap
         {
             box.SetBounds(0,y,ContentWidth,30); box.Text=text; box.Checked=selected; box.BackColor=page.BackColor; page.Controls.Add(box);
             if(detail==null)return y+38;
-            page.Controls.Add(TextLabel(detail,54,y+29,ContentWidth-54,20,9,Muted)); return y+56;
+            // Hints take the height their text needs (one or two lines), so longer text never gets cut off.
+            var hint=TextLabel(detail,54,y+29,ContentWidth-54,20,9,Muted);
+            hint.Height=Math.Max(20,TextRenderer.MeasureText(detail,hint.Font,new Size(hint.Width,int.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix).Height+2);
+            page.Controls.Add(hint); return y+29+hint.Height+8;
         }
         public SetupForm()
         {
@@ -129,6 +132,8 @@ namespace RMPCS.Bootstrap
             var help=new LinkLabel {Left=262,Top=y+120,Width=266,Height=22,Text="Microsoft's .NET 10 download page",LinkColor=SetupTheme.AccentText,ActiveLinkColor=SetupTheme.AccentText,Visible=!present,Font=SetupTheme.Ui(9.5f)};
             help.LinkClicked+=delegate {Process.Start(new ProcessStartInfo("https://dotnet.microsoft.com/en-us/download/dotnet/10.0"){UseShellExecute=true});};welcomePage.Controls.Add(help);
         }
+        private const string StartupHint="Windows asks for administrator approval when it starts.", StartupAllUsersHint="Already set to start for everyone on this PC. Change it in RMPCS Settings.",
+            SensorHint="Opens its own review after RMPCS installs. Sensor reads stay off until you turn them on.", SensorReadyHint="The PawnIO driver is installed. Setup checks the sensor libraries after RMPCS installs.";
         private void BuildOptionsPage()
         {
             optionsPage.Controls.Add(TextLabel("Install folder",0,0,ContentWidth,22,10.5f,Ink));
@@ -139,10 +144,10 @@ namespace RMPCS.Bootstrap
             y=Switch(optionsPage,menuChoice,"Start menu shortcut",null,y,ReadChoice("StartMenu"));
             y=Switch(optionsPage,desktopChoice,"Desktop shortcut",null,y,ReadChoice("Desktop"));
             startupWasOn=StartupEntry(false)!=null; bool allUsers=StartupEntry(true)!=null;
-            y=Switch(optionsPage,startupChoice,"Start RMPCS in the tray when I sign in to Windows",allUsers?"Already set to start for everyone on this PC. Change it in RMPCS Settings.":"Windows asks for administrator approval when it starts.",y,startupWasOn||allUsers);
+            y=Switch(optionsPage,startupChoice,"Start RMPCS in the tray when I sign in to Windows",allUsers?StartupAllUsersHint:StartupHint,y,startupWasOn||allUsers);
             startupChoice.Enabled=!allUsers;
-            if(PawnIoReady())y=Switch(optionsPage,sensorChoice,"Check the temperature sensor components","The PawnIO driver is installed. Setup checks the sensor libraries after RMPCS installs.",y,false);
-            else y=Switch(optionsPage,sensorChoice,"Set up temperature sensors (optional)","Opens its own review window after RMPCS installs. Sensor reads stay off until you turn them on.",y,false);
+            if(PawnIoReady())y=Switch(optionsPage,sensorChoice,"Check the temperature sensor components",SensorReadyHint,y,false);
+            else y=Switch(optionsPage,sensorChoice,"Set up temperature sensors (optional)",SensorHint,y,false);
             Switch(optionsPage,runAfter,"Open RMPCS when setup finishes",null,y,true);
         }
         private static string InstalledExe() {return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Degenerates Inc","RMPCS","RMPCS.exe");}

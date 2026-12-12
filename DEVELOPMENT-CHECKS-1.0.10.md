@@ -16,8 +16,12 @@ v1.0.10 restyles the setup program (still WinForms, `Bootstrap/`) to match the f
 
 ## Automated checks
 
-- `--progress-ui-check` (setup 42, portable 37, offline setup 42, offline portable 37) now also checks every page's controls fit, the header text fits, Cancel/Back/Next order, button labels per page, the live log, the Retry page and an optional-part problem on All set. It saves a screenshot of each page next to its report (`*-1-welcome.png`, `-2-options.png`, `-3-installing.png`, `-3b-retry.png`, `-4-done.png`).
+- `--progress-ui-check` (setup 46, portable 37, offline setup 46, offline portable 37) now also checks every page's controls fit (including every hint variant on Where and how, whether or not PawnIO or an all-users startup entry is present), the header text fits, Cancel/Back/Next order, button labels per page, the live log, the Retry page and an optional-part problem on All set. It saves a screenshot of each page next to its report (`*-1-welcome.png`, `-2-options.png`, `-3-installing.png`, `-3b-retry.png`, `-4-done.png`).
 - `Build-Release.ps1`: passed. Core tests 1,408; installer checks 80; bootstrap self-tests; all administrator UI suites.
+
+## CI fix
+
+- The first v1.0.10 workflow run failed at setup UI check 7: on the GitHub runner (no PawnIO) the sensor hint wrapped to two lines in a fixed one-line label. Hint labels now size to their text, the hint is shorter, and the check lays out every hint variant. No draft or release was created by the failed run.
 
 ## Real update
 
