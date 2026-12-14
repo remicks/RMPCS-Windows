@@ -73,6 +73,7 @@
       <CheckBox x:Name="SystemTemp" Content="Clean Windows temporary files (all users)"/>
       <TextBlock Text="Cleanup age (applies to selected file cleanup tasks)" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
       <ComboBox x:Name="Age" SelectedIndex="2"><ComboBoxItem Content="All eligible ages - closest to original batch"/><ComboBoxItem Content="Older than 1 day"/><ComboBoxItem Content="Older than 7 days - recommended"/><ComboBoxItem Content="Older than 30 days"/></ComboBox>
+      <TextBlock x:Name="CleanupEstimateText" Text="" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,4" AutomationProperties.Name="Estimated cleanup space"/>
       <Expander Header="Additional cleanup" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,8"><StackPanel>
       <CheckBox x:Name="Thumbnails" Content="Thumbnail cache files"/>
       <CheckBox x:Name="ErrorArchives" Content="Archived Windows error reports"/>
@@ -183,6 +184,8 @@
     <TabItem Header="History"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="HistoryPanel">
      <TextBlock Text="SAVED RUNS" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/><TextBlock Text="Manual and scheduled runs save local activity logs. The list shows the latest 30; files older than 30 days are eligible for log retention cleanup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,10"/>
      <ComboBox x:Name="HistoryFiles" DisplayMemberPath="Name"/><Button Content="Load selected log" Click="LoadHistory_Click" Margin="0,0,0,10"/><Button Content="Refresh history" Click="HistoryRefresh_Click" Margin="0,0,0,10"/>
+     <WrapPanel Margin="0,0,0,4"><Button Content="Report on GitHub" ToolTip="Open a pre-filled GitHub issue for the selected problem report" Click="ReportProblem_Click"/></WrapPanel>
+     <TextBlock x:Name="ReportProblemHint" Text="For problem reports (RMPCS-problem-…). Your browser opens a GitHub issue form with the report, your user name and PC name replaced. Nothing is sent until you submit it on GitHub." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
      <WrapPanel Margin="0,4,0,10"><Button Content="Archive selected log" Click="ArchiveSelected_Click"/><Button Content="Archive recent logs" Click="ArchiveRecent_Click"/></WrapPanel>
      <TextBlock Text="Archives keep originals and include only saved RMPCS run logs. Private paths/output may be present. Review before sharing; ZIP files are not encrypted or uploaded." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
      <Button Content="Export current activity text" Click="Export_Click" Margin="0,0,0,10"/>
@@ -207,7 +210,7 @@
 
      <TextBlock x:Name="ThemeStatus" Text="Windows High Contrast takes priority over custom colors." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,20"/>
      </StackPanel></Expander>
-     <Expander Header="Names &amp; information"><StackPanel>
+     <Expander x:Name="NamesSection" Header="Names &amp; information"><StackPanel>
       <TextBlock Text="Simple names are used by default. Save settings applies these choices. Safety warnings and confirmation prompts are always shown." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
       <CheckBox x:Name="TechnicalNamesChoice" Style="{StaticResource SettingSwitch}" Content="Show technical names next to simple names"/>
       <TextBlock Text="Adds names such as DNS, DISM, SFC and ReTRIM to the related controls." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
@@ -218,7 +221,7 @@
       <TextBlock Text="The system overlay has its own page: choose Monitoring &gt; System overlay in the menu, or use the button below." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
       <Button Content="Open System overlay page" Click="OpenOverlayPage_Click" Margin="0,0,0,10"/>
      </StackPanel></Expander>
-     <Expander Header="Setup wizard"><StackPanel>
+     <Expander x:Name="WizardSection" Header="Setup wizard"><StackPanel>
       <TextBlock Text="Walk through appearance, window and tray behavior, updates and safety choices, then review them before saving. Nothing is saved until you choose Save and finish. The wizard never runs maintenance or changes startup, schedules, administrator mode or monitoring." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
       <Button Content="Run setup wizard" Click="RunSetupWizard_Click" Margin="0,0,0,10"/>
      </StackPanel></Expander>
@@ -234,7 +237,7 @@
      
      <TextBlock x:Name="SidebarStatus" Text="Sidebar is off. These choices do not start maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,18"/>
      </StackPanel></Expander>
-     <Expander Header="Settings backup &amp; restore"><StackPanel>
+     <Expander x:Name="BackupSection" Header="Settings backup &amp; restore"><StackPanel>
       <TextBlock Text="Save or restore RMPCS preferences in a local JSON file. Works in installed and portable editions, including on another PC. This backs up saved preferences only, not unsaved edits, logs, startup tasks, schedules, drivers or administrator settings." TextWrapping="Wrap" Margin="0,8,0,10"/>
       <CheckBox x:Name="BackupCustomCommands" Style="{StaticResource SettingSwitch}" Content="Include custom tray commands (export / restore)"/>
       <TextBlock Text="Off by default. Commands can contain private paths and arguments. Backups are not encrypted; keep them private. Restore checks the format and accidental-corruption checksum, then shows a review. Automatic monitoring, hotkeys, network update checks and docking stay off after restore; power confirmations stay on." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
@@ -328,6 +331,7 @@
      <TextBox x:Name="HelpSearch" Height="38" Padding="8,5" MaxLength="200" AutomationProperties.Name="Search help" ToolTip="Search topics, such as sensors, widgets, ReTRIM, updates or tray" TextChanged="HelpSearch_Changed" Margin="0,0,0,10"/>
      <ListBox x:Name="HelpResults" DisplayMemberPath="Title" SelectionChanged="HelpSelection_Changed" Height="135" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}" Padding="6"/>
      <TextBox x:Name="HelpBody" IsReadOnly="True" TextWrapping="Wrap" Height="220" VerticalScrollBarVisibility="Auto" Margin="0,10,0,16"/>
+     <Button x:Name="HelpOpenSetting" Content="Open this setting" Click="HelpOpenSetting_Click" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,-8,0,16"/>
      <WrapPanel><Button Content="RMPCS on GitHub" Click="Project_Click"/><Button Content="Report an issue" Click="Issues_Click"/><Button Content="Discord support" Click="Discord_Click"/></WrapPanel>
      <TextBlock Text="LOOTDROP FOR WINDOWS" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,22,0,8"/>
      <TextBlock Text="Discover free-game offers and track a local wishlist and claimed collection. LootDrop opens official store links in your browser and does not collect store passwords or claim games automatically." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
@@ -621,7 +625,12 @@
  <TextBlock Text="Check for updates, then check the apps you want to update. Review each WinGet ID." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>
  <WrapPanel Margin="0,6,0,0"><Button Content="Check shown" Click="UpdatesSelectVisible_Click" Padding="10,7"/><Button Content="Clear" ToolTip="Clear update checkboxes" Click="UpdatesClearSelection_Click" Padding="10,7"/><Button Content="Show all" ToolTip="Show all reported updates" Click="AllUpdates_Click" Padding="10,7"/></WrapPanel></StackPanel><DataGrid x:Name="ThirdPartyList" FrozenColumnCount="1" Grid.Row="1" Margin="0,8,0,8" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" AutomationProperties.Name="Available app updates"><DataGrid.Columns><DataGridTemplateColumn Header="Check" Width="60"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Picked,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name, StringFormat='Check update for {0}'}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
       <DataGridTextColumn Header="App" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="WinGet ID" Binding="{Binding Id}" Width="2*" MinWidth="150"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="ToolTip" Value="{Binding Id}"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn><DataGridTextColumn Header="Installed" Binding="{Binding Installed}" Width="*"/><DataGridTextColumn Header="Available" Binding="{Binding Available}" Width="*"/>
-     </DataGrid.Columns></DataGrid></Grid></TabItem>
+     </DataGrid.Columns></DataGrid>
+ <Expander Grid.Row="2" x:Name="AppUpdateHistorySection" Header="Updates started from RMPCS" Margin="0,8,0,0"><StackPanel>
+  <TextBlock Text="Each result comes from the next WinGet check, because RMPCS can't see WinGet's own window. Check for updates again after an update finishes." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,6"/>
+  <DataGrid x:Name="AppUpdateRows" Height="130" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" AutomationProperties.Name="Updates started from RMPCS"><DataGrid.Columns>
+   <DataGridTextColumn Header="Started" Binding="{Binding When}" Width="120"/><DataGridTextColumn Header="App" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="From" Binding="{Binding From}" Width="*"/><DataGridTextColumn Header="To" Binding="{Binding To}" Width="*"/><DataGridTextColumn Header="Result" Binding="{Binding Outcome}" Width="3*"/>
+  </DataGrid.Columns></DataGrid></StackPanel></Expander></Grid></TabItem>
 <TabItem Header="Details"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel><TextBlock Text="Click a row in Apps to review its full details here. Checkboxes select the apps to act on; clicking a row only inspects it." TextWrapping="Wrap" Margin="0,0,0,8"/><TextBlock x:Name="AppsStatus" Text="Not read yet. Portable apps may be absent; publisher names and sizes are reported by each app." TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,4"/>
         <TextBox x:Name="AppsDetails" IsReadOnly="True" TextWrapping="Wrap" Height="150" VerticalScrollBarVisibility="Auto" Text="Click an app to review its details." AutomationProperties.Name="Selected app details"/>
        </StackPanel></ScrollViewer></TabItem><TabItem Header="Report"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Expander Header="About this report"><TextBlock Text="On request, contact WinGet's configured winget package source to list available updates. Source queries reveal your connection and package metadata to the provider. Checking installs nothing. To update one app, select it and choose Update selected app: WinGet opens in a console window as your normal Windows account, checks the installer's hash and runs it interactively. You answer any agreement prompts yourself; RMPCS never accepts them. RMPCS updates remain separate in Settings. Coverage is incomplete: missing matches, unknown versions and pins can hide updates." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/></Expander><TextBox x:Name="ThirdPartyStatus" IsReadOnly="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Text="The full WinGet report appears here after a check." Margin="0,8,0,0" AutomationProperties.Name="Third-party available update report"/></Grid></TabItem>     </TabControl>

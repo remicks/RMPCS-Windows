@@ -59,7 +59,7 @@ public partial class MainWindow : Window
         SetBusy(false);
         SourceInitialized += (_,_)=>ThemeManager.ApplyTitleBar(this);
         InitializePreferences();
-        InitializePortedOptions();InitializeNavigationLayout();InitializeStartupLocations();
+        InitializePortedOptions();InitializeNavigationLayout();InitializeStartupLocations();InitializeVersion1012();
         Activity.Text="";Activity.TextChanged+=Activity_TextChanged;
     }
     public void CheckAdministrator(bool showWarning = true)

@@ -176,7 +176,10 @@ public partial class MainWindow
         if (items.Count > 0) HelpResults.SelectedIndex = 0; else HelpBody.Text = "No matching help topics. Try a shorter search such as cleanup, updates, DNS, tray or administrator.";
     }
     private void HelpSelection_Changed(object sender, SelectionChangedEventArgs e)
-    { if (HelpBody is not null && HelpResults.SelectedItem is HelpArticle article) HelpBody.Text = article.Body; }
+    {
+        if (HelpBody is not null && HelpResults.SelectedItem is HelpArticle article) HelpBody.Text = article.Body;
+        if (HelpOpenSetting is not null) HelpOpenSetting.Visibility = HelpResults.SelectedItem is HelpArticle { Section: not null } ? Visibility.Visible : Visibility.Collapsed;
+    }
     private void CopySupport_Click(object sender, RoutedEventArgs e)
     { try { Clipboard.SetText(SupportSummary.Text); Log("Support summary copied. Review it before sharing; health reports, startup commands and logs are excluded."); } catch { Log("Clipboard is unavailable. Select and copy the support summary text manually."); } }
     private void ClearActivity_Click(object sender, RoutedEventArgs e)

@@ -1,10 +1,7 @@
-RMPCS v1.0.11 - Safer elevation and a steadier app
+RMPCS v1.0.12 - Four quick wins
 
-- **RMPCS carries its own .NET.** RMPCS now ships its own .NET 10 runtime in its protected install folder, so it no longer needs, checks for or installs the Microsoft .NET Desktop Runtime. Because of this, the setup and the portable ZIP grow to about 65 MB.
-- **Harder to hijack while elevated.** RMPCS no longer uses a .NET runtime found through your account's settings, ignores .NET startup hooks, and refuses to keep running as administrator when .NET loader variables are set.
-- **Safer setup staging.** Setup puts its installer files in a new folder only administrators can change and checks each file's hash again just before it runs.
-- **Problems are recorded.** If RMPCS fails while starting, it saves a problem report instead of closing silently. Serious errors save a report and close RMPCS; smaller ones keep it running and, if an action was left holding the controls, let you release them.
-- **Smoother app.** The activity log, startup list, automation status, game capture and temperature reads no longer hold up the window.
-- **Sharper setup on high-DPI monitors.** Setup scales properly when it starts on, or moves to, a monitor with a different scale.
-- **Smaller fixes.** Leftover checks for apps installed for one user look only in that user's folders; update and PresentMon downloads follow only GitHub's own hosts.
+- **Report a problem on GitHub.** In History, select a problem report and choose Report on GitHub. Your browser opens GitHub's new issue form with the report filled in. Your Windows user name, profile folder and PC name are replaced first. Nothing is sent until you read it and choose Submit on GitHub.
+- **See the space before you clean.** Clean up & repair now shows about how much space the selected cleanup tasks would free, and updates it as you change tasks or the cleanup age. It's an estimate: files in use are skipped, so the real amount can be lower.
+- **Updates started from RMPCS.** Installed apps > Updates has a new list of the app updates you started from RMPCS, with each one's result. RMPCS can't see WinGet's own window, so the result comes from the next Check for updates: updated, updated to a newer version, or not updated yet.
+- **Find settings in Help.** Searching Help now also finds individual settings, such as "minimize tray" or "preview releases". Choose Open this setting to jump to the right section of Settings.
 - **Updating** works as before: Install update in RMPCS checks the signed checksum list and updates in one step.

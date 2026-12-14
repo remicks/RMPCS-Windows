@@ -1,0 +1,61 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using RMPCS.Core;
+
+namespace RMPCS.App;
+public partial class MainWindow
+{
+    // Isolated UI checks for v1.0.12. Fixture rows only: no log is read, no browser opens, nothing is scanned
+    // and no settings or history files are written.
+    internal int VerifyVersion1012Ui()
+    {
+        if (!TestMode) throw new InvalidOperationException("Isolated checks only.");
+        int checks = 0; void Check(bool ok, string name) { if (!ok) throw new InvalidDataException(name); checks++; }
+        void Click(ButtonBase button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        int originalTab = MainTabs.SelectedIndex;
+
+        // Report on GitHub
+        var historyItems = HistoryFiles.ItemsSource;
+        HistoryFiles.ItemsSource = new[] { new FileInfo(Path.Combine(Path.GetTempPath(), "RMPCS-20261213-101010.txt")) }; HistoryFiles.SelectedIndex = 0;
+        ReportProblem_Click(this, new RoutedEventArgs());
+        Check(Status.Text.Contains("RMPCS-problem-"), "Report on GitHub explains it needs a problem report when a run log is selected");
+        HistoryFiles.ItemsSource = new[] { new FileInfo(Path.Combine(Path.GetTempPath(), ProblemReport.FileName(DateTime.Now))) }; HistoryFiles.SelectedIndex = 0;
+        ReportProblem_Click(this, new RoutedEventArgs());
+        Check(Status.Text.StartsWith("Isolated check", StringComparison.Ordinal), "A problem report is accepted, and isolated checks never read it or open the browser");
+        HistoryFiles.ItemsSource = historyItems;
+        Check(ReportProblemHint.Text.Contains("Nothing is sent"), "History says nothing is sent until the user submits on GitHub");
+
+        // Estimated cleanup space: blank with no file cleanup selected, never measured in isolated checks.
+        var plan = SelectedPlan();
+        ApplyPlan(plan with { UserTemp = false, WindowsTemp = false, Prefetch = false, WindowsLogs = false, Thumbnails = false, ErrorArchives = false, CrashDumps = false, RecycleBin = false });
+        Check(CleanupEstimateText.Text == "", "No estimate is shown when no file cleanup task is selected");
+        ApplyPlan(plan with { UserTemp = true });
+        Check(CleanupEstimateText.Text is "" or not "Estimating space…", "Isolated checks never start a cleanup scan");
+        ApplyPlan(plan);
+
+        // Updates started from RMPCS
+        var now = DateTimeOffset.Now;
+        var entries = AppUpdateHistory.Add([], new WingetUpdate("Fixture App", "Fixture.App", "1.0", "2.0"), now);
+        ShowAppUpdateHistory(entries); UpdateLayout();
+        Check(AppUpdateRows.Items.Count == 1 && (AppUpdateHistorySection.Header as string)?.EndsWith("(1)") == true, "Updates started from RMPCS lists each recorded update with a count");
+        ShowAppUpdateHistory([]);
+        Check(AppUpdateHistorySection.Header as string == "Updates started from RMPCS" && AppUpdateRows.Items.Count == 0, "The empty list shows no count");
+        Check(AppUpdateHistoryFile.StartsWith(AppData.Folder, StringComparison.OrdinalIgnoreCase), "Update history is kept in the protected data folder");
+
+        // Settings in Help search
+        foreach (var setting in SettingsCatalog.All)
+            Check(FindName(setting.Section) is Expander, "Settings section exists for " + setting.Name);
+        HelpSearch.Text = "minimize tray"; RefreshHelp();
+        Check(HelpResults.SelectedItem is HelpArticle { Section: "WindowSection" } && HelpOpenSetting.Visibility == Visibility.Visible, "Searching Help finds a setting first and offers Open this setting");
+        WindowSection.IsExpanded = false;
+        Click(HelpOpenSetting);
+        Check(AppPreferences.Pages[MainTabs.SelectedIndex] == "Settings" && WindowSection.IsExpanded, "Open this setting goes to Settings and opens its section");
+        HelpSearch.Text = "DNS"; RefreshHelp();
+        Check(HelpResults.SelectedItem is HelpArticle { Section: null } && HelpOpenSetting.Visibility == Visibility.Collapsed, "Help articles don't show the settings button");
+        HelpSearch.Text = ""; RefreshHelp();
+        MainTabs.SelectedIndex = originalTab;
+        return checks;
+    }
+}
