@@ -46,7 +46,7 @@ public partial class MainWindow
             Check(FindName("BackButton") is null&&FindName("SidebarBackButton") is null&&FindName("AdminStatus") is null,"redundant Back buttons and administrator label are absent");
             MainTabs.ApplyTemplate();Check(MainTabs.Template.FindName("NavSidebar",MainTabs) is Button,"sidebar mode action belongs to navigation footer");
             MainTabs.SelectedIndex=5;ActivityLogSection.IsExpanded=false;Height=620;Width=960;UpdateLayout();
-            Check(SettingsSaveFooter.Parent==SettingsLayout&&SettingsScroll.Parent==SettingsLayout&&Grid.GetRow(SettingsSaveFooter)==1,"save footer is outside the scroll viewport");
+            Check(SettingsSaveFooter.Parent==SettingsLayout&&SettingsScroll.Parent==SettingsLayout&&Grid.GetRow(SettingsSaveFooter)>Grid.GetRow(SettingsScroll) && SettingsLayout.RowDefinitions[Grid.GetRow(SettingsScroll)].Height.IsStar && SettingsLayout.RowDefinitions[Grid.GetRow(SettingsSaveFooter)].Height.IsAuto,"save footer is outside the scroll viewport");
             double y=SaveSettingsButton.TranslatePoint(new Point(),this).Y;
             SettingsScroll.ScrollToEnd();UpdateLayout();
             Check(Math.Abs(SaveSettingsButton.TranslatePoint(new Point(),this).Y-y)<1&&SaveSettingsButton.IsVisible&&y+SaveSettingsButton.ActualHeight<ActualHeight,"save remains visible while settings scroll at minimum desktop size");
