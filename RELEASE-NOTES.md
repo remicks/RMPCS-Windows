@@ -1,5 +1,5 @@
-RMPCS v1.0.15
+RMPCS v1.0.16
 
-- Settings now groups General, Window & tray, Appearance and Updates in the shared app order, with RMPCS tools and advanced choices kept separate.
-- A pinned Save/Discard footer handles pending choices. Shared accent palette files transfer only a color, and imports stay in preview until saved.
-- The Updates card separates checking from installation and explains signed release checksums. Help & About keeps offline search, direct settings links and a local diagnostic preview.
+- Space Grotesk joins the bundled family fonts. Defaults and saved choices stay unchanged.
+- Changing release channels clears old update offers. The updater validates package metadata, keeps final hashing off the UI thread, and can reuse a protected verified installer after an interruption.
+- Palette files are checked through the opened file and accept an optional UTF-8 BOM. Duplicate or legacy Windows startup registrations can be reviewed and repaired only with confirmation.

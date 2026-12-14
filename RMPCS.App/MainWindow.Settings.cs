@@ -16,6 +16,8 @@ public partial class MainWindow
     private readonly CancellationTokenSource windowLifetime = new();
     private ReleaseOffer? updateOffer;
     private bool checkingUpdates;
+    private readonly UpdateOfferScope releaseOfferScope = new();
+    private long updateOfferStamp;
     internal static string AppVersion => Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
     private void InitializePreferences()
     {
@@ -59,6 +61,7 @@ public partial class MainWindow
     }
     private void ApplyPreferences()
     {
+        RefreshUpdateChannel();
         ThemeManager.Apply(preferences);
         ApplyInformationPreferences();
         Activity.FontSize = preferences.ActivityFontSize;
@@ -120,10 +123,24 @@ public partial class MainWindow
         if (TestMode || !preferences.CheckUpdatesOnLaunch || !SettingsStore.TryClaimAutomaticCheck()) return;
         await CheckUpdatesAsync(preferences.IncludePrereleases, automatic: true);
     }
+    private void RefreshUpdateChannel()
+    {
+        if (!releaseOfferScope.SetChannel(preferences.IncludePrereleases)) return;
+        updateOffer = null;
+        OpenUpdateButton.IsEnabled = false;
+        UpdateNotes.Text = "";
+        ResetUpdateDownload(null, false);
+        UpdateStatus.Text = "Release channel changed. Check for updates again.";
+    }
+    private bool OfferIsCurrent(ReleaseOffer offer, long stamp) =>
+        releaseOfferScope.Accepts(stamp, offer) && ReferenceEquals(updateOffer, offer);
+
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await CheckUpdatesAsync(preferences.IncludePrereleases);
     private async Task CheckUpdatesAsync(bool includePreview, bool automatic = false)
     {
         if (checkingUpdates || TestMode) return;
+        RefreshUpdateChannel();
+        long stamp = releaseOfferScope.Stamp;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = false; OpenUpdateButton.IsEnabled = false;
         updateOffer = null; ResetUpdateDownload(null, false); UpdateNotes.Text = ""; UpdateStatus.Text = "Checking official GitHub releases...";
         try
@@ -131,15 +148,17 @@ public partial class MainWindow
             using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false };
             using var client = new HttpClient(handler);
             var result = await new UpdateChecker(client).CheckAsync(AppVersion, includePreview, windowLifetime.Token);
+            if (!releaseOfferScope.Accepts(stamp, result.Latest)) return;
+            updateOfferStamp = stamp;
             UpdateStatus.Text = $"{result.Message}\nChecked {DateTime.Now:g} • {(includePreview ? "Stable + preview" : "Stable only")}";
             updateOffer = result.Latest; OpenUpdateButton.IsEnabled = updateOffer is not null; ResetUpdateDownload(result.Latest, result.Newer);
             UpdateNotes.Text = result.Latest?.Notes ?? "No release notes available for this check.";
             if (result.Newer) Log("A newer RMPCS release is available. Open Settings > Updates to review its notes and install it.");
             if (result.Newer && automatic && result.Latest is { } found) NotifyUpdateFound(found.Tag);
         }
-        catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested) UpdateStatus.Text = "GitHub check timed out. Try again or open Releases."; }
+        catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested && releaseOfferScope.Accepts(stamp)) UpdateStatus.Text = "GitHub check timed out. Try again or open Releases."; }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or System.IO.InvalidDataException or System.IO.IOException)
-        { UpdateStatus.Text = "Update checking could not complete. Check your connection or open the official Releases page. No update status was confirmed."; }
+        { if (releaseOfferScope.Accepts(stamp)) UpdateStatus.Text = "Update checking could not complete. Check your connection or open the official Releases page. No update status was confirmed."; }
         finally { checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer && !busy; }
     }
     // v1.0.7: automatic checks announce a newer release in the tray; clicking the notice opens GitHub updates.
@@ -149,7 +168,7 @@ public partial class MainWindow
         if (UpdateNoticeText(tag) is not string text) return;
         tray!.Notify(text, () => { ShowFromTray(); ShowUpdates_Click(this, new RoutedEventArgs()); });
     }
-    private void OpenUpdate_Click(object sender, RoutedEventArgs e) { if (updateOffer is not null) OpenLink(updateOffer.Url); }
+    private void OpenUpdate_Click(object sender, RoutedEventArgs e) { if (updateOffer is { } offer && OfferIsCurrent(offer, updateOfferStamp)) OpenLink(offer.Url); }
     private void Releases_Click(object sender, RoutedEventArgs e) => OpenLink(ProductInfo.Releases);
     private void Project_Click(object sender, RoutedEventArgs e) => OpenLink(ProductInfo.GitHub);
     private void Issues_Click(object sender, RoutedEventArgs e) => OpenLink(ProductInfo.Issues);

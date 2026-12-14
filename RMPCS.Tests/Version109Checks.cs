@@ -45,5 +45,23 @@ internal static class Version109Checks
         check(refused, "a release without SHA256SUMS.txt.sig can't be installed in-app");
         var signed = unsigned with { Assets = [.. unsigned.Assets!, Asset(UpdateSignature.FileName)] };
         check(UpdatePackage.Select(signed).Signature.Name == "SHA256SUMS.txt.sig", "a signed release offers its signature for checking");
+        static bool Rejects(ReleaseOffer offer)
+        {
+            try { _ = UpdatePackage.Select(offer); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        check(Rejects(signed with { Assets = [.. signed.Assets!, Asset(UpdateSignature.FileName)] }), "duplicate signature metadata does not make a package installable");
+        check(Rejects(signed with { Assets = signed.Assets!.Select(a => a.Name == UpdatePackage.SumsName ? a with { Size = 0 } : a).ToArray() }),
+            "empty manifest metadata cannot enable installation");
+        check(Rejects(signed with { Assets = signed.Assets!.Select(a => a.Name == UpdateSignature.FileName ? a with { Url = ProductInfo.Releases } : a).ToArray() }),
+            "noncanonical signature metadata cannot enable installation");
+        var scope = new UpdateOfferScope();
+        var preview = signed with { Preview = true };
+        check(!scope.Accepts(scope.Stamp, preview), "stable-only rejects an unexpected preview offer");
+        check(scope.SetChannel(true) && scope.Accepts(scope.Stamp, preview), "preview channel allows matching preview results");
+        long old = scope.Stamp;
+        check(scope.SetChannel(false) && !scope.Accepts(old, signed), "a stale completion cannot publish any offer after channel change");
+        check(scope.SetChannel(true) && !scope.Accepts(old, preview) && !scope.SetChannel(true),
+            "switching back does not revive stale results while saving unchanged channel preserves the generation");
     }
 }

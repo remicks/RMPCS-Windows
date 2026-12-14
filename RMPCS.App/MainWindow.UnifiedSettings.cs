@@ -75,6 +75,14 @@ public partial class MainWindow
         return path;
     }
 
+    private static void WithPaletteParents(string path, Action action)
+    {
+        // Lock and verify each ancestor against rename/delete while opening the leaf.
+        var parents = RecycleBinShell.LockParents(path);
+        try { action(); }
+        finally { for (int i = parents.Count - 1; i >= 0; i--) parents[i].Dispose(); }
+    }
+
     private void ImportPalette_Click(object sender, RoutedEventArgs e)
     {
         if (TestMode) return;
@@ -82,8 +90,13 @@ public partial class MainWindow
         if (dialog.ShowDialog(this) != true) return;
         try
         {
-            using var stream = File.OpenRead(LocalPalettePath(dialog.FileName));
-            SetPreviewAccent(FamilyPalette.Read(stream));
+            var path = LocalPalettePath(dialog.FileName);
+            WithPaletteParents(path, () =>
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                DiagnosticArchive.ValidateDestination(stream, path);
+                SetPreviewAccent(FamilyPalette.Read(stream));
+            });
             ThemeStatus.Text = "Accent palette preview. Save changes to keep it, or discard to restore. Windows High Contrast takes priority.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
@@ -100,8 +113,13 @@ public partial class MainWindow
         if (dialog.ShowDialog(this) != true) return;
         try
         {
-            using var stream = new FileStream(LocalPalettePath(dialog.FileName), FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            stream.Write(FamilyPalette.Export(ThemeCatalog.Accent(preview.AccentName, preview.CustomAccent)));
+            var path = LocalPalettePath(dialog.FileName);
+            WithPaletteParents(path, () =>
+            {
+                using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                DiagnosticArchive.ValidateDestination(stream, path);
+                stream.Write(FamilyPalette.Export(ThemeCatalog.Accent(preview.AccentName, preview.CustomAccent)));
+            });
             ThemeStatus.Text = "Accent exported. Pending settings were not saved.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or ArgumentException)

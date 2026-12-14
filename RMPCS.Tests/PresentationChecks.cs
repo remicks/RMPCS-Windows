@@ -4,7 +4,7 @@ internal static class PresentationChecks
 {
     public static void Run(Action<bool, string> check)
     {
-        check(FontCatalog.Names.Count == 14 && FontCatalog.LicenseIds.Count == 13 && FontCatalog.Normalize("https://example.test/font.ttf") == "Barlow" && FontCatalog.Normalize(null) == "Barlow", "thirteen bundled families and the system option remain allowlisted, never a path or URL");
+        check(FontCatalog.Names.Count == 15 && FontCatalog.LicenseIds.Count == 14 && FontCatalog.Names[^2] == "Space Grotesk" && FontCatalog.Normalize("Space Grotesk") == "Space Grotesk" && FontCatalog.LicenseIds.Contains("spacegrotesk") && FontCatalog.Normalize("https://example.test/font.ttf") == "Barlow" && FontCatalog.Normalize(null) == "Barlow", "fourteen bundled families and the system option remain allowlisted, never a path or URL");
         foreach (string family in FontCatalog.Names)
         {
             var preference = new AppPreferences { UiFont = family };

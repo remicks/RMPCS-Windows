@@ -55,6 +55,7 @@ public partial class MainWindow
             "IBM Plex Sans" => "Neutral, precise letterforms with clear digits for data. Bundled with RMPCS; no Windows font installation needed.",
             "Source Sans 3" => "Quiet, highly readable letterforms for long text. Bundled with RMPCS; no Windows font installation needed.",
             "Montserrat" => "Clean geometric letterforms with a crisp, modern look. Bundled with RMPCS; no Windows font installation needed.",
+            "Space Grotesk" => "Geometric letterforms with distinctive details. Bundled with RMPCS; no Windows font installation needed.",
             "Windows system" => "Uses the Segoe UI family supplied by Windows.",
             "Barlow" or _ => "Slightly rounded, compact letterforms; the RMPCS default. Bundled with RMPCS; no Windows font installation needed."
         };

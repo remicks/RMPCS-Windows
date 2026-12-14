@@ -13,6 +13,7 @@ Since v0.13.13 RMPCS also includes unmodified static Regular and SemiBold faces 
 - IBM Plex Sans (OFL-ibmplexsans.txt, from packages/plex-sans/LICENSE.txt): https://github.com/IBM/plex/tree/2e90fe366fdc27c12682db13e5aa20ded3d90908
 - Source Sans 3 (OFL-sourcesans3.txt, from LICENSE.md): https://github.com/adobe-fonts/source-sans/tree/87b37a2daaed80fcb8e8ccb0085c4d72ddade12e
 - Montserrat (OFL-montserrat.txt): https://github.com/JulietaUla/Montserrat/tree/555facfb2a18c72c3c0380f0d9c0f060453a9058
+- Space Grotesk (OFL-spacegrotesk.txt): unmodified static Regular and Bold from DegenHub [pinned family-library copy](https://github.com/remicks/DegenHub/tree/05c1fe9afdb62dd93116cdf59d9dcd9e1ab5adca/src/DegenHub.App/Assets/Fonts).
 
 The source bundle includes the original font files and licenses under Assets/Fonts. SOURCES.json records the pinned upstream paths and integrity hashes. The fonts are not sold separately; their designers do not endorse RMPCS. The Windows system font option uses fonts provided by Windows, which are not redistributed by RMPCS.
 

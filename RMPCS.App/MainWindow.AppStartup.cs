@@ -7,6 +7,7 @@ public partial class MainWindow
 {
     private AppStartupState? loadedStartup;
     private bool startInTrayEdited;
+    private bool startupRegistrationReviewInProgress;
     private void StartInTray_Click(object sender, RoutedEventArgs e) => startInTrayEdited = true;
     private void PutStartInTrayChoice()
     {
@@ -24,8 +25,8 @@ public partial class MainWindow
             WindowsStartupScope.SelectedIndex = state.Scope == AppStartupScope.AllUsers ? 1 : 0;
             PutStartInTrayChoice();
             AppStartupStatus.Text = state.Enabled ? $"On for {(state.GlobalEnabled ? "all Windows users" : "this Windows user")}." : "Windows startup is off.";
-            if (state.LegacyTask) AppStartupStatus.Text += " A previous sign-in task is present; changing Windows startup replaces it.";
-            if (state.UserEnabled && state.GlobalEnabled) AppStartupStatus.Text += " Both scopes are registered; changing Windows startup keeps only the selected scope for this user.";
+            if (state.LegacyTask) AppStartupStatus.Text += " A previous sign-in task is present; Review startup registration to remove or replace it explicitly.";
+            if (state.UserEnabled && state.GlobalEnabled) AppStartupStatus.Text += " Both scopes are registered; Review startup registration to keep one scope explicitly.";
             AppStartupStatus.Text += " Windows may also disable startup in Task Manager. Moving a portable copy requires saving startup again.";
         }
         catch (Exception ex) { loadedStartup = null; AppStartupStatus.Text = "Startup status unavailable: " + ex.Message; }
@@ -36,6 +37,8 @@ public partial class MainWindow
         if (WindowsStartupScope is null || StartupInTrayChoice is null) return;
         WindowsStartupScope.IsEnabled = WindowsStartupChoice.IsChecked == true && !busy;
         StartupInTrayChoice.IsEnabled = !busy;
+        if (RepairStartupRegistrationButton is not null)
+            RepairStartupRegistrationButton.Visibility = loadedStartup is { } state && NeedsStartupRegistrationReview(state) ? Visibility.Visible : Visibility.Collapsed;
     }
     // v1.0.8: part of Save settings. Changes Windows only when the startup choices differ from what Windows has now
     // (or a legacy/duplicate registration needs replacing). Returns a sentence for the save message, or "" when unchanged.
@@ -60,6 +63,43 @@ public partial class MainWindow
         }
         catch (Exception ex) { RefreshAppStartup(); return " Windows startup was not changed: " + ex.Message; }
     }
+    private static bool NeedsStartupRegistrationReview(AppStartupState state) =>
+        state.LegacyTask || (state.UserEnabled && state.GlobalEnabled);
+
+    private void RepairStartupRegistration_Click(object sender, RoutedEventArgs e)
+    {
+        if (TestMode || busy || startupRegistrationReviewInProgress || WindowsStartupChanged() || startInTrayEdited ||
+            loadedStartup is not AppStartupState shown || !NeedsStartupRegistrationReview(shown))
+        {
+            AppStartupStatus.Text = "Save or discard pending startup choices before reviewing registration.";
+            return;
+        }
+        startupRegistrationReviewInProgress = true;
+        try
+        {
+            var current = AppStartupService.Read();
+            if (current != shown) { RefreshAppStartup(); return; }
+            string effect = current.Enabled
+                ? $"Keep Windows startup enabled for {(current.Scope == AppStartupScope.AllUsers ? "all Windows users" : "this Windows user")}, and remove any redundant RMPCS registration."
+                : "Keep Windows startup off and remove the old disabled RMPCS sign-in task.";
+            if (!Confirm(effect + "\n\nThis does not change maintenance schedules or your Start in tray preference.", "Review RMPCS startup registration")) return;
+            if (busy || WindowsStartupChanged() || startInTrayEdited || AppStartupService.Read() != current)
+            {
+                AppStartupStatus.Text = "Startup settings changed during review. Nothing was applied. Open Windows startup again before retrying.";
+                return;
+            }
+            AppStartupService.Apply(current.Enabled, current.Scope, current.StartInTray, admin);
+            RefreshAppStartup(); RefreshAutomation();
+            AppStartupStatus.Text = "Startup registration reviewed. " + AppStartupStatus.Text;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            RefreshAppStartup();
+            AppStartupStatus.Text = "Could not complete startup registration review: " + ex.Message;
+        }
+        finally { startupRegistrationReviewInProgress = false; }
+    }
+
     private void OpenAppStartupSettings()
     {
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Settings");

@@ -233,6 +233,7 @@
      <TextBlock Text="Applies to both normal launches and Windows sign-in, even if Windows startup is off. A dash keeps your legacy sign-in-only setting until you click." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock Text="Windows asks for administrator approval at sign-in. Cancelling leaves RMPCS closed. All-user startup requires the installed edition. Save changes applies it. Automatic maintenance is set up on the Schedules page." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock x:Name="AppStartupStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
+     <Button x:Name="RepairStartupRegistrationButton" Content="Review startup registration…" Click="RepairStartupRegistration_Click" Visibility="Collapsed" Margin="0,0,0,8"/>
 </StackPanel></Expander>
      <TextBlock x:Name="SettingsAppearance" Text="Appearance" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
      <Expander x:Name="AppearanceSection" Header="Fonts &amp; appearance" IsExpanded="True"><StackPanel>

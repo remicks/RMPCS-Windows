@@ -1,0 +1,2 @@
+# Preserve the original upstream license, including its line endings and whitespace.
+/Assets/Fonts/OFL-spacegrotesk.txt -text whitespace=-blank-at-eol,cr-at-eol
