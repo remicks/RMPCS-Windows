@@ -5,7 +5,7 @@ public sealed record PageOption(string Key,string Label)
 }
 public static class PageCatalog
 {
-    public static IReadOnlyList<PageOption> All { get; }=Array.AsReadOnly(new[]{new PageOption("Health","Overview"),new("Maintenance","Clean up & repair"),new("Automation","Schedules"),new("Startup","Startup apps"),new("History","History"),new("Settings","Settings"),new("Help","Help"),new("Diagnostics","Troubleshooting"),new("Protection","Recovery"),new("Drives","Drive care"),new("FileCleanup","Disk cleanup"),new("Overlay","System overlay"),new("Apps","Installed apps")});
+    public static IReadOnlyList<PageOption> All { get; }=Array.AsReadOnly(new[]{new PageOption("Health","Overview"),new("Maintenance","Clean up & repair"),new("Automation","Schedules"),new("Startup","Startup apps"),new("History","History"),new("Settings","Settings"),new("Help","Help & About"),new("Diagnostics","Troubleshooting"),new("Protection","Recovery"),new("Drives","Drive care"),new("FileCleanup","Disk cleanup"),new("Overlay","System overlay"),new("Apps","Installed apps")});
     // One-line description shown under each page title, so every page explains itself consistently.
     public static string Description(string key) => key switch
     {

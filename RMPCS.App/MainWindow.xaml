@@ -192,60 +192,28 @@
      <Button Content="Clear activity view" Click="ClearActivity_Click" Margin="0,8,0,10"/>
      <TextBlock Text="Saved logs can contain local paths and command output. Review them before sharing. Search Help for support and troubleshooting." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
     </StackPanel></ScrollViewer></TabItem>
-    <TabItem Header="Settings"><Grid x:Name="SettingsLayout"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="SettingsPanel">
+    <TabItem Header="Settings"><Grid x:Name="SettingsLayout"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <WrapPanel Margin="0,0,0,12" AutomationProperties.Name="Settings categories"><Button Content="_General" Tag="SettingsGeneral" Click="JumpSettings_Click"/><Button Content="_Window &amp; tray" Tag="SettingsWindow" Click="JumpSettings_Click"/><Button Content="_Appearance" Tag="SettingsAppearance" Click="JumpSettings_Click"/><Button Content="_Updates" Tag="SettingsUpdates" Click="JumpSettings_Click"/><Button Content="Ad_vanced" Tag="SettingsAdvanced" Click="JumpSettings_Click"/></WrapPanel>
+     <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="SettingsPanel">
      <TextBlock Text="SETTINGS" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
      <TextBlock x:Name="VersionLabel" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,16" TextWrapping="Wrap"/>
-     <Expander x:Name="AppearanceSection" Header="Fonts &amp; appearance" IsExpanded="True"><StackPanel>
 
-     <TextBlock Text="Choose a look that is comfortable to read. Appearance previews immediately; Save settings keeps it." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
-     <TextBlock Text="App theme"/><ComboBox x:Name="ThemeModeChoice" SelectionChanged="ThemeChoice_Changed"/>
-     <TextBlock Text="Interface font"/><ComboBox x:Name="FontChoice" SelectionChanged="ThemeChoice_Changed" AutomationProperties.Name="Interface font"/>
-     <TextBlock Text="Aa  •  Rusty's PC Toolkit  •  0123456789" Style="{StaticResource HeadingText}" Margin="0,4,0,8"/>
-     <TextBlock x:Name="FontDescription" Text="Bundled fonts work offline without installing anything in Windows." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,14"/>
-     <TextBlock Text="Theme palette"/><ComboBox x:Name="AccentChoice" SelectionChanged="ThemeChoice_Changed"/>
-     <Expander Header="Custom accent color" Margin="0,0,0,10"><StackPanel>
-      <TextBlock Text="HEX (#RRGGBB)"/><TextBox x:Name="CustomAccentHex" MaxLength="7" TextChanged="CustomHex_Changed" Margin="0,6,0,10"/>
-      <TextBlock Text="RGB (0-255)"/><UniformGrid Columns="3" Margin="0,6,0,10"><TextBox x:Name="AccentRed" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Red"/><TextBox x:Name="AccentGreen" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Green"/><TextBox x:Name="AccentBlue" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Blue"/></UniformGrid>
-     </StackPanel></Expander>
-
-     <TextBlock x:Name="ThemeStatus" Text="Windows High Contrast takes priority over custom colors." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,20"/>
+     <TextBlock x:Name="SettingsGeneral" Text="General" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
+     <Expander x:Name="GeneralDefaultsSection" Header="General defaults" IsExpanded="True"><StackPanel>
+     <TextBlock Text="Open the app on"/><ComboBox x:Name="StartPageChoice"/>
+     <TextBlock Text="Activity text size"/><ComboBox x:Name="ActivitySizeChoice"/>
      </StackPanel></Expander>
      <Expander x:Name="NamesSection" Header="Names &amp; information"><StackPanel>
-      <TextBlock Text="Simple names are used by default. Save settings applies these choices. Safety warnings and confirmation prompts are always shown." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <TextBlock Text="Simple names are used by default. Save changes applies these choices. Safety warnings and confirmation prompts are always shown." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
       <CheckBox x:Name="TechnicalNamesChoice" Style="{StaticResource SettingSwitch}" Content="Show technical names next to simple names"/>
       <TextBlock Text="Adds names such as DNS, DISM, SFC and ReTRIM to the related controls." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
       <CheckBox x:Name="ExpandDetailsChoice" Style="{StaticResource SettingSwitch}" Content="Expand technical information automatically"/>
       <TextBlock Text="Opens details for cleanup, schedules, startup apps, monitoring, troubleshooting and drives. You can also expand each area yourself at any time." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
      </StackPanel></Expander>
-     <Expander x:Name="OverlaySection" Header="Realtime system overlay"><StackPanel>
-      <TextBlock Text="The system overlay has its own page: choose Monitoring &gt; System overlay in the menu, or use the button below." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
-      <Button Content="Open System overlay page" Click="OpenOverlayPage_Click" Margin="0,0,0,10"/>
-     </StackPanel></Expander>
-     <Expander x:Name="WizardSection" Header="Setup wizard"><StackPanel>
-      <TextBlock Text="Walk through appearance, window and tray behavior, updates and safety choices, then review them before saving. Nothing is saved until you choose Save and finish. The wizard never runs maintenance or changes startup, schedules, administrator mode or monitoring." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
-      <Button Content="Run setup wizard" Click="RunSetupWizard_Click" Margin="0,0,0,10"/>
-     </StackPanel></Expander>
-     <Expander x:Name="SidebarSection" Header="Sidebar &amp; displays"><StackPanel>
+     <TextBlock x:Name="SettingsWindow" Text="Window &amp; tray" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
+     <Expander x:Name="WindowSection" Header="Window behavior &amp; notifications"><StackPanel>
 
-     <CheckBox x:Name="SidebarEnabledChoice" Style="{StaticResource SettingSwitch}" Content="Use the compact sidebar layout"/>
-     <TextBlock Text="Monitor"/><ComboBox x:Name="SidebarMonitorChoice" DisplayMemberPath="Label" SelectedValuePath="Key" AutomationProperties.Name="Sidebar monitor"/>
-     <Button Content="Refresh displays" Click="RefreshDisplays_Click" Margin="0,0,0,10"/>
-     <TextBlock Text="Screen edge"/><ComboBox x:Name="SidebarEdgeChoice" AutomationProperties.Name="Sidebar edge"/>
-     <TextBlock Text="Sidebar width (scaled with Windows)"/><ComboBox x:Name="SidebarWidthChoice" AutomationProperties.Name="Sidebar width"/>
-     <CheckBox x:Name="SidebarReserveChoice" Style="{StaticResource SettingSwitch}" Content="Reserve desktop space while visible"/>
-     <TextBlock Text="Keeps the sidebar above ordinary windows. Reserving space lets maximized apps leave room for it. Full-screen apps and other always-on-top windows can overlap. Hiding, minimizing or exiting releases the space." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
-     
-     <TextBlock x:Name="SidebarStatus" Text="Sidebar is off. These choices do not start maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,18"/>
-     </StackPanel></Expander>
-     <Expander x:Name="BackupSection" Header="Settings backup &amp; restore"><StackPanel>
-      <TextBlock Text="Save or restore RMPCS preferences in a local JSON file. Works in installed and portable editions, including on another PC. This backs up saved preferences only, not unsaved edits, logs, startup tasks, schedules, drivers or administrator settings." TextWrapping="Wrap" Margin="0,8,0,10"/>
-      <CheckBox x:Name="BackupCustomCommands" Style="{StaticResource SettingSwitch}" Content="Include custom tray commands (export / restore)"/>
-      <TextBlock Text="Off by default. Commands can contain private paths and arguments. Backups are not encrypted; keep them private. Restore checks the format and accidental-corruption checksum, then shows a review. Automatic monitoring, hotkeys, network update checks and docking stay off after restore; power confirmations stay on." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
-      <WrapPanel><Button Content="Save settings backup" Click="ExportSettings_Click"/><Button Content="Restore settings backup" Click="ImportSettings_Click"/></WrapPanel>
-      <TextBlock x:Name="BackupStatus" Text="No settings backup or restore requested." TextWrapping="Wrap" Margin="0,8,0,10"/>
-     </StackPanel></Expander>     <Expander x:Name="WindowSection" Header="Window, notifications &amp; defaults"><StackPanel>
-
-     <TextBlock Text="Save settings at the bottom of the page applies these." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,8"/>
+     <TextBlock Text="These choices apply when you save changes." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,8"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="CloseToTrayChoice" Content="Close the window to the system tray"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="MinimizeToTrayChoice" Content="Minimize to the system tray"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="ShowTaskbarButtonChoice" Content="Show RMPCS on the taskbar" ToolTip="When off, minimizing always goes to the tray. The button stays if the tray icon is unavailable."/>
@@ -255,8 +223,51 @@
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="CompletionNotificationsChoice" Content="Notify when maintenance finishes or needs review"/>
      <TextBlock Text="Opt-in notices require this app's tray icon in the same Windows sign-in session. Scheduled notices are informational; verify results in History. Windows notification settings may suppress them." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,10"/>
      <TextBlock Text="Quit RMPCS closes the app when no task is active. If the tray is unavailable, closing exits normally." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,14"/>
-     <TextBlock Text="Open the app on"/><ComboBox x:Name="StartPageChoice"/>
-     <TextBlock Text="Activity text size"/><ComboBox x:Name="ActivitySizeChoice"/>
+</StackPanel></Expander>
+     <Expander x:Name="InstallationSection" Header="Windows startup"><StackPanel>
+
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="WindowsStartupChoice" Content="Start Rusty's PC Toolkit with Windows" Click="StartupOptions_Changed" Margin="0,8,0,8"/>
+     <TextBlock Text="Start for" Foreground="{DynamicResource MutedBrush}"/>
+     <ComboBox x:Name="WindowsStartupScope" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Windows startup scope"><ComboBoxItem Content="This Windows user"/><ComboBoxItem Content="All Windows users (administrator required)"/></ComboBox>
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="StartupInTrayChoice" Content="Start in tray" Click="StartInTray_Click"/>
+     <TextBlock Text="Applies to both normal launches and Windows sign-in, even if Windows startup is off. A dash keeps your legacy sign-in-only setting until you click." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
+     <TextBlock Text="Windows asks for administrator approval at sign-in. Cancelling leaves RMPCS closed. All-user startup requires the installed edition. Save changes applies it. Automatic maintenance is set up on the Schedules page." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
+     <TextBlock x:Name="AppStartupStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
+</StackPanel></Expander>
+     <TextBlock x:Name="SettingsAppearance" Text="Appearance" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
+     <Expander x:Name="AppearanceSection" Header="Fonts &amp; appearance" IsExpanded="True"><StackPanel>
+
+     <TextBlock Text="Choose a look that is comfortable to read. Appearance previews immediately; Save changes keeps it." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+     <TextBlock Text="App theme"/><ComboBox x:Name="ThemeModeChoice" AutomationProperties.Name="App theme" SelectionChanged="ThemeChoice_Changed"/>
+     <TextBlock Text="Interface font"/><ComboBox x:Name="FontChoice" SelectionChanged="ThemeChoice_Changed" AutomationProperties.Name="Interface font"/>
+     <TextBlock Text="Aa  •  Rusty's PC Toolkit  •  0123456789" Style="{StaticResource HeadingText}" Margin="0,4,0,8"/>
+     <TextBlock x:Name="FontDescription" Text="Bundled fonts work offline without installing anything in Windows." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,14"/>
+     <TextBlock Text="Theme palette"/><ComboBox x:Name="AccentChoice" AutomationProperties.Name="Theme palette" SelectionChanged="ThemeChoice_Changed"/>
+     <Expander Header="Custom accent color" Margin="0,0,0,10"><StackPanel>
+      <TextBlock Text="HEX (#RRGGBB)"/><TextBox x:Name="CustomAccentHex" AutomationProperties.Name="Custom hexadecimal accent" MaxLength="7" TextChanged="CustomHex_Changed" Margin="0,6,0,10"/>
+      <TextBlock Text="RGB (0-255)"/><UniformGrid Columns="3" Margin="0,6,0,10"><TextBox x:Name="AccentRed" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Red"/><TextBox x:Name="AccentGreen" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Green"/><TextBox x:Name="AccentBlue" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Blue"/></UniformGrid>
+     </StackPanel></Expander>
+
+     <WrapPanel Margin="0,6,0,8"><Button Content="Import accent palette…" Click="ImportPalette_Click"/><Button Content="Export accent palette…" Click="ExportPalette_Click"/><Button Content="Reset appearance preview" Click="ResetAppearancePreview_Click"/></WrapPanel>
+     <TextBlock Text="Palette files contain only an accent color. Import previews it until you choose Save changes." TextWrapping="Wrap"/>
+     <TextBlock x:Name="ThemeStatus" AutomationProperties.LiveSetting="Polite" Text="Windows High Contrast takes priority over custom colors." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,20"/>
+     </StackPanel></Expander>
+     <TextBlock x:Name="SettingsUpdates" Text="Updates" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
+     <Expander x:Name="UpdatesSection" Header="Official GitHub releases"><StackPanel>
+<TextBlock x:Name="UpdatesHeading" Text="Review available releases" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
+     <Border Padding="10" Margin="0,0,0,8" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"><StackPanel><TextBlock x:Name="UpdateCurrentVersion" FontWeight="SemiBold"/><TextBlock Text="Checking uses your saved release channel. It never downloads or installs an update." TextWrapping="Wrap"/></StackPanel></Border>
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="AutoUpdatesChoice" Content="Check for updates when RMPCS starts"/>
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="PreviewUpdatesChoice" Content="Include preview releases"/>
+     <TextBlock Text="Automatic checks are off by default and run at most once every 24 hours. Checks contact api.github.com without credentials; no PC reports or logs are sent. Updates are only downloaded and installed when you choose Install update." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12"/>
+     <WrapPanel><Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="CheckUpdates_Click"/><Button Content="All releases" Click="Releases_Click"/></WrapPanel>
+     <TextBlock x:Name="UpdateStatus" AutomationProperties.LiveSetting="Polite" Text="Not checked this session." TextWrapping="Wrap" Margin="0,12,0,10"/>
+     <Button x:Name="OpenUpdateButton" Content="Open matching release" IsEnabled="False" Click="OpenUpdate_Click" Margin="0,0,0,10"/>
+     <Button x:Name="InstallUpdateButton" Content="Install update" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="InstallUpdate_Click" HorizontalAlignment="Left"/>
+     <TextBlock x:Name="DownloadStatus" Text="When a newer release is found, Install update downloads it, verifies the signed release checksum list and installer SHA-256, installs it and reopens RMPCS. This is separate from Windows publisher signing. Nothing installs without your OK." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
+     <Expander Header="What changed in this release" Foreground="{DynamicResource MutedBrush}"><TextBox x:Name="UpdateNotes" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/></Expander>
+     </StackPanel></Expander>
+     <TextBlock x:Name="SettingsAdvanced" Text="RMPCS tools &amp; advanced settings" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
+     <Expander x:Name="MaintenanceDefaultsSection" Header="Maintenance defaults"><StackPanel>
      <TextBlock Text="Default age for manual file cleanup"/><ComboBox x:Name="DefaultAgeChoice"><ComboBoxItem Content="Older than 1 day"/><ComboBoxItem Content="Older than 7 days"/><ComboBoxItem Content="Older than 30 days"/></ComboBox>
      <TextBlock Text="Scheduled profiles keep their fixed seven-day cutoff. Saved preferences never start maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,18"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="RestoreBeforeRepairChoice" Content="Request a restore point before manual Windows repairs"/>
@@ -291,27 +302,34 @@
       <WrapPanel><Button Content="Discard tray changes" Click="TrayDiscard_Click"/><Button Content="Restore recommended menu" Click="TrayRecommended_Click"/></WrapPanel>
       <TextBlock x:Name="TrayMenuStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,6"/>
      </StackPanel></Expander>
-     <Expander x:Name="UpdatesSection" Header="GitHub updates"><StackPanel>
-<TextBlock x:Name="UpdatesHeading" Text="Review available releases" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
-     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="AutoUpdatesChoice" Content="Check for updates when RMPCS starts"/>
-     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="PreviewUpdatesChoice" Content="Include preview releases"/>
-     <TextBlock Text="Automatic checks are off by default and run at most once every 24 hours. Checks contact api.github.com without credentials; no PC reports or logs are sent. Updates are only downloaded and installed when you choose Install update." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12"/>
-     <WrapPanel><Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="CheckUpdates_Click"/><Button Content="All releases" Click="Releases_Click"/></WrapPanel>
-     <TextBlock x:Name="UpdateStatus" Text="Not checked this session." TextWrapping="Wrap" Margin="0,12,0,10"/>
-     <Button x:Name="OpenUpdateButton" Content="Open matching release" IsEnabled="False" Click="OpenUpdate_Click" Margin="0,0,0,10"/>
-     <Button x:Name="InstallUpdateButton" Content="Install update" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="InstallUpdate_Click" HorizontalAlignment="Left"/>
-     <TextBlock x:Name="DownloadStatus" Text="When a newer release is found, Install update downloads it, checks it against the release's published SHA-256 list, installs it and reopens RMPCS. Nothing installs without your OK." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
-     <Expander Header="What changed in this release" Foreground="{DynamicResource MutedBrush}"><TextBox x:Name="UpdateNotes" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/></Expander>
-     </StackPanel></Expander>
-     <Expander x:Name="InstallationSection" Header="Installation &amp; automation"><StackPanel>
+     <Expander x:Name="SidebarSection" Header="Sidebar &amp; displays"><StackPanel>
 
-     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="WindowsStartupChoice" Content="Start Rusty's PC Toolkit with Windows" Click="StartupOptions_Changed" Margin="0,8,0,8"/>
-     <TextBlock Text="Start for" Foreground="{DynamicResource MutedBrush}"/>
-     <ComboBox x:Name="WindowsStartupScope" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Windows startup scope"><ComboBoxItem Content="This Windows user"/><ComboBoxItem Content="All Windows users (administrator required)"/></ComboBox>
-     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="StartupInTrayChoice" Content="Start in tray" Click="StartInTray_Click"/>
-     <TextBlock Text="Applies to both normal launches and Windows sign-in, even if Windows startup is off. A dash keeps your legacy sign-in-only setting until you click." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
-     <TextBlock Text="Windows asks for administrator approval at sign-in. Cancelling leaves RMPCS closed. All-user startup requires the installed edition. Save settings applies it. Automatic maintenance is set up on the Schedules page." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
-     <TextBlock x:Name="AppStartupStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
+     <CheckBox x:Name="SidebarEnabledChoice" Style="{StaticResource SettingSwitch}" Content="Use the compact sidebar layout"/>
+     <TextBlock Text="Monitor"/><ComboBox x:Name="SidebarMonitorChoice" DisplayMemberPath="Label" SelectedValuePath="Key" AutomationProperties.Name="Sidebar monitor"/>
+     <Button Content="Refresh displays" Click="RefreshDisplays_Click" Margin="0,0,0,10"/>
+     <TextBlock Text="Screen edge"/><ComboBox x:Name="SidebarEdgeChoice" AutomationProperties.Name="Sidebar edge"/>
+     <TextBlock Text="Sidebar width (scaled with Windows)"/><ComboBox x:Name="SidebarWidthChoice" AutomationProperties.Name="Sidebar width"/>
+     <CheckBox x:Name="SidebarReserveChoice" Style="{StaticResource SettingSwitch}" Content="Reserve desktop space while visible"/>
+     <TextBlock Text="Keeps the sidebar above ordinary windows. Reserving space lets maximized apps leave room for it. Full-screen apps and other always-on-top windows can overlap. Hiding, minimizing or exiting releases the space." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
+
+     <TextBlock x:Name="SidebarStatus" Text="Sidebar is off. These choices do not start maintenance." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,18"/>
+     </StackPanel></Expander>
+     <Expander x:Name="OverlaySection" Header="Realtime system overlay"><StackPanel>
+      <TextBlock Text="The system overlay has its own page: choose Monitoring &gt; System overlay in the menu, or use the button below." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <Button Content="Open System overlay page" Click="OpenOverlayPage_Click" Margin="0,0,0,10"/>
+     </StackPanel></Expander>
+     <Expander x:Name="WizardSection" Header="Setup wizard"><StackPanel>
+      <TextBlock Text="Walk through appearance, window and tray behavior, updates and safety choices, then review them before saving. Nothing is saved until you choose Save and finish. The wizard never runs maintenance or changes startup, schedules, administrator mode or monitoring." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,10"/>
+      <Button Content="Run setup wizard" Click="RunSetupWizard_Click" Margin="0,0,0,10"/>
+     </StackPanel></Expander>
+     <Expander x:Name="BackupSection" Header="Settings backup &amp; restore"><StackPanel>
+      <TextBlock Text="Save or restore RMPCS preferences in a local JSON file. Works in installed and portable editions, including on another PC. Export uses saved preferences, not the current draft, logs, startup tasks, schedules, drivers or administrator settings. Restore changes saved preferences only after your separate confirmation." TextWrapping="Wrap" Margin="0,8,0,10"/>
+      <CheckBox x:Name="BackupCustomCommands" Style="{StaticResource SettingSwitch}" Content="Include custom tray commands (export / restore)"/>
+      <TextBlock Text="Off by default. Commands can contain private paths and arguments. Backups are not encrypted; keep them private. Restore checks the format and accidental-corruption checksum, then shows a review. Automatic monitoring, hotkeys, network update checks and docking stay off after restore; power confirmations stay on." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
+      <WrapPanel><Button Content="Save settings backup" Click="ExportSettings_Click"/><Button Content="Restore settings backup" Click="ImportSettings_Click"/></WrapPanel>
+      <TextBlock x:Name="BackupStatus" Text="No settings backup or restore requested." TextWrapping="Wrap" Margin="0,8,0,10"/>
+     </StackPanel></Expander>
+     <Expander x:Name="InstallationRepairSection" Header="Installation &amp; repair"><StackPanel>
      <TextBlock x:Name="InstallModeLabel" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="InstalledAdminChoice" Content="Administrator access is required for every launch" IsChecked="True" IsEnabled="False"/>
      <TextBlock Text="Installed and portable copies always require administrator access. Approve the Windows UAC prompt to open RMPCS; cancelling stops launch." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,12"/>
@@ -320,10 +338,9 @@
      <WrapPanel><Button x:Name="IntegrityCheckButton" Content="Check installed files" Click="IntegrityCheck_Click"/><Button x:Name="IntegrityRepairButton" Content="Repair installation" IsEnabled="False" Click="IntegrityRepair_Click"/></WrapPanel>
      <TextBlock x:Name="IntegrityStatus" Text="Not checked yet." TextWrapping="Wrap" Margin="0,4,0,12"/>
      </StackPanel></Expander>
-     <Button Content="Reset interface defaults" Click="ResetPreferences_Click"/>
-
-    </StackPanel></ScrollViewer><Border x:Name="SettingsSaveFooter" Grid.Row="1" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceBrush}" Padding="0,12,0,0" Margin="0,10,0,0"><StackPanel><WrapPanel><Button x:Name="SaveSettingsButton" Content="Save settings" Style="{StaticResource PrimaryButton}" Click="SavePreferences_Click"/><Button Content="Discard appearance preview" Click="DiscardTheme_Click"/></WrapPanel><TextBlock x:Name="PreferencesStatus" Text="Save settings saves everything on this page, including Windows startup." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="11" MaxHeight="60" Margin="0,6,0,0"/></StackPanel></Border></Grid></TabItem>
-    <TabItem Header="Help"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel>
+     <Button Content="Reset saved interface defaults…" Click="ResetPreferences_Click"/>
+    </StackPanel></ScrollViewer><Border x:Name="SettingsSaveFooter" Grid.Row="2" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceBrush}" Padding="0,12,0,0" Margin="0,10,0,0"><StackPanel><WrapPanel><Button x:Name="SaveSettingsButton" Content="_Save changes" Style="{StaticResource PrimaryButton}" Click="SavePreferences_Click"/><Button Content="_Discard changes" Click="DiscardSettings_Click"/></WrapPanel><TextBlock x:Name="PreferencesStatus" AutomationProperties.LiveSetting="Polite" Text="Save or discard pending choices. Checks, repairs and exports act separately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="11" MaxHeight="60" Margin="0,6,0,0"/></StackPanel></Border></Grid></TabItem>
+    <TabItem Header="Help &amp; About"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel>
      <TextBlock Text="HELP &amp; ABOUT" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
      <TextBlock Text="Rusty's PC Toolkit" FontSize="19" FontWeight="SemiBold" Margin="0,10,0,6"/>
      <TextBlock Text="Search practical guidance, task explanations and troubleshooting. Help works offline. F1 opens Help; Ctrl+, opens Settings." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,12"/>
@@ -334,14 +351,14 @@
      <TextBox x:Name="HelpBody" IsReadOnly="True" TextWrapping="Wrap" Height="220" VerticalScrollBarVisibility="Auto" Margin="0,10,0,16"/>
      <Button x:Name="HelpOpenSetting" Content="Open this setting" Click="HelpOpenSetting_Click" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,-8,0,16"/>
      <WrapPanel><Button Content="RMPCS on GitHub" Click="Project_Click"/><Button Content="Report an issue" Click="Issues_Click"/><Button Content="Discord support" Click="Discord_Click"/></WrapPanel>
-     <TextBlock Text="LOOTDROP FOR WINDOWS" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,22,0,8"/>
+     <TextBlock Text="OTHER APPS · LOOTDROP FOR WINDOWS" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,22,0,8"/>
      <TextBlock Text="Discover free-game offers and track a local wishlist and claimed collection. LootDrop opens official store links in your browser and does not collect store passwords or claim games automatically." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
      <Button Content="LootDrop on GitHub" Click="LootDrop_Click"/>
-     <TextBlock Text="SUPPORT SUMMARY" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,22,0,8"/>
-     <TextBlock Text="Review before copying. This summary excludes usernames, paths, startup commands, health reports and logs." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
+     <TextBlock Text="DIAGNOSTIC PREVIEW" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,22,0,8"/>
+     <TextBlock Text="Review the local preview before copying. Nothing uploads automatically. Usernames, paths, startup commands, health reports and logs are excluded." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
      <TextBox x:Name="SupportSummary" IsReadOnly="True" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto"/>
      <Button Content="Copy support summary" Click="CopySupport_Click" Margin="0,10,0,10"/>
-     <TextBlock Text="An unsigned Degenerates Inc. development app, based on the original WMPCS script. Review command output; maintenance cannot guarantee higher FPS or resolve hardware faults." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+     <TextBlock Text="By Degenerates Inc., based on the original WMPCS script. Update checksums are signed separately; the Windows executable is not Authenticode-signed. Maintenance cannot guarantee higher FPS or resolve hardware faults." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
     </StackPanel></ScrollViewer></TabItem>
     <TabItem Header="Troubleshooting"><Grid x:Name="DiagnosticsPanel"><TabControl x:Name="DiagnosticTools" SelectionChanged="ToolSection_Changed" Template="{StaticResource ToolTabs}" ItemContainerStyle="{StaticResource ToolTabItem}"><TabItem Header="Crashes"><Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0"><StackPanel>
      <TextBlock Text="RECENT CRASHES &amp; ERRORS" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold"/>
