@@ -64,7 +64,8 @@ public partial class MainWindow
     {
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Settings");
         InstallationSection.IsExpanded = true;
-        RefreshAppStartup(); UpdateLayout(); WindowsStartupChoice.BringIntoView(); WindowsStartupChoice.Focus();
+        if (!WindowsStartupChanged() && !startInTrayEdited) RefreshAppStartup();
+        UpdateLayout(); WindowsStartupChoice.BringIntoView(); WindowsStartupChoice.Focus();
     }
     // ShowDialog disables its owner HWND while the dialog runs.
     [System.Runtime.InteropServices.DllImport("user32.dll")]

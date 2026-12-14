@@ -132,6 +132,7 @@ try
     Check(!InstallLaunchPolicy.CanRun(false), "standard sessions cannot run RMPCS regardless of saved installer preference");
     Check(InstallLaunchPolicy.CanRun(true), "administrator sessions can run installed and portable RMPCS");
     AppStartupChecks.Run(Check);
+    FamilyPaletteChecks.Run(Check);
     Version0148Checks.Run(Check);
     Version0149Checks.Run(Check, fixture);
     Version01410Checks.Run(Check);

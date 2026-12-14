@@ -27,6 +27,7 @@ public partial class MainWindow
         PutPreferenceControls(); ApplyPreferences();
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, preferences.StartPage);
         InitializeNavigation();
+        UpdateCurrentVersion.Text = $"Current version: v{AppVersion}";
         VersionLabel.Text = $"Rusty's PC Toolkit • RMPCS {AppVersion}";
         RefreshInstallPreference(); RefreshAppStartup(); RefreshHelp();
         SupportSummary.Text = $"Rusty's PC Toolkit / RMPCS {AppVersion}\nWindows: {Environment.OSVersion.Version}\n.NET: {Environment.Version}\nArchitecture: OS {RuntimeInformation.OSArchitecture}, process {RuntimeInformation.ProcessArchitecture}\nSession: {(admin ? "Administrator" : "Standard")}\nEdition: {(TaskSchedulerService.IsInstalled ? "Installed" : "Portable / development")}";
@@ -119,7 +120,7 @@ public partial class MainWindow
         if (TestMode || !preferences.CheckUpdatesOnLaunch || !SettingsStore.TryClaimAutomaticCheck()) return;
         await CheckUpdatesAsync(preferences.IncludePrereleases, automatic: true);
     }
-    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await CheckUpdatesAsync(PreviewUpdatesChoice.IsChecked == true);
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await CheckUpdatesAsync(preferences.IncludePrereleases);
     private async Task CheckUpdatesAsync(bool includePreview, bool automatic = false)
     {
         if (checkingUpdates || TestMode) return;
@@ -133,7 +134,7 @@ public partial class MainWindow
             UpdateStatus.Text = $"{result.Message}\nChecked {DateTime.Now:g} • {(includePreview ? "Stable + preview" : "Stable only")}";
             updateOffer = result.Latest; OpenUpdateButton.IsEnabled = updateOffer is not null; ResetUpdateDownload(result.Latest, result.Newer);
             UpdateNotes.Text = result.Latest?.Notes ?? "No release notes available for this check.";
-            if (result.Newer) Log("A newer RMPCS release is available. Open Settings > GitHub updates to review its notes and install it.");
+            if (result.Newer) Log("A newer RMPCS release is available. Open Settings > Updates to review its notes and install it.");
             if (result.Newer && automatic && result.Latest is { } found) NotifyUpdateFound(found.Tag);
         }
         catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested) UpdateStatus.Text = "GitHub check timed out. Try again or open Releases."; }

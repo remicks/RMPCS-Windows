@@ -1,5 +1,5 @@
-RMPCS v1.0.14
+RMPCS v1.0.15
 
-- Start in tray works separately from Start with Windows. It applies to a fresh regular launch and sign-in; existing sign-in-only settings stay unchanged until you change the new option.
-- Right-click the tray icon for Settings and context-sensitive Open or Hide. Overlay controls, automatic-care controls, updates, exit and custom actions remain available.
-- Use the optional `RMPCS.exe --tray` shortcut for a one-off tray launch. A running instance stays as it is.
+- Settings now groups General, Window & tray, Appearance and Updates in the shared app order, with RMPCS tools and advanced choices kept separate.
+- A pinned Save/Discard footer handles pending choices. Shared accent palette files transfer only a color, and imports stay in preview until saved.
+- The Updates card separates checking from installation and explains signed release checksums. Help & About keeps offline search, direct settings links and a local diagnostic preview.
