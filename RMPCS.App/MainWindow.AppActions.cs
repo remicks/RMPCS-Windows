@@ -74,7 +74,7 @@ public partial class MainWindow
     private void ShowWingetUpdates(string output)
     {
         var (rows, skipped) = WingetReport.Parse(output);
-        wingetUpdates = rows.DistinctBy(u=>u.Id).ToArray(); wingetReportTime = DateTime.UtcNow;
+        wingetUpdates = rows.DistinctBy(u=>u.Id).ToArray(); wingetReportTime = DateTime.UtcNow; RecordWingetReport(wingetUpdates, skipped);
         pickedUpdates.Clear();RefreshUpdateRows();
         ThirdPartyActionStatus.Text = rows.Count == 0
             ? (skipped > 0 ? $"WinGet listed updates, but RMPCS couldn't read {skipped} row(s) exactly, so none can be started from here. Use the report below or the app's own updater." : "No updates RMPCS can start from this report. The full report is below.")
@@ -92,6 +92,7 @@ public partial class MainWindow
         if (!Confirm($"Update {update.Name} from {update.Installed} to {update.Available}?\n\nCommand:\n{plan.Display}\n\n" +
             "A console opens as your normal Windows account. WinGet checks the installer hash and opens it interactively. Read and answer any agreements yourself; RMPCS never accepts them. If administrator rights are needed, Windows asks in the installer's own prompt.\n\nClose the app and save your work first.\n\nVerify the WinGet ID above matches the app you intend to update.", "Start update")) return false;
         if (!LaunchAppAction(plan, $"Started WinGet as the signed-in user to update {update.Name} ({update.Id}): {plan.Display}")) return false;
+        RecordUpdateStarted(update);
         ThirdPartyActionStatus.Text = $"WinGet was opened for {update.Name}. Finish or close its console and installer before moving to the next app. Check for updates again afterwards.";
         return true;
     }
