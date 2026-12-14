@@ -17,6 +17,16 @@ internal static class CleanupPreviewService
         return new(FriendlyNames.Cleanup(area,technical), preview.Files.Count, preview.Bytes, preview.Skipped,
             area is CleanupArea.ErrorArchives or CleanupArea.CrashDumps ? "Diagnostic evidence will be removed. Active queues are preserved." : "Locked/protected entries may be skipped when run.", preview.Files);
     }
+    public static CleanupMeasurement Measure(CleanupArea area, int days, CancellationToken cancel)
+    {
+        if (area != CleanupArea.RecycleBin)
+            return WindowsOperations.Cleaner(area, days).Measure(DateTime.UtcNow, cancel);
+        cancel.ThrowIfCancellationRequested();
+        var bin = QueryBin();
+        cancel.ThrowIfCancellationRequested();
+        return new(bin.Items, bin.Bytes, 0);
+    }
+
     public static (long Items, long Bytes) QueryBin()
     {
         var info = new BinInfo { Size = (uint)Marshal.SizeOf<BinInfo>() };

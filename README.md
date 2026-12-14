@@ -2,7 +2,7 @@
 
 ## Quick wins v1.0.12
 
-- **Report on GitHub:** History > Report on GitHub opens a pre-filled GitHub issue for a selected problem report, with your Windows user name, profile path and PC name replaced. Nothing is sent until you submit it on GitHub.
+- **Report on GitHub:** History > Report on GitHub shows a local draft with your Windows user name, profile path and PC name replaced. It opens a blank GitHub issue so you can paste only what you want to share.
 - **Estimated space:** Clean up & repair shows about how much space the selected cleanup tasks would free, before anything runs.
 - **Updates started from RMPCS:** Installed apps > Updates lists each WinGet update started from RMPCS and its result, taken from the next WinGet check.
 - **Settings in Help search:** searching Help also finds individual settings, and Open this setting goes straight to the right part of Settings.

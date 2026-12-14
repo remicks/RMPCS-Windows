@@ -4,12 +4,10 @@ using System.Text.RegularExpressions;
 
 namespace RMPCS.Core;
 
-// v1.0.12: turns a saved problem report into a pre-filled GitHub "new issue" link. RMPCS sends nothing:
-// the browser shows GitHub's form and the user reviews and submits it themselves.
+// Prepare a local draft. Never put report text or its title into a browser URL.
 public static class ProblemIssue
 {
-    public const int MaximumUrlLength = 7000;
-    private const string Shortened = "\n\n_The report was shortened to fit in a link. Attach the full file from RMPCS's logs folder if asked._";
+    public static Uri NewIssueUrl { get; } = new(ProductInfo.Issues + "/new");
     private const string Intro = "**What were you doing when this happened?**\n\n\n\n**Problem report** (saved by RMPCS; your Windows user name and PC name were replaced):\n";
 
     public static bool IsReport(string path)
@@ -41,22 +39,11 @@ public static class ProblemIssue
         return title.Length > 120 ? title[..120] : title;
     }
 
-    public static Uri Url(string report, string? userProfile, string? userName, string? machineName)
+    public static (string Title, string Body) Draft(string report, string? userProfile, string? userName, string? machineName)
     {
         // A fence inside the report would end the code block early.
         string text = Redact(report, userProfile, userName, machineName).Replace("\r\n", "\n").Replace("```", "'''").TrimEnd();
-        string title = Title(text);
-        string Build(string body, bool cut) => ProductInfo.Issues + "/new?title=" + Uri.EscapeDataString(title)
-            + "&body=" + Uri.EscapeDataString(Intro + "```text\n" + body + "\n```" + (cut ? Shortened : ""));
-        string url = Build(text, false);
-        if (url.Length > MaximumUrlLength)
-        {
-            // Keep the start (version, page and recent actions come first) and cut from the end until it fits.
-            int keep = text.Length;
-            do { keep = (int)(keep * 0.85); url = Build(text[..keep] + "\n[…]", true); }
-            while (url.Length > MaximumUrlLength && keep > 200);
-        }
-        return new Uri(url);
+        return (Title(text), Intro + "```text\n" + text + "\n```");
     }
 }
 
@@ -66,11 +53,12 @@ public static class CleanupEstimate
     public static string Size(long bytes) => bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):N1} GB"
         : bytes >= 1L << 20 ? $"{bytes / (double)(1L << 20):N0} MB" : bytes > 0 ? "less than 1 MB" : "0 MB";
 
-    public static string Text(long bytes, long items, int unmeasured, bool recycleBin)
+    public static string Text(long bytes, long items, int unmeasured, bool recycleBin, bool skipped = false)
     {
         var text = new StringBuilder(items == 0 && bytes == 0
-            ? "The selected cleanup tasks have nothing to remove right now."
-            : $"Estimated space: about {Size(bytes)} from {items:N0} item{(items == 1 ? "" : "s")}. Files in use are skipped, so the real amount can be lower.");
+            ? (unmeasured > 0 || skipped ? "No eligible items were found in the locations RMPCS could measure." : "The selected cleanup tasks have nothing to remove right now.")
+            : $"Estimated space: about {Size(bytes)} from {items:N0} item{(items == 1 ? "" : "s")}. Files in use may not be removed, so the actual space recovered can be lower.");
+        if (skipped) text.Append(" Some entries were skipped.");
         if (recycleBin) text.Append(" Includes emptying the Recycle Bin.");
         if (unmeasured > 0) text.Append($" {unmeasured} task{(unmeasured == 1 ? "" : "s")} couldn't be measured.");
         return text.ToString();

@@ -140,6 +140,7 @@ public partial class MainWindow : Window
         Progress.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = value;
         UpdateDriveControls();RefreshAppActions();
+        QueueCleanupEstimate();
     }
     // v1.0.7: the question (first paragraph) becomes the heading and the button names the action. Cancel stays the default.
     private bool Confirm(string text, string? action = null, bool risky = false)
@@ -221,7 +222,7 @@ public partial class MainWindow : Window
             NotifyCompletion(session.Error is null ? CompletionNotices.From(result) : CompletionNotice.NeedsReview);
         }
         catch (Exception ex) { Status.Text = "Unable to complete maintenance."; Log(ex.Message); NotifyCompletion(CompletionNotice.NeedsReview); }
-        finally { SetCareRunning(false);SetBusy(false); RefreshHistory(); }
+        finally { estimateCache.Clear(); SetCareRunning(false);SetBusy(false); RefreshHistory(); }
     }
     private async void Preview_Click(object sender, RoutedEventArgs e)
     {
