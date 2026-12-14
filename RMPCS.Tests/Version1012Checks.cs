@@ -13,17 +13,18 @@ internal static class Version1012Checks
         check(!redacted.Contains("Rusty", StringComparison.OrdinalIgnoreCase) && redacted.Contains(@"%USERPROFILE%\AppData") && redacted.Contains("on <pc> by <user>"), "the user name, profile path and PC name are replaced");
         check(ProblemIssue.Redact("RMPCS 1.0 Rustyland", null, "Rusty", null).Contains("Rustyland") && ProblemIssue.Redact("a", "", " ", "x") == "a", "names are replaced only as whole words, and blank names change nothing");
         check(ProblemIssue.Title(report) == "Problem report: Unexpected error (RMPCS 1.0.12)" && ProblemIssue.Title("junk\nmore") == "Problem report from RMPCS", "the issue title names the problem and version");
-        var url = ProblemIssue.Url(report, @"C:\Users\Rusty", "Rusty", "RUSTYPC");
-        string body = Uri.UnescapeDataString(url.Query);
-        check(url.Scheme == "https" && url.Host == "github.com" && url.AbsolutePath == "/" + ProductInfo.Repository + "/issues/new", "the link opens a new issue in RMPCS's own repository");
-        check(body.Contains("```text\n") && !body.Contains("```fake") && !body.Contains("Rusty", StringComparison.OrdinalIgnoreCase), "the report goes in one code block, with private names removed");
-        var big = ProblemIssue.Url(report + new string('x', 40000), null, null, null);
-        string bigBody = Uri.UnescapeDataString(big.Query);
-        check(big.AbsoluteUri.Length <= ProblemIssue.MaximumUrlLength && bigBody.Contains("shortened") && bigBody.Contains("RECENT ACTIONS"), "long reports are cut from the end to fit a link, keeping the summary");
+        var url = ProblemIssue.NewIssueUrl;
+        var draft = ProblemIssue.Draft(report, @"C:\Users\Rusty", "Rusty", "RUSTYPC");
+        check(url.Scheme == "https" && url.Host == "github.com" && url.AbsolutePath == "/" + ProductInfo.Repository + "/issues/new" && url.Query == "" && url.Fragment == "", "the form uses a fixed blank issue URL, with no report data");
+        check(draft.Body.Contains("```text\n") && !draft.Body.Contains("```fake") && !draft.Body.Contains("Rusty", StringComparison.OrdinalIgnoreCase), "the local draft goes in one code block, with private names removed");
+        check(draft.Title == "Problem report: Unexpected error (RMPCS 1.0.12)", "the proposed title is available locally");
+        var big = ProblemIssue.Draft(report + new string('x', 40000), null, null, null);
+        check(big.Body.Contains(new string('x', 40000)) && big.Body.Contains("RECENT ACTIONS"), "local review preserves long reports without URL truncation");
 
         // Estimated cleanup space
         check(CleanupEstimate.Size(0) == "0 MB" && CleanupEstimate.Size(500) == "less than 1 MB" && CleanupEstimate.Size(5L << 20) == "5 MB" && CleanupEstimate.Size(3L << 30) == $"{3.0:N1} GB", "sizes read naturally");
         check(CleanupEstimate.Text(0, 0, 0, false).Contains("nothing to remove"), "an empty selection says there's nothing to remove");
+        check(!CleanupEstimate.Text(0, 0, 1, false).Contains("nothing to remove") && CleanupEstimate.Text(0, 0, 0, false, true).Contains("Some entries were skipped"), "partial estimates don't confuse unreadable files with no eligible files");
         string estimate = CleanupEstimate.Text(2L << 30, 1, 1, true);
         check(estimate.Contains("about") && estimate.Contains("1 item.") && estimate.Contains("Recycle Bin") && estimate.Contains("1 task couldn't"), "the estimate says it's approximate and names the Recycle Bin and unmeasured tasks");
 

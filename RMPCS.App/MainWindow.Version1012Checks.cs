@@ -25,7 +25,7 @@ public partial class MainWindow
         ReportProblem_Click(this, new RoutedEventArgs());
         Check(Status.Text.StartsWith("Isolated check", StringComparison.Ordinal), "A problem report is accepted, and isolated checks never read it or open the browser");
         HistoryFiles.ItemsSource = historyItems;
-        Check(ReportProblemHint.Text.Contains("Nothing is sent"), "History says nothing is sent until the user submits on GitHub");
+        Check(ReportProblemHint.Text.Contains("blank GitHub issue"), "History explains that the local draft is not embedded in the link");
 
         // Estimated cleanup space: blank with no file cleanup selected, never measured in isolated checks.
         var plan = SelectedPlan();

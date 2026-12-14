@@ -45,8 +45,25 @@ try
     var nested = Directory.CreateDirectory(Path.Combine(root, "nested")).FullName;
     var child = Make(nested, "child.txt", 10);
     var cleaner = new TempCleaner(new[] { root });
-    var scan = cleaner.Scan(DateTime.UtcNow);
+    var now = DateTime.UtcNow;
+    var scan = cleaner.Scan(now);
     Check(scan.Files.Count == 4 && scan.Bytes == 48, "scan finds only old files including nested files");
+    Check(cleaner.Measure(now) == new CleanupMeasurement(scan.Files.Count, scan.Bytes, scan.Skipped), "totals-only measurement matches preview");
+    using (var cancelled = new CancellationTokenSource())
+    {
+        cancelled.Cancel();
+        bool stopped = false;
+        try { cleaner.Measure(now, cancelled.Token); } catch (OperationCanceledException) { stopped = true; }
+        Check(stopped, "a superseded estimate can stop before walking any files");
+    }
+    using (var duringScan = new CancellationTokenSource())
+    {
+        int visited = 0;
+        var interruptible = new TempCleaner([root], 7, _ => { visited++; duringScan.Cancel(); return true; });
+        bool stopped = false;
+        try { interruptible.Measure(now, duringScan.Token); } catch (OperationCanceledException) { stopped = true; }
+        Check(stopped && visited == 1, "an in-flight estimate stops at the next entry and does not return partial totals");
+    }
     Check(File.Exists(old) && File.Exists(child), "preview does not delete files");
     File.SetLastWriteTimeUtc(changed, DateTime.UtcNow);
     using (var held = new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -74,6 +91,7 @@ try
     {
         Check(!cleaner.Scan(DateTime.UtcNow).Files.Contains(Path.Combine(junction, "outside.txt")), "junction is not traversed");
         Check(new TempCleaner(new[] { junction }).Scan(DateTime.UtcNow).Files.Count == 0, "junction cleanup root rejected");
+        Check(new TempCleaner([junction]).Measure(DateTime.UtcNow) == new CleanupMeasurement(0, 0, 1), "totals-only measurement excludes a junction root");
         Directory.Delete(junction); // Remove the junction itself, never recurse into its target.
     }
     // Advanced all-age cleanup still enforces scope, extension and file protection.

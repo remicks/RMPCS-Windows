@@ -1,6 +1,7 @@
 namespace RMPCS.Core;
 
 public sealed record CleanupPreview(IReadOnlyList<string> Files, long Bytes, int Skipped, DateTime CutoffUtc);
+public sealed record CleanupMeasurement(long Items, long Bytes, int Skipped);
 public sealed record CleanupResult(int Deleted, long Bytes, int Skipped);
 
 // Only the application's fixed temp roots may be supplied in production.
@@ -23,16 +24,29 @@ public sealed class TempCleaner
     public CleanupPreview Scan(DateTime nowUtc)
     {
         var files = new List<string>();
-        long bytes = 0;
-        int skipped = 0;
         var cutoff = nowUtc.AddDays(-minimumAgeDays);
+        var totals = Walk(cutoff, files, CancellationToken.None);
+        return new CleanupPreview(files.AsReadOnly(), totals.Bytes, totals.Skipped, cutoff);
+    }
+
+    // Estimates use the same eligibility rules as preview without retaining the file list.
+    public CleanupMeasurement Measure(DateTime nowUtc, CancellationToken cancel = default) =>
+        Walk(nowUtc.AddDays(-minimumAgeDays), null, cancel);
+
+    private CleanupMeasurement Walk(DateTime cutoff, List<string>? files, CancellationToken cancel)
+    {
+        long bytes = 0, items = 0;
+        int skipped = 0;
+        cancel.ThrowIfCancellationRequested();
         foreach (var root in roots)
         {
+            cancel.ThrowIfCancellationRequested();
             if (!Directory.Exists(root)) continue;
             var pending = new Stack<string>();
             pending.Push(root);
             while (pending.TryPop(out var directory))
             {
+                cancel.ThrowIfCancellationRequested();
                 try
                 {
                     // The directory and all of its ancestors are verified once here. Entries inside it only
@@ -41,8 +55,9 @@ public sealed class TempCleaner
                     // full ancestor walk and handle-based final-path verification before any deletion.
                     if (!IsSafe(directory, root)) { skipped++; continue; }
                     // Attributes, times and size come from the directory read itself (no extra call per entry).
-                    foreach (var entry in new DirectoryInfo(directory).GetFileSystemInfos())
+                    foreach (var entry in new DirectoryInfo(directory).EnumerateFileSystemInfos())
                     {
+                        cancel.ThrowIfCancellationRequested();
                         try
                         {
                             var path = entry.FullName;
@@ -53,8 +68,10 @@ public sealed class TempCleaner
                             if (entry is not FileInfo info) { skipped++; continue; }
                             if (!include(path)) continue;
                             if (info.LastWriteTimeUtc >= cutoff || info.CreationTimeUtc >= cutoff) continue;
-                            files.Add(path);
-                            bytes += info.Length;
+                            var length = info.Length;
+                            files?.Add(path);
+                            items++;
+                            bytes += length;
                         }
                         catch (Exception ex) when (IsFileError(ex)) { skipped++; }
                     }
@@ -62,7 +79,8 @@ public sealed class TempCleaner
                 catch (Exception ex) when (IsFileError(ex)) { skipped++; }
             }
         }
-        return new CleanupPreview(files.AsReadOnly(), bytes, skipped, cutoff);
+        cancel.ThrowIfCancellationRequested();
+        return new CleanupMeasurement(items, bytes, skipped);
     }
 
     public CleanupResult Clean(CleanupPreview preview)

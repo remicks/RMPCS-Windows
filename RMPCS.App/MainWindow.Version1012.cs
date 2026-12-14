@@ -17,6 +17,10 @@ public partial class MainWindow
         TaskPanel.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(CleanupChoice_Changed));
         TaskPanel.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(CleanupChoice_Changed));
         Age.SelectionChanged += (_, _) => QueueCleanupEstimate();
+        CleanupEstimateText.IsVisibleChanged += (_, _) => QueueCleanupEstimate();
+        StateChanged += (_, _) => QueueCleanupEstimate();
+        Closed += (_, _) => CancelCleanupEstimate();
+        cleanupEstimateReady = true;
         ShowAppUpdateHistory(ReadAppUpdateHistory());
     }
 
@@ -29,49 +33,110 @@ public partial class MainWindow
         string report;
         try { report = SessionLog.Read(file.FullName); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { Status.Text = "That report could not be read: " + ex.Message; return; }
-        var url = ProblemIssue.Url(report, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
-        if (!Confirm("Open a GitHub issue for this problem report?\n\nYour browser opens GitHub's new issue form with the report filled in. Your Windows user name and PC name are replaced, but read the text before you submit it.\n\nNothing is sent until you choose Submit on GitHub. You need a GitHub account.", "Open GitHub")) return;
-        OpenLink(url.AbsoluteUri);
-        Status.Text = "GitHub's issue form was opened in your browser. Review the report, then submit it there.";
+        var draft = ProblemIssue.Draft(report, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
+        ShowLocalProblemDraft(draft.Title, draft.Body);
+    }
+
+    private void ShowLocalProblemDraft(string title, string body)
+    {
+        var draft = new Window
+        {
+            Owner = this, Title = "Review problem report locally", ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = Math.Min(760, SystemParameters.WorkArea.Width),
+            Height = Math.Min(620, SystemParameters.WorkArea.Height)
+        };
+        draft.SetResourceReference(BackgroundProperty, "SurfaceBrush");
+        draft.SetResourceReference(ForegroundProperty, "TextBrush");
+        draft.SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(draft);
+        var layout = new DockPanel { Margin = new Thickness(20) };
+        var hint = new TextBlock
+        {
+            Text = "Your Windows user name and PC name were replaced. Check for other private details. The GitHub form opens blank; copy only what you want to share.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12)
+        };
+        DockPanel.SetDock(hint, Dock.Top); layout.Children.Add(hint);
+        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var close = new Button { Content = "Close", IsCancel = true };
+        var open = new Button { Content = "Open blank GitHub issue" };
+        open.Click += (_, _) => OpenLink(ProblemIssue.NewIssueUrl.AbsoluteUri);
+        buttons.Children.Add(close); buttons.Children.Add(open);
+        DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
+        var text = new TextBox
+        {
+            Text = "Suggested issue title: " + title + "\n\n" + body, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        System.Windows.Automation.AutomationProperties.SetName(text, "Local problem report draft");
+        layout.Children.Add(text);
+        draft.Content = layout;
+        draft.ShowDialog();
     }
 
     // Estimated cleanup space
+    private bool cleanupEstimateReady;
     private CancellationTokenSource? estimateStop;
-    private DateTime estimatedUtc = DateTime.MinValue;
-    private readonly Dictionary<(CleanupArea Area, int Days), (DateTime At, long Bytes, long Items)> estimateCache = [];
+    private readonly SemaphoreSlim estimateGate = new(1);
+    private readonly Dictionary<(CleanupArea Area, int Days), (DateTime At, CleanupMeasurement Totals)> estimateCache = [];
     private static readonly TimeSpan EstimateLifetime = TimeSpan.FromMinutes(3);
 
     private void CleanupChoice_Changed(object sender, RoutedEventArgs e) { if (e.OriginalSource is CheckBox) QueueCleanupEstimate(); }
-    private void EstimateOnVisit() { if (DateTime.UtcNow - estimatedUtc > EstimateLifetime) QueueCleanupEstimate(); }
+
+    private void CancelCleanupEstimate() => estimateStop?.Cancel();
 
     private async void QueueCleanupEstimate()
     {
-        if (CleanupEstimateText is null) return;
-        estimateStop?.Cancel();
-        var stop = estimateStop = new CancellationTokenSource();
+        if (!cleanupEstimateReady) return;
+        CancelCleanupEstimate();
+        CleanupEstimateText.Text = "";
+        if (TestMode || busy || !CleanupEstimateText.IsVisible || WindowState == WindowState.Minimized) return;
+
         var plan = SelectedPlan();
         var areas = plan.CleanupAreas().ToArray();
-        if (areas.Length == 0) { CleanupEstimateText.Text = ""; return; }
-        // Only measure what someone is looking at: the estimate waits until the Clean up page is open.
-        if (TestMode || AppPreferences.Pages[Math.Max(0, MainTabs.SelectedIndex)] != "Maintenance") return;
+        if (areas.Length == 0) return;
+        var stop = estimateStop = new CancellationTokenSource();
+        var token = stop.Token;
         CleanupEstimateText.Text = "Estimating space…";
-        try { await Task.Delay(500, stop.Token); } catch (OperationCanceledException) { return; }
-        long bytes = 0, items = 0; int unmeasured = 0;
-        foreach (var area in areas)
+        try
         {
-            if (stop.IsCancellationRequested) return;
-            var key = (area, plan.MinimumAgeDays);
-            if (!estimateCache.TryGetValue(key, out var known) || DateTime.UtcNow - known.At > EstimateLifetime)
+            await Task.Delay(500, token);
+            await estimateGate.WaitAsync(token);
+            try
             {
-                try { var row = await Task.Run(() => CleanupPreviewService.Scan(area, plan.MinimumAgeDays)); known = estimateCache[key] = (DateTime.UtcNow, row.Bytes, row.Files); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or System.Runtime.InteropServices.COMException or InvalidOperationException)
-                { unmeasured++; continue; }
+                long bytes = 0, items = 0;
+                int unmeasured = 0;
+                bool skipped = false;
+                foreach (var area in areas)
+                {
+                    token.ThrowIfCancellationRequested();
+                    int days = area == CleanupArea.RecycleBin ? 0 : plan.MinimumAgeDays;
+                    var key = (area, days);
+                    if (!estimateCache.TryGetValue(key, out var known) || DateTime.UtcNow - known.At > EstimateLifetime)
+                    {
+                        try
+                        {
+                            var totals = await Task.Run(() => CleanupPreviewService.Measure(area, days, token), token);
+                            token.ThrowIfCancellationRequested();
+                            known = estimateCache[key] = (DateTime.UtcNow, totals);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or System.Runtime.InteropServices.COMException or InvalidOperationException)
+                        { unmeasured++; continue; }
+                    }
+                    bytes += known.Totals.Bytes;
+                    items += known.Totals.Items;
+                    skipped |= known.Totals.Skipped > 0;
+                }
+                token.ThrowIfCancellationRequested();
+                CleanupEstimateText.Text = CleanupEstimate.Text(bytes, items, unmeasured, areas.Contains(CleanupArea.RecycleBin), skipped);
             }
-            bytes += known.Bytes; items += known.Items;
+            finally { estimateGate.Release(); }
         }
-        if (stop.IsCancellationRequested) return;
-        estimatedUtc = DateTime.UtcNow;
-        CleanupEstimateText.Text = CleanupEstimate.Text(bytes, items, unmeasured, areas.Contains(CleanupArea.RecycleBin));
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            if (ReferenceEquals(estimateStop, stop)) estimateStop = null;
+            stop.Dispose();
+        }
     }
 
     // Updates started from RMPCS
