@@ -8,7 +8,8 @@ public partial class MainWindow
     private AppStartupState? loadedStartup;
     private bool startInTrayEdited;
     private bool startupRegistrationReviewInProgress;
-    private void StartInTray_Click(object sender, RoutedEventArgs e) => startInTrayEdited = true;
+    private void StartInTray_Click(object sender, RoutedEventArgs e) { startInTrayEdited = true; RefreshStartupPlanPreview(); }
+    private void StartupScope_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => RefreshStartupPlanPreview();
     private void PutStartInTrayChoice()
     {
         if (StartupInTrayChoice is null || startInTrayEdited) return;
@@ -39,7 +40,25 @@ public partial class MainWindow
         StartupInTrayChoice.IsEnabled = !busy;
         if (RepairStartupRegistrationButton is not null)
             RepairStartupRegistrationButton.Visibility = loadedStartup is { } state && NeedsStartupRegistrationReview(state) ? Visibility.Visible : Visibility.Collapsed;
+        RefreshStartupPlanPreview();
     }
+    private void RefreshStartupPlanPreview()
+    {
+        if (StartupPlanPreview is null || WindowsStartupScope is null || StartupInTrayChoice is null) return;
+        if (loadedStartup is not { } current)
+        {
+            StartupPlanPreview.Text = "Current registration is unavailable. No changes can be previewed.";
+            return;
+        }
+        bool enabled = WindowsStartupChoice.IsChecked == true;
+        var scope = WindowsStartupScope.SelectedIndex == 1 ? AppStartupScope.AllUsers : AppStartupScope.CurrentUser;
+        bool? tray = startInTrayEdited ? StartupInTrayChoice.IsChecked == true : preferences.StartInTray;
+        bool changed = WindowsStartupChanged();
+        StartupPlanPreview.Text = StartupRegistrationPreview.Describe(current.UserEnabled, current.GlobalEnabled,
+            current.LegacyTask, current.LegacyEnabled, enabled, scope, tray, current.StartInTray, changed,
+            !changed || scope != AppStartupScope.AllUsers || (!TestMode && admin && TaskSchedulerService.IsInstalled));
+    }
+
     // v1.0.8: part of Save settings. Changes Windows only when the startup choices differ from what Windows has now
     // (or a legacy/duplicate registration needs replacing). Returns a sentence for the save message, or "" when unchanged.
     internal bool WindowsStartupChanged()
@@ -79,9 +98,12 @@ public partial class MainWindow
         {
             var current = AppStartupService.Read();
             if (current != shown) { RefreshAppStartup(); return; }
-            string effect = current.Enabled
-                ? $"Keep Windows startup enabled for {(current.Scope == AppStartupScope.AllUsers ? "all Windows users" : "this Windows user")}, and remove any redundant RMPCS registration."
-                : "Keep Windows startup off and remove the old disabled RMPCS sign-in task.";
+            bool canRegister = !current.Enabled || current.Scope != AppStartupScope.AllUsers ||
+                (admin && TaskSchedulerService.IsInstalled);
+            string effect = StartupRegistrationPreview.Describe(current.UserEnabled, current.GlobalEnabled,
+                current.LegacyTask, current.LegacyEnabled, current.Enabled, current.Scope, preferences.StartInTray,
+                current.StartInTray, registrationChanged: false, canRegisterAllUsers: canRegister, reviewingRepair: true);
+            if (!canRegister) { AppStartupStatus.Text = effect; return; }
             if (!Confirm(effect + "\n\nThis does not change maintenance schedules or your Start in tray preference.", "Review RMPCS startup registration")) return;
             if (busy || WindowsStartupChanged() || startInTrayEdited || AppStartupService.Read() != current)
             {

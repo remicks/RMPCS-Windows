@@ -50,6 +50,26 @@ internal static class Version1012Checks
         var many = Enumerable.Range(0, 60).Aggregate((IReadOnlyList<AppUpdateEntry>)[], (list, i) => AppUpdateHistory.Add(list, new($"App {i}", $"V.{i}", "1", "2"), now));
         check(many.Count == AppUpdateHistory.Kept && AppUpdateHistory.Add(history, new("New", "V.N", "1", "2"), start.AddDays(200)).Count == 1, "history keeps the latest 40 entries from the last 180 days");
 
+        check(SettingsCatalog.Find("start in tray").FirstOrDefault()?.Name == "Start in tray" &&
+            SettingsCatalog.Find("unmatched-synthetic-setting").Count == 0 && SettingsCatalog.Find(" ").Count == 0,
+            "offline settings search prioritizes exact name words and does not guess on empty or unmatched input");
+        string projected = StartupRegistrationPreview.Describe(false, true, false, false, true,
+            AppStartupScope.CurrentUser, true, false, true, true);
+        check(projected.Contains("Other Windows users lose") && projected.Contains("in the tray") && projected.Contains("administrator approval"),
+            "startup preview discloses scope reduction, next sign-in and elevation");
+        string blocked = StartupRegistrationPreview.Describe(false, false, false, false, true,
+            AppStartupScope.AllUsers, null, false, true, false);
+        check(blocked.Contains("not available") && !blocked.Contains("next sign-in, RMPCS requests"),
+            "startup preview never promises a protected all-user registration from a portable copy");
+        string legacy = StartupRegistrationPreview.Describe(false, false, true, true, true,
+            AppStartupScope.CurrentUser, null, true, false, false);
+        check(legacy.Contains("legacy sign-in task") && legacy.Contains("stays as-is") && legacy.Contains("in the tray"),
+            "startup preview preserves legacy sign-in tray behavior without changing registration");
+        string repair = StartupRegistrationPreview.Describe(true, true, true, true, true,
+            AppStartupScope.AllUsers, null, true, false, true, reviewingRepair: true);
+        check(repair.Contains("Current registration: this Windows user, all Windows users, legacy sign-in task") &&
+            repair.Contains("After repair: all Windows users") && repair.Contains("Redundant RMPCS startup entries will be removed"),
+            "registration repair previews current duplicates and the single retained scope, without touching Windows");
         // Settings in Help search
         var tray = HelpCatalog.Search("minimize tray");
         check(tray.Count > 1 && tray[0].Section == "WindowSection" && tray[0].Title.StartsWith(SettingsCatalog.TitlePrefix), "a setting whose name matches is listed first");

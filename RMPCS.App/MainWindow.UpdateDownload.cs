@@ -33,8 +33,9 @@ public partial class MainWindow
         }
         InstallUpdateButton.IsEnabled = updateNewer && !TestMode && !busy && !checkingUpdates;
         InstallUpdateButton.Content = updateNewer ? "Install " + offer!.Tag : "Install update";
-        DownloadStatus.Text = updateNewer ? "An installer is listed. Install verifies the signed manifest and the installer before anything runs." :
-            unavailable is not null ? unavailable + " Use Open matching release to review it." :
+        DownloadStatus.Text = updateNewer ? "Ready to verify: installer and signature metadata are complete. Install verifies the signed manifest and installer before anything runs." :
+            unavailable is not null ? "Install blocked: " + unavailable + " Use Open matching release to review it." :
+            offer is not null && !newer ? "No newer matching release is available to install." :
             "When a newer release is found, Install update verifies it before anything installs.";
 
     }

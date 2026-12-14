@@ -187,9 +187,6 @@ public partial class MainWindow
     // Settings in Help search
     private void HelpOpenSetting_Click(object sender, RoutedEventArgs e)
     {
-        if (HelpResults.SelectedItem is not HelpArticle { Section: string name } || FindName(name) is not Expander section) return;
-        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Settings");
-        section.IsExpanded = true;
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => { section.BringIntoView(); section.Focus(); }));
+        if (HelpResults.SelectedItem is HelpArticle { Section: string name }) ShowCatalogSetting(name);
     }
 }

@@ -57,6 +57,46 @@ public partial class MainWindow
         Check(AppearancePreview().CustomAccent == "#2255AA", "discard rolls back an appearance reset");
         HelpSearch.Text = "accent palette";
         Check(HelpResults.SelectedItem is HelpArticle { Section: "AppearanceSection" }, "offline palette help includes a deep link");
+        SettingsSearchBox.Text = "start in tray";
+        Check(SettingsSearchList.Visibility == Visibility.Visible && SettingsSearchList.SelectedItem is SettingEntry { Name: "Start in tray" },
+            "offline settings search ranks the actual control before description-only matches");
+        InstallationSection.IsExpanded = false;
+        Check(JumpToSelectedSetting() && InstallationSection.IsExpanded && SettingsSearchBox.Text.Length == 0,
+            "search activation opens its precise section and clears transient results");
+        SettingsSearchBox.Text = "unmatched-synthetic-setting";
+        Check(!JumpToSelectedSetting() && SettingsSearchStatus.Text == "No matching settings.", "unmatched settings search cannot jump");
+        SettingsSearchBox.Clear();
+
+        WindowsStartupChoice.IsChecked = true;
+        StartupOptions_Changed(this, e);
+        Check(StartupPlanPreview.Text.Contains("After saving: this Windows user") && StartupPlanPreview.Text.Contains("next sign-in") && loadedStartup is { Enabled: false },
+            "startup preview projects a pending change without changing the loaded registration");
+        WindowsStartupScope.SelectedIndex = 1;
+        Check(StartupPlanPreview.Text.Contains("all Windows users") && StartupPlanPreview.Text.Contains("not available"),
+            "portable fixture previews all-user startup as unavailable");
+        DiscardSettings_Click(this, e);
+        Check(StartupPlanPreview.Text.Contains("After saving: off"), "discard restores the original startup preview");
+
+        var originalRegistration = loadedStartup;
+        loadedStartup = new AppStartupState(true, true, false, true, true);
+        WindowsStartupChoice.IsChecked = true;
+        WindowsStartupScope.SelectedIndex = 1;
+        RefreshStartupPlanPreview();
+        Check(StartupPlanPreview.Text.Contains("this Windows user, all Windows users, legacy sign-in task") &&
+            StartupPlanPreview.Text.Contains("stays as-is until reviewed"), "preview exposes legacy and duplicate registrations without changing them");
+        loadedStartup = originalRegistration;
+        RefreshStartupPlanPreview();
+
+        RecordSuccessfulUpdateCheck(false, DateTimeOffset.Now);
+        Check(UpdateChannelCard.Text.Contains("Stable only") && UpdateLastSuccessCard.Text.Contains("this session") && !UpdateLastSuccessCard.Text.EndsWith("none."),
+            "the update card records a successful check for the saved channel");
+        PreviewUpdatesChoice.IsChecked = true;
+        PreviewUpdateChannel_Click(this, e);
+        Check(UpdateChannelCard.Text.Contains("Pending: Stable + previews") && !preferences.IncludePrereleases,
+            "an uncommitted channel appears as pending and does not replace the saved channel");
+        SavePreferences_Click(this, e);
+        Check(preferences.IncludePrereleases && UpdateLastSuccessCard.Text.EndsWith("none."),
+            "changing saved channel does not borrow the old channel's successful check time");
         Check(!IsVisible, "no window shown");
         return checks;
     }

@@ -153,6 +153,17 @@ public static class SettingsCatalog
         new("Check or repair installed files", "InstallationRepairSection", "RMPCS tools & advanced settings > Installation & repair", "Compares RMPCS's files with its signed list and repairs them."),
     });
 
+    public static IReadOnlyList<SettingEntry> Find(string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return [];
+        string bounded = query!.Length > 128 ? query[..128] : query;
+        var terms = bounded.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(12).ToArray();
+        if (terms.Length == 0) return [];
+        static bool Contains(string text, string term) => text.Contains(term, StringComparison.OrdinalIgnoreCase);
+        return All.Where(s => terms.All(t => Contains(s.Name + " " + s.SectionLabel + " " + s.About, t)))
+            .OrderByDescending(s => terms.All(t => Contains(s.Name, t))).ToArray();
+    }
+
     public static IEnumerable<HelpArticle> Articles => All.Select(s => new HelpArticle(TitlePrefix + s.Name,
         $"Where: Settings > {s.SectionLabel}.\n\n{s.About}\n\nChoose Open this setting to go there. Save settings keeps your changes.", s.Section));
 }
