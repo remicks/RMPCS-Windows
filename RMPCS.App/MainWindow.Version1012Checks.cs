@@ -26,13 +26,27 @@ public partial class MainWindow
         Check(Status.Text.StartsWith("Isolated check", StringComparison.Ordinal), "A problem report is accepted, and isolated checks never read it or open the browser");
         HistoryFiles.ItemsSource = historyItems;
         Check(ReportProblemHint.Text.Contains("blank GitHub issue"), "History explains that the local draft is not embedded in the link");
+        Uri? browserRequest = null;
+        var draft = CreateLocalProblemDraft("Fixture title", "Fixture body", uri => browserRequest = uri);
+        try
+        {
+            var draftPanel = (DockPanel)draft.Content;
+            var body = draftPanel.Children.OfType<TextBox>().Single();
+            var open = draftPanel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Single(b => b.Name == "OpenBlankIssueButton");
+            Check(body.IsReadOnly && body.Text.Contains("Fixture title") && body.Text.Contains("Fixture body") && browserRequest is null,
+                "Creating the draft only displays the report locally");
+            Click(open);
+            Check(browserRequest == ProblemIssue.NewIssueUrl && browserRequest.Query.Length == 0 && browserRequest.Fragment.Length == 0,
+                "The real open button requests a blank issue, without fixture details");
+        }
+        finally { draft.Close(); }
 
         // Estimated cleanup space: blank with no file cleanup selected, never measured in isolated checks.
         var plan = SelectedPlan();
         ApplyPlan(plan with { UserTemp = false, WindowsTemp = false, Prefetch = false, WindowsLogs = false, Thumbnails = false, ErrorArchives = false, CrashDumps = false, RecycleBin = false });
         Check(CleanupEstimateText.Text == "", "No estimate is shown when no file cleanup task is selected");
         ApplyPlan(plan with { UserTemp = true });
-        Check(CleanupEstimateText.Text is "" or not "Estimating space…", "Isolated checks never start a cleanup scan");
+        Check(CleanupEstimateText.Text == "" && estimateStop is null, "Isolated checks never start a cleanup scan");
         ApplyPlan(plan);
 
         // Updates started from RMPCS

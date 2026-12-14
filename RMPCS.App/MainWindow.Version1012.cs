@@ -19,7 +19,7 @@ public partial class MainWindow
         Age.SelectionChanged += (_, _) => QueueCleanupEstimate();
         CleanupEstimateText.IsVisibleChanged += (_, _) => QueueCleanupEstimate();
         StateChanged += (_, _) => QueueCleanupEstimate();
-        Closed += (_, _) => CancelCleanupEstimate();
+        Closed += (_, _) => { cleanupEstimateReady = false; CancelCleanupEstimate(); };
         cleanupEstimateReady = true;
         ShowAppUpdateHistory(ReadAppUpdateHistory());
     }
@@ -34,14 +34,16 @@ public partial class MainWindow
         try { report = SessionLog.Read(file.FullName); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { Status.Text = "That report could not be read: " + ex.Message; return; }
         var draft = ProblemIssue.Draft(report, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
-        ShowLocalProblemDraft(draft.Title, draft.Body);
+        var window = CreateLocalProblemDraft(draft.Title, draft.Body, uri => OpenLink(uri.AbsoluteUri));
+        window.Owner = this;
+        window.ShowDialog();
     }
 
-    private void ShowLocalProblemDraft(string title, string body)
+    private static Window CreateLocalProblemDraft(string title, string body, Action<Uri> openIssue)
     {
         var draft = new Window
         {
-            Owner = this, Title = "Review problem report locally", ShowInTaskbar = false,
+            Title = "Review problem report locally", ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = Math.Min(760, SystemParameters.WorkArea.Width),
             Height = Math.Min(620, SystemParameters.WorkArea.Height)
@@ -58,8 +60,8 @@ public partial class MainWindow
         DockPanel.SetDock(hint, Dock.Top); layout.Children.Add(hint);
         var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         var close = new Button { Content = "Close", IsCancel = true };
-        var open = new Button { Content = "Open blank GitHub issue" };
-        open.Click += (_, _) => OpenLink(ProblemIssue.NewIssueUrl.AbsoluteUri);
+        var open = new Button { Name = "OpenBlankIssueButton", Content = "Open blank GitHub issue" };
+        open.Click += (_, _) => openIssue(ProblemIssue.NewIssueUrl);
         buttons.Children.Add(close); buttons.Children.Add(open);
         DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
         var text = new TextBox
@@ -70,7 +72,7 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(text, "Local problem report draft");
         layout.Children.Add(text);
         draft.Content = layout;
-        draft.ShowDialog();
+        return draft;
     }
 
     // Estimated cleanup space
