@@ -18,6 +18,14 @@ internal static class AppStartupChecks
         check(AppStartupPolicy.CanApply(AppStartupScope.AllUsers, false, false, true, true), "an installed administrator can apply all-user startup");
         check(!AppStartupPolicy.CanApply(AppStartupScope.CurrentUser, true, false, false, true) && !AppStartupPolicy.CanApply(AppStartupScope.CurrentUser, false, true, false, true), "global and legacy-task migrations require administrator rights");
         check(!DesktopPolicy.StartHidden(["--windows-startup"]) && DesktopPolicy.StartHidden(["--windows-startup", "--start-in-tray"]), "Windows startup honors the explicit visible or tray choice");
+        check(DesktopPolicy.StartHidden(["--tray"]) && AppStartupPolicy.IsManualTrayLaunch(["--tray"]) &&
+            !AppStartupPolicy.IsWindowsStartup(["--tray"]) && !AppStartupPolicy.IsManualTrayLaunch(["--scheduled-care", "--tray"]),
+            "manual tray launch is independent of Windows startup and leaves scheduled care arguments untouched");
+        check(DesktopPolicy.StartHidden([], true) && !DesktopPolicy.StartHidden([], false) && !DesktopPolicy.StartHidden([], null),
+            "saved tray preference applies to an ordinary launch, while unspecified preserves visible launch");
+        check(DesktopPolicy.StartHidden(["--windows-startup"], true) && !DesktopPolicy.StartHidden(["--windows-startup", "--start-in-tray"], false) &&
+            !DesktopPolicy.StartHidden(["--scheduled-care"], true) && DesktopPolicy.StartHidden(["--tray"], false),
+            "explicit preference overrides old sign-in flags but never hides special launch modes or disables the manual tray shortcut");
         check(!DesktopPolicy.StartHidden(["--start-in-tray"]) && !DesktopPolicy.StartHidden([]) && DesktopPolicy.StartHidden(["--startup"]), "normal launches remain visible and legacy tray startup remains supported");
         check(AppStartupPolicy.TrayClickHides(true, false) && !AppStartupPolicy.TrayClickHides(false, false) && !AppStartupPolicy.TrayClickHides(true, true), "tray clicks hide visible windows and restore hidden or minimized windows");
         check(!InstallLaunchPolicy.CanRun(false) && InstallLaunchPolicy.CanRun(true), "RMPCS cannot run without administrator access");

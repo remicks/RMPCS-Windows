@@ -308,7 +308,8 @@
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="WindowsStartupChoice" Content="Start Rusty's PC Toolkit with Windows" Click="StartupOptions_Changed" Margin="0,8,0,8"/>
      <TextBlock Text="Start for" Foreground="{DynamicResource MutedBrush}"/>
      <ComboBox x:Name="WindowsStartupScope" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Windows startup scope"><ComboBoxItem Content="This Windows user"/><ComboBoxItem Content="All Windows users (administrator required)"/></ComboBox>
-     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="StartupInTrayChoice" Content="Launch closed to the system tray"/>
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="StartupInTrayChoice" Content="Start in tray" Click="StartInTray_Click"/>
+     <TextBlock Text="Applies to both normal launches and Windows sign-in, even if Windows startup is off. A dash keeps your legacy sign-in-only setting until you click." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock Text="Windows asks for administrator approval at sign-in. Cancelling leaves RMPCS closed. All-user startup requires the installed edition. Save settings applies it. Automatic maintenance is set up on the Schedules page." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock x:Name="AppStartupStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
      <TextBlock x:Name="InstallModeLabel" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>

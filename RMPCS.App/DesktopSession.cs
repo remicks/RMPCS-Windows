@@ -9,13 +9,13 @@ internal sealed class DesktopSession : IDisposable
     private EventWaitHandle? signal;
     private RegisteredWaitHandle? wait;
     public bool IsOwner { get; }
-    public DesktopSession()
+    public DesktopSession(bool activateExisting = true)
     {
         string suffix = WindowsIdentity.GetCurrent().User!.Value + (new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator) ? ".Admin" : ".Standard");
         mutex = new Mutex(true, @"Local\RMPCS.Desktop." + suffix, out bool created);
         IsOwner = created;
         if (created) signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\RMPCS.Open." + suffix);
-        else
+        else if (activateExisting)
         {
             // Another copy may still be creating its signal. Retry briefly; never launch tasks.
             for (int i = 0; i < 10; i++)

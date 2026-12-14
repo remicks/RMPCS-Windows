@@ -137,7 +137,7 @@ public partial class App : Application
             catch (Exception ex) { Dialogs.Show("Windows startup could not be updated for administrator launch. Reapply it in Settings > Installation & automation.\n\n" + ex.Message, "RMPCS startup"); }
             try
             {
-                desktop = new DesktopSession();
+                desktop = new DesktopSession(activateExisting: !AppStartupPolicy.IsManualTrayLaunch(e.Args));
                 if (!desktop.IsOwner) { Shutdown(); return; }
             }
             catch (Exception ex) { Dialogs.Show("RMPCS could not establish its desktop session: " + ex.Message, "RMPCS"); Shutdown(1); return; }
@@ -149,12 +149,12 @@ public partial class App : Application
 #endif
         if (showTray)
         {
-            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray, window.BuildTrayMenuItems, window.ToggleWindowFromTray, checkUpdates: window.CheckUpdatesFromTray, carePaused: window.CarePausedForTray, toggleCarePause: window.ToggleCarePauseFromTray); window.AttachTray(tray); }
+            try { tray = new TrayService(window.ShowFromTray, window.RequestExit, window.NotifyCompletion, window.ToggleOverlayFromTray, window.BuildTrayMenuItems, window.ToggleWindowFromTray, checkUpdates: window.CheckUpdatesFromTray, carePaused: window.CarePausedForTray, toggleCarePause: window.ToggleCarePauseFromTray, canHideWindow: window.CanHideWindowFromTray, openSettings: window.OpenSettingsFromTray); window.AttachTray(tray); }
             catch (Exception ex) { window.TrayUnavailable(); if (traySmoke && e.Args.Length == 2) System.IO.File.WriteAllText(e.Args[1], "Tray creation failed: " + ex); }
         }
         desktop?.Listen(() => Dispatcher.BeginInvoke(window.ShowFromTray));
         window.Closed += (_, _) => Shutdown();
-        if (DesktopPolicy.StartHidden(e.Args) && tray?.Available == true && !test)
+        if (DesktopPolicy.StartHidden(e.Args, window.StartInTrayPreference) && tray?.Available == true && !test)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             window.CheckAdministrator(false);

@@ -11,6 +11,8 @@ internal sealed class TrayService : IDisposable
     private readonly HwndSource source;
     private readonly Action show, exit;
     private readonly Action toggleWindow;
+    private readonly Func<bool>? canHideWindow;
+    private readonly Action? openSettings;
     private readonly Func<uint, bool>? notificationOverride;
     private readonly Action? toggleOverlay, checkUpdates, toggleCarePause;
     private readonly Func<bool?>? carePaused;
@@ -25,11 +27,12 @@ internal sealed class TrayService : IDisposable
     private const int Callback = 0x8001;
     public bool Available => added && !disposed;
     public string Diagnostic { get; private set; } = "Not initialized";
-    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null, Func<IReadOnlyList<Control>>? actions = null, Action? toggleWindow = null, Func<uint, bool>? notificationOverride = null, Action? checkUpdates = null, Func<bool?>? carePaused = null, Action? toggleCarePause = null)
+    public TrayService(Action show, Action exit, Action<RMPCS.Core.CompletionNotice>? completion = null, Action? toggleOverlay = null, Func<IReadOnlyList<Control>>? actions = null, Action? toggleWindow = null, Func<uint, bool>? notificationOverride = null, Action? checkUpdates = null, Func<bool?>? carePaused = null, Action? toggleCarePause = null, Func<bool>? canHideWindow = null, Action? openSettings = null)
     {
         this.carePaused = carePaused; this.toggleCarePause = toggleCarePause;
         this.actions = actions;
         this.show = show; this.exit = exit;
+        this.canHideWindow = canHideWindow; this.openSettings = openSettings;
         this.toggleWindow = toggleWindow ?? show;
         this.notificationOverride = notificationOverride;
         this.toggleOverlay = toggleOverlay;
@@ -103,9 +106,17 @@ internal sealed class TrayService : IDisposable
     internal ContextMenu BuildMenu()
     {
         var menu = new ContextMenu();
-        var open = new MenuItem { Header = "Open RMPCS" }; open.Click += (_, _) => show();
+        bool hide = canHideWindow?.Invoke() == true;
+        var open = new MenuItem { Header = hide ? "Hide RMPCS" : "Open RMPCS" };
+        open.Click += (_, _) => { if (hide) { if (canHideWindow?.Invoke() == true) toggleWindow(); } else show(); };
         var quit = new MenuItem { Header = "Exit RMPCS" }; quit.Click += (_, _) => exit();
         menu.Items.Add(open);
+        if (openSettings is not null)
+        {
+            var settings = new MenuItem { Header = "Settings" };
+            settings.Click += (_, _) => openSettings();
+            menu.Items.Add(settings);
+        }
         if (toggleOverlay is not null) { var overlay = new MenuItem { Header = "Show / hide system overlay" }; overlay.Click += (_, _) => toggleOverlay(); menu.Items.Add(overlay); }
         if (checkUpdates is not null) { var updates = new MenuItem { Header = "Check for updates" }; updates.Click += (_, _) => checkUpdates(); menu.Items.Add(updates); }
         if (toggleCarePause is not null)

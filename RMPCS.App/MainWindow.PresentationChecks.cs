@@ -35,7 +35,7 @@ public partial class MainWindow
         WindowsStartupChoice.IsChecked = true; StartupOptions_Changed(this, new RoutedEventArgs());
         Check(WindowsStartupScope.IsEnabled && StartupInTrayChoice.IsEnabled && WindowsStartupScope.Items.Count == 2, "Startup offers current-user and all-user scope with an independent tray choice");
         WindowsStartupChoice.IsChecked = false; StartupOptions_Changed(this, new RoutedEventArgs());
-        Check(!WindowsStartupScope.IsEnabled && !StartupInTrayChoice.IsEnabled, "Startup details are disabled while Windows startup is off");
+        Check(!WindowsStartupScope.IsEnabled && StartupInTrayChoice.IsEnabled, "Startup scope is disabled while Windows startup is off; Start in tray remains available");
         foreach (string name in FontCatalog.Names)
         {
             preferences = initial with { UiFont = name }; PutAppearanceControls(); ApplyPreferences(); UpdateLayout();
