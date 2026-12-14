@@ -18,7 +18,14 @@ public static class AppStartupPolicy
         Enum.IsDefined(scope) && administrator &&
         (scope != AppStartupScope.AllUsers || installed);
     public static bool IsWindowsStartup(IEnumerable<string> args) => args.Contains("--windows-startup");
-    public static bool StartHidden(IEnumerable<string> args) => args.Contains("--startup") ||
-        IsWindowsStartup(args) && args.Contains("--start-in-tray");
+    public static bool IsManualTrayLaunch(IEnumerable<string> args) => args.SequenceEqual(new[] { "--tray" });
+    public static bool StartHidden(IEnumerable<string> args, bool? startInTray = null)
+    {
+        if (IsManualTrayLaunch(args)) return true;
+        if (!args.Any()) return startInTray == true;
+        if (args.SequenceEqual(new[] { "--startup" })) return startInTray ?? true;
+        if (IsWindowsStartup(args)) return startInTray ?? args.Contains("--start-in-tray");
+        return false;
+    }
     public static bool TrayClickHides(bool visible, bool minimized) => visible && !minimized;
 }

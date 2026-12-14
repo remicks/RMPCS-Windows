@@ -6,6 +6,13 @@ namespace RMPCS.App;
 public partial class MainWindow
 {
     private AppStartupState? loadedStartup;
+    private bool startInTrayEdited;
+    private void StartInTray_Click(object sender, RoutedEventArgs e) => startInTrayEdited = true;
+    private void PutStartInTrayChoice()
+    {
+        if (StartupInTrayChoice is null || startInTrayEdited) return;
+        StartupInTrayChoice.IsChecked = preferences.StartInTray ?? (loadedStartup?.StartInTray == true ? (bool?)null : false);
+    }
     private void RefreshAppStartup()
     {
         if (WindowsStartupChoice is null) return;
@@ -15,10 +22,10 @@ public partial class MainWindow
             loadedStartup = state;
             WindowsStartupChoice.IsChecked = state.Enabled;
             WindowsStartupScope.SelectedIndex = state.Scope == AppStartupScope.AllUsers ? 1 : 0;
-            StartupInTrayChoice.IsChecked = state.StartInTray;
+            PutStartInTrayChoice();
             AppStartupStatus.Text = state.Enabled ? $"On for {(state.GlobalEnabled ? "all Windows users" : "this Windows user")}." : "Windows startup is off.";
-            if (state.LegacyTask) AppStartupStatus.Text += " A previous sign-in task is present; Apply replaces it with this setting.";
-            if (state.UserEnabled && state.GlobalEnabled) AppStartupStatus.Text += " Both scopes are registered; Apply keeps only the selected scope for this user.";
+            if (state.LegacyTask) AppStartupStatus.Text += " A previous sign-in task is present; changing Windows startup replaces it.";
+            if (state.UserEnabled && state.GlobalEnabled) AppStartupStatus.Text += " Both scopes are registered; changing Windows startup keeps only the selected scope for this user.";
             AppStartupStatus.Text += " Windows may also disable startup in Task Manager. Moving a portable copy requires saving startup again.";
         }
         catch (Exception ex) { loadedStartup = null; AppStartupStatus.Text = "Startup status unavailable: " + ex.Message; }
@@ -27,7 +34,8 @@ public partial class MainWindow
     private void StartupOptions_Changed(object sender, RoutedEventArgs e)
     {
         if (WindowsStartupScope is null || StartupInTrayChoice is null) return;
-        WindowsStartupScope.IsEnabled = StartupInTrayChoice.IsEnabled = WindowsStartupChoice.IsChecked == true && !busy;
+        WindowsStartupScope.IsEnabled = WindowsStartupChoice.IsChecked == true && !busy;
+        StartupInTrayChoice.IsEnabled = !busy;
     }
     // v1.0.8: part of Save settings. Changes Windows only when the startup choices differ from what Windows has now
     // (or a legacy/duplicate registration needs replacing). Returns a sentence for the save message, or "" when unchanged.
@@ -37,7 +45,7 @@ public partial class MainWindow
         bool enabled = WindowsStartupChoice.IsChecked == true;
         var scope = WindowsStartupScope.SelectedIndex == 1 ? AppStartupScope.AllUsers : AppStartupScope.CurrentUser;
         if (enabled != state.Enabled) return true;
-        return enabled && (scope != state.Scope || (StartupInTrayChoice.IsChecked == true) != state.StartInTray || state.LegacyTask || state.UserEnabled && state.GlobalEnabled);
+        return enabled && scope != state.Scope;
     }
     private string SaveWindowsStartup()
     {
@@ -46,7 +54,7 @@ public partial class MainWindow
         var scope = WindowsStartupScope.SelectedIndex == 1 ? AppStartupScope.AllUsers : AppStartupScope.CurrentUser;
         try
         {
-            AppStartupService.Apply(enabled, scope, StartupInTrayChoice.IsChecked == true, admin);
+            AppStartupService.Apply(enabled, scope, loadedStartup?.StartInTray == true, admin);
             RefreshAppStartup(); RefreshAutomation();
             return enabled ? " Windows startup is on and applies at the next sign-in." : " Windows startup is off.";
         }
@@ -58,9 +66,21 @@ public partial class MainWindow
         InstallationSection.IsExpanded = true;
         RefreshAppStartup(); UpdateLayout(); WindowsStartupChoice.BringIntoView(); WindowsStartupChoice.Focus();
     }
+    // ShowDialog disables its owner HWND while the dialog runs.
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(IntPtr hwnd);
+    private bool WindowAcceptsTrayNavigation()
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        return handle == IntPtr.Zero || IsWindowEnabled(handle);
+    }
+    internal bool CanHideWindowFromTray() => !busy && WindowAcceptsTrayNavigation() &&
+        AppStartupPolicy.TrayClickHides(IsVisible, WindowState == WindowState.Minimized);
     internal void ToggleWindowFromTray()
     {
-        if (AppStartupPolicy.TrayClickHides(IsVisible, WindowState == WindowState.Minimized)) HideToTray();
+        if (!WindowAcceptsTrayNavigation()) return;
+        if (CanHideWindowFromTray()) HideToTray();
         else ShowFromTray();
     }
 }

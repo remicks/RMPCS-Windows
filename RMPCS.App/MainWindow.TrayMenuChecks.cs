@@ -7,6 +7,44 @@ namespace RMPCS.App;
 
 public partial class MainWindow
 {
+    internal static int VerifyTrayWindowActions()
+    {
+        int count = 0;
+        void Check(bool value, string what)
+        {
+            if (!value) throw new InvalidDataException("Tray window action check failed: " + what);
+            count++;
+        }
+        bool visible = false; int opened = 0, hidden = 0, settingsOpened = 0;
+        using (var fixture = new TrayService(() => opened++, () => { }, toggleWindow: () => hidden++,
+            notificationOverride: _ => true, canHideWindow: () => visible, openSettings: () => settingsOpened++))
+        {
+            MenuItem Item(string title) => fixture.BuildMenu().Items.OfType<MenuItem>().Single(i => Equals(i.Header, title));
+            void Click(MenuItem item) => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Click(Item("Open RMPCS")); Click(Item("Settings"));
+            Check(opened == 1 && settingsOpened == 1, "tray menu opens the window and Settings through separate actions");
+            visible = true;
+            Click(Item("Hide RMPCS"));
+            var stale = Item("Hide RMPCS"); visible = false; Click(stale);
+            Check(hidden == 1, "tray Hide action rechecks state before hiding");
+        }
+        return count;
+    }
+
+    internal int VerifyIndependentTrayPreference()
+    {
+        if (!TestMode) throw new InvalidOperationException("Isolated test session required.");
+        if (!StartupInTrayChoice.IsEnabled || WindowsStartupChoice.IsChecked == true)
+            throw new InvalidDataException("Start in tray must be available with startup off.");
+        StartupInTrayChoice.IsChecked = true;
+        StartInTray_Click(this, new RoutedEventArgs());
+        if (WindowsStartupChanged()) throw new InvalidDataException("Tray preference must not change Windows registration.");
+        SavePreferences_Click(this, new RoutedEventArgs());
+        if (StartInTrayPreference != true || WindowsStartupChoice.IsChecked == true || IsVisible)
+            throw new InvalidDataException("Save must remember Start in tray independently without opening the window.");
+        return 3;
+    }
+
     internal void VerifyTrayMenuUi(string output)
     {
         if (!TestMode) throw new InvalidOperationException("Tray menu checks require an isolated test session.");
@@ -58,13 +96,14 @@ public partial class MainWindow
             TrayMenuEnabledChoice.IsChecked = true; TrayMenuOption_Click(this, new RoutedEventArgs());
             TrayCategoryChoice.SelectedItem = "All actions"; UpdateLayout(); Snapshot("settings");
             int updateChecks = 0;
-            using (var fixture = new TrayService(() => { }, () => { }, toggleOverlay: () => { }, actions: BuildTrayMenuItems, checkUpdates: () => updateChecks++))
+            using (var fixture = new TrayService(() => { }, () => { }, toggleOverlay: () => { }, actions: BuildTrayMenuItems, notificationOverride: _ => true, checkUpdates: () => updateChecks++))
             {
                 var menu = fixture.BuildMenu(); var headers = menu.Items.OfType<MenuItem>().Select(m => m.Header as string).ToArray();
                 Check(headers.Length >= 3 && headers[0] == "Open RMPCS" && headers[1] == "Show / hide system overlay" && headers[2] == "Check for updates" && headers[^1] == "Exit RMPCS", "tray right-click offers Check for updates directly under the system overlay item");
                 menu.Items.OfType<MenuItem>().First(m => m.Header as string == "Check for updates").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Check(updateChecks == 1, "the tray Check for updates item runs the update check");
             }
+            checks += VerifyTrayWindowActions();
             // Ported from RustyLlama: pause item and status icons. In-memory state only; nothing is written.
             bool? fixturePaused = false; int toggles = 0;
             using (var fixture = new TrayService(() => { }, () => { }, toggleOverlay: () => { }, checkUpdates: () => { }, notificationOverride: _ => true,
@@ -98,7 +137,7 @@ public partial class MainWindow
             SetCareRunning(false);
             var withUpdates = new TrayMenuPreferences { Items = [new("app.updates", ""), new("app.settings", "")] }.Normalize();
             var listed = BuildTrayMenuItems(withUpdates).OfType<MenuItem>().Select(m => m.Header as string).ToArray();
-            Check(listed.SequenceEqual(new[] { "RMPCS settings" }), "the optional updates action is not repeated beside the built-in item");
+            Check(listed.Length == 0, "optional Settings and updates actions are not repeated beside the built-in items");
         }
         finally { preferences = initial; PutPreferenceControls(); ApplyPreferences(); TrayMenuSection.IsExpanded = false; }
         File.WriteAllText(output, $"{checks} tray menu UI checks passed. Test session only: no preferences were written and no tray action, program, power or session command was run.\n");

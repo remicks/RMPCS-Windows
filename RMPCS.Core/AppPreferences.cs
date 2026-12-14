@@ -6,6 +6,8 @@ public sealed record AppPreferences
 {
     public bool ShowTechnicalNames { get; init; }
     public bool ExpandTechnicalDetails { get; init; }
+    // Null retains the previous sign-in-only registration without hiding normal launches.
+    public bool? StartInTray { get; init; }
     public bool CloseToTray { get; init; } = true;
     public bool MinimizeToTray { get; init; } = true;
     public bool TrayNotifications { get; init; } = true;

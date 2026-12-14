@@ -19,8 +19,8 @@ public partial class MainWindow
     internal IReadOnlyList<Control> BuildTrayMenuItems() => BuildTrayMenuItems(preferences.TrayMenu);
     internal IReadOnlyList<Control> BuildTrayMenuItems(TrayMenuPreferences menu)
     {
-        // The tray menu always has its own Check for updates item, so the optional action is not repeated.
-        static bool Shown(TrayActionDefinition action) => action.Key != UpdatesAction;
+        // Settings and Check for updates are built in, so saved actions do not duplicate them.
+        static bool Shown(TrayActionDefinition action) => action.Key is not (UpdatesAction or SettingsAction);
         var items = new List<Control>();
         foreach (var node in TrayActions.Layout(menu))
             if (node is TrayMenuAction single) { if (Shown(single.Action)) items.Add(TrayItem(single.Action, menu.ConfirmPower)); }
@@ -32,9 +32,10 @@ public partial class MainWindow
             }
         return items;
     }
-    private const string UpdatesAction = "app.updates";
+    private const string UpdatesAction = "app.updates", SettingsAction = "app.settings";
     // Tray > Check for updates: open the Updates section and run the same check as its button.
     internal void CheckUpdatesFromTray() => RunAppAction(UpdatesAction);
+    internal void OpenSettingsFromTray() { if (WindowAcceptsTrayNavigation()) RunAppAction(SettingsAction); }
     private static string MenuText(string text) => text.Replace("_", "__"); // Underscores are WPF access-key markers.
     private MenuItem TrayItem(TrayActionDefinition action, bool confirmPower)
     {
@@ -74,7 +75,7 @@ public partial class MainWindow
             case "app.filecleanup":Page("FileCleanup");break;
             case "app.diagnostics": Page("Diagnostics"); break;
             case "app.history": Page("History"); break;
-            case "app.settings": Page("Settings"); break;
+            case SettingsAction: Page("Settings"); break;
             case "app.help": Page("Help"); break;
             case "app.updates": ShowFromTray(); ShowUpdates_Click(this, new RoutedEventArgs()); CheckUpdates_Click(this, new RoutedEventArgs()); break;
             case "app.wizard": ShowFromTray(); if (!busy) RunSetupWizard(firstRun: false); break;

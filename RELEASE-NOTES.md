@@ -1,5 +1,5 @@
-RMPCS v1.0.13
+RMPCS v1.0.14
 
-- **Review problem reports before sharing.** History now shows a redacted draft on your PC and opens a blank GitHub issue. No report text is included in the browser link. Review the draft and paste only what you want to share.
-- **Less background work from cleanup estimates.** Estimates keep totals without saving a list of file paths. They cancel when you leave the cleanup view or minimize RMPCS and refresh after maintenance. The estimate identifies when some entries could not be measured.
-- **Updating:** Settings > GitHub updates verifies the signed checksum list before installing.
+- Start in tray works separately from Start with Windows. It applies to a fresh regular launch and sign-in; existing sign-in-only settings stay unchanged until you change the new option.
+- Right-click the tray icon for Settings and context-sensitive Open or Hide. Overlay controls, automatic-care controls, updates, exit and custom actions remain available.
+- Use the optional `RMPCS.exe --tray` shortcut for a one-off tray launch. A running instance stays as it is.

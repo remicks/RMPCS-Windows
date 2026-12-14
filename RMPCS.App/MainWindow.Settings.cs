@@ -11,6 +11,7 @@ namespace RMPCS.App;
 public partial class MainWindow
 {
     private AppPreferences preferences = new();
+    internal bool? StartInTrayPreference => preferences.StartInTray;
     private int? appliedCleanupAge;
     private readonly CancellationTokenSource windowLifetime = new();
     private ReleaseOffer? updateOffer;
@@ -40,6 +41,7 @@ public partial class MainWindow
     private void PutPreferenceControls()
     {
         PutAppearanceControls(); PutSidebarControls(); PutOverlayControls(); PutTrayControls();
+        PutStartInTrayChoice();
         CloseToTrayChoice.IsChecked = preferences.CloseToTray;
         MinimizeToTrayChoice.IsChecked = preferences.MinimizeToTray;
         ShowTaskbarButtonChoice.IsChecked = preferences.ShowTaskbarButton; ConfirmExitChoice.IsChecked = preferences.ConfirmExit; RememberWindowChoice.IsChecked = preferences.RememberWindow;
@@ -74,6 +76,7 @@ public partial class MainWindow
             ThemeMode = AppearancePreview().ThemeMode, AccentName = AppearancePreview().AccentName, CustomAccent = AppearancePreview().CustomAccent,
             UiFont = AppearancePreview().UiFont,
             ShowTechnicalNames=TechnicalNamesChoice.IsChecked==true,ExpandTechnicalDetails=ExpandDetailsChoice.IsChecked==true,
+            StartInTray = startInTrayEdited ? StartupInTrayChoice.IsChecked == true : preferences.StartInTray,
             CloseToTray = CloseToTrayChoice.IsChecked == true, MinimizeToTray = MinimizeToTrayChoice.IsChecked == true,
             ShowTaskbarButton = ShowTaskbarButtonChoice.IsChecked == true, ConfirmExit = ConfirmExitChoice.IsChecked == true, RememberWindow = RememberWindowChoice.IsChecked == true,
             TrayNotifications = TrayNotificationsChoice.IsChecked == true, CheckUpdatesOnLaunch = AutoUpdatesChoice.IsChecked == true,
@@ -87,7 +90,7 @@ public partial class MainWindow
         try
         {
             if (!TestMode) SettingsStore.Save(next);
-            preferences = next; ApplyPreferences();
+            preferences = next; startInTrayEdited = false; ApplyPreferences();
             trayDraft = next.TrayMenu; RefreshTrayLists(); TrayMenuStatus.Text = "Tray menu saved.";
             PreferencesStatus.Text = "Settings saved, including the sidebar and tray menu." + SaveWindowsStartup() + " Startup page and automatic update checks apply at the next launch.";
         }
@@ -99,7 +102,7 @@ public partial class MainWindow
         try
         {
             var defaults = new AppPreferences(); if (!TestMode) SettingsStore.Save(defaults);
-            ResetOverlaySession(); preferences = defaults; PutPreferenceControls(); ApplyPreferences(); PreferencesStatus.Text = "Interface preferences reset. Overlay and automatic update checks are off.";
+            ResetOverlaySession(); preferences = defaults; startInTrayEdited = false; PutPreferenceControls(); ApplyPreferences(); PreferencesStatus.Text = "Interface preferences reset. Overlay and automatic update checks are off.";
         }
         catch { PreferencesStatus.Text = "Preferences could not be reset."; }
     }
