@@ -37,6 +37,7 @@ public partial class MainWindow
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == System.Windows.Input.Key.F1) { MainTabs.SelectedIndex = 6; e.Handled = true; }
+            else if (e.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control && MainTabs.SelectedIndex == Array.IndexOf(AppPreferences.Pages, "Settings")) { SettingsSearchBox.Focus(); SettingsSearchBox.SelectAll(); e.Handled = true; }
             else if (e.Key == System.Windows.Input.Key.OemComma && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control) { MainTabs.SelectedIndex = 5; e.Handled = true; }
         };
         if (warning is not null) Log(warning);
@@ -55,6 +56,7 @@ public partial class MainWindow
         ExpandDetailsChoice.IsChecked=preferences.ExpandTechnicalDetails;
         AutoUpdatesChoice.IsChecked = preferences.CheckUpdatesOnLaunch;
         PreviewUpdatesChoice.IsChecked = preferences.IncludePrereleases;
+        RefreshUpdateReadinessCard();
         StartPageChoice.SelectedValue = preferences.StartPage;
         ActivitySizeChoice.SelectedItem = preferences.ActivityFontSize;
         DefaultAgeChoice.SelectedIndex = preferences.CleanupAgeDays switch { 1 => 0, 30 => 2, _ => 1 };
@@ -95,6 +97,7 @@ public partial class MainWindow
         {
             if (!TestMode) SettingsStore.Save(next);
             preferences = next; startInTrayEdited = false; ApplyPreferences();
+            RefreshStartupPlanPreview();
             trayDraft = next.TrayMenu; RefreshTrayLists(); TrayMenuStatus.Text = "Tray menu saved.";
             PreferencesStatus.Text = "Settings saved, including the sidebar and tray menu." + SaveWindowsStartup() + " Startup page and automatic update checks apply at the next launch.";
         }
@@ -106,7 +109,7 @@ public partial class MainWindow
         try
         {
             var defaults = new AppPreferences(); if (!TestMode) SettingsStore.Save(defaults);
-            ResetOverlaySession(); preferences = defaults; startInTrayEdited = false; PutPreferenceControls(); ApplyPreferences(); PreferencesStatus.Text = "Interface preferences reset. Overlay and automatic update checks are off.";
+            ResetOverlaySession(); preferences = defaults; startInTrayEdited = false; PutPreferenceControls(); ApplyPreferences(); RefreshStartupPlanPreview(); PreferencesStatus.Text = "Interface preferences reset. Overlay and automatic update checks are off.";
         }
         catch { PreferencesStatus.Text = "Preferences could not be reset."; }
     }
@@ -125,6 +128,7 @@ public partial class MainWindow
     }
     private void RefreshUpdateChannel()
     {
+        RefreshUpdateReadinessCard();
         if (!releaseOfferScope.SetChannel(preferences.IncludePrereleases)) return;
         updateOffer = null;
         OpenUpdateButton.IsEnabled = false;
@@ -149,6 +153,7 @@ public partial class MainWindow
             using var client = new HttpClient(handler);
             var result = await new UpdateChecker(client).CheckAsync(AppVersion, includePreview, windowLifetime.Token);
             if (!releaseOfferScope.Accepts(stamp, result.Latest)) return;
+            RecordSuccessfulUpdateCheck(includePreview, DateTimeOffset.Now);
             updateOfferStamp = stamp;
             UpdateStatus.Text = $"{result.Message}\nChecked {DateTime.Now:g} • {(includePreview ? "Stable + preview" : "Stable only")}";
             updateOffer = result.Latest; OpenUpdateButton.IsEnabled = updateOffer is not null; ResetUpdateDownload(result.Latest, result.Newer);

@@ -192,9 +192,18 @@
      <Button Content="Clear activity view" Click="ClearActivity_Click" Margin="0,8,0,10"/>
      <TextBlock Text="Saved logs can contain local paths and command output. Review them before sharing. Search Help for support and troubleshooting." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
     </StackPanel></ScrollViewer></TabItem>
-    <TabItem Header="Settings"><Grid x:Name="SettingsLayout"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <WrapPanel Margin="0,0,0,12" AutomationProperties.Name="Settings categories"><Button Content="_General" Tag="SettingsGeneral" Click="JumpSettings_Click"/><Button Content="_Window &amp; tray" Tag="SettingsWindow" Click="JumpSettings_Click"/><Button Content="_Appearance" Tag="SettingsAppearance" Click="JumpSettings_Click"/><Button Content="_Updates" Tag="SettingsUpdates" Click="JumpSettings_Click"/><Button Content="Ad_vanced" Tag="SettingsAdvanced" Click="JumpSettings_Click"/></WrapPanel>
-     <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="SettingsPanel">
+    <TabItem Header="Settings"><Grid x:Name="SettingsLayout"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <StackPanel Grid.Row="0">
+       <StackPanel Margin="0,0,0,8">
+         <Label Target="{Binding ElementName=SettingsSearchBox}" Content="_Find a setting" Padding="0"/>
+         <TextBox x:Name="SettingsSearchBox" AutomationProperties.Name="Find a setting" ToolTip="Ctrl+F in Settings. Down opens results. Enter jumps to a setting. Escape clears search." TextChanged="SettingsSearch_Changed" PreviewKeyDown="SettingsSearch_KeyDown"/>
+         <TextBlock x:Name="SettingsSearchStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+         <ListBox x:Name="SettingsSearchList" DisplayMemberPath="Name" AutomationProperties.Name="Matching settings" MaxHeight="120" Visibility="Collapsed" PreviewKeyDown="SettingsSearch_KeyDown" MouseDoubleClick="SettingsSearch_DoubleClick"/>
+       </StackPanel>
+     </StackPanel>
+     <WrapPanel Grid.Row="1" Margin="0,0,0,12" AutomationProperties.Name="Settings categories"><Button Content="_General" Tag="SettingsGeneral" Click="JumpSettings_Click"/><Button Content="_Window &amp; tray" Tag="SettingsWindow" Click="JumpSettings_Click"/><Button Content="_Appearance" Tag="SettingsAppearance" Click="JumpSettings_Click"/><Button Content="_Updates" Tag="SettingsUpdates" Click="JumpSettings_Click"/><Button Content="Ad_vanced" Tag="SettingsAdvanced" Click="JumpSettings_Click"/></WrapPanel>
+
+     <ScrollViewer x:Name="SettingsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel x:Name="SettingsPanel">
      <TextBlock Text="SETTINGS" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
      <TextBlock x:Name="VersionLabel" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,16" TextWrapping="Wrap"/>
 
@@ -228,11 +237,12 @@
 
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="WindowsStartupChoice" Content="Start Rusty's PC Toolkit with Windows" Click="StartupOptions_Changed" Margin="0,8,0,8"/>
      <TextBlock Text="Start for" Foreground="{DynamicResource MutedBrush}"/>
-     <ComboBox x:Name="WindowsStartupScope" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Windows startup scope"><ComboBoxItem Content="This Windows user"/><ComboBoxItem Content="All Windows users (administrator required)"/></ComboBox>
+     <ComboBox x:Name="WindowsStartupScope" SelectionChanged="StartupScope_Changed" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Windows startup scope"><ComboBoxItem Content="This Windows user"/><ComboBoxItem Content="All Windows users (administrator required)"/></ComboBox>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="StartupInTrayChoice" Content="Start in tray" Click="StartInTray_Click"/>
      <TextBlock Text="Applies to both normal launches and Windows sign-in, even if Windows startup is off. A dash keeps your legacy sign-in-only setting until you click." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock Text="Windows asks for administrator approval at sign-in. Cancelling leaves RMPCS closed. All-user startup requires the installed edition. Save changes applies it. Automatic maintenance is set up on the Schedules page." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock x:Name="AppStartupStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
+     <Expander Header="Preview next sign-in (read only)" IsExpanded="True"><TextBlock x:Name="StartupPlanPreview" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,6,0,8"/></Expander>
      <Button x:Name="RepairStartupRegistrationButton" Content="Review startup registration…" Click="RepairStartupRegistration_Click" Visibility="Collapsed" Margin="0,0,0,8"/>
 </StackPanel></Expander>
      <TextBlock x:Name="SettingsAppearance" Text="Appearance" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
@@ -256,15 +266,13 @@
      <TextBlock x:Name="SettingsUpdates" Text="Updates" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
      <Expander x:Name="UpdatesSection" Header="Official GitHub releases"><StackPanel>
 <TextBlock x:Name="UpdatesHeading" Text="Review available releases" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
-     <Border Padding="10" Margin="0,0,0,8" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"><StackPanel><TextBlock x:Name="UpdateCurrentVersion" FontWeight="SemiBold"/><TextBlock Text="Checking uses your saved release channel. It never downloads or installs an update." TextWrapping="Wrap"/></StackPanel></Border>
+     <Border Padding="10" Margin="0,0,0,8" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1"><StackPanel><TextBlock x:Name="UpdateCurrentVersion" FontWeight="SemiBold"/><TextBlock x:Name="UpdateChannelCard" TextWrapping="Wrap"/><TextBlock x:Name="UpdateLastSuccessCard" TextWrapping="Wrap"/><TextBlock Text="Checking uses your saved release channel. It never downloads or installs an update." TextWrapping="Wrap"/><TextBlock x:Name="UpdateStatus" AutomationProperties.LiveSetting="Polite" Text="Not checked this session." TextWrapping="Wrap" Margin="0,12,0,10"/><TextBlock x:Name="DownloadStatus" Text="When a newer release is found, Install update downloads it, verifies the signed release checksum list and installer SHA-256, installs it and reopens RMPCS. This is separate from Windows publisher signing. Nothing installs without your OK." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/></StackPanel></Border>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="AutoUpdatesChoice" Content="Check for updates when RMPCS starts"/>
-     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="PreviewUpdatesChoice" Content="Include preview releases"/>
+     <CheckBox Style="{StaticResource SettingSwitch}" x:Name="PreviewUpdatesChoice" Click="PreviewUpdateChannel_Click" Content="Include preview releases"/>
      <TextBlock Text="Automatic checks are off by default and run at most once every 24 hours. Checks contact api.github.com without credentials; no PC reports or logs are sent. Updates are only downloaded and installed when you choose Install update." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,12"/>
      <WrapPanel><Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="CheckUpdates_Click"/><Button Content="All releases" Click="Releases_Click"/></WrapPanel>
-     <TextBlock x:Name="UpdateStatus" AutomationProperties.LiveSetting="Polite" Text="Not checked this session." TextWrapping="Wrap" Margin="0,12,0,10"/>
      <Button x:Name="OpenUpdateButton" Content="Open matching release" IsEnabled="False" Click="OpenUpdate_Click" Margin="0,0,0,10"/>
      <Button x:Name="InstallUpdateButton" Content="Install update" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="InstallUpdate_Click" HorizontalAlignment="Left"/>
-     <TextBlock x:Name="DownloadStatus" Text="When a newer release is found, Install update downloads it, verifies the signed release checksum list and installer SHA-256, installs it and reopens RMPCS. This is separate from Windows publisher signing. Nothing installs without your OK." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/>
      <Expander Header="What changed in this release" Foreground="{DynamicResource MutedBrush}"><TextBox x:Name="UpdateNotes" IsReadOnly="True" TextWrapping="Wrap" Height="200" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"/></Expander>
      </StackPanel></Expander>
      <TextBlock x:Name="SettingsAdvanced" Text="RMPCS tools &amp; advanced settings" Focusable="True" AutomationProperties.HeadingLevel="Level2" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,5"/>
@@ -340,7 +348,7 @@
      <TextBlock x:Name="IntegrityStatus" Text="Not checked yet." TextWrapping="Wrap" Margin="0,4,0,12"/>
      </StackPanel></Expander>
      <Button Content="Reset saved interface defaults…" Click="ResetPreferences_Click"/>
-    </StackPanel></ScrollViewer><Border x:Name="SettingsSaveFooter" Grid.Row="2" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceBrush}" Padding="0,12,0,0" Margin="0,10,0,0"><StackPanel><WrapPanel><Button x:Name="SaveSettingsButton" Content="_Save changes" Style="{StaticResource PrimaryButton}" Click="SavePreferences_Click"/><Button Content="_Discard changes" Click="DiscardSettings_Click"/></WrapPanel><TextBlock x:Name="PreferencesStatus" AutomationProperties.LiveSetting="Polite" Text="Save or discard pending choices. Checks, repairs and exports act separately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="11" MaxHeight="60" Margin="0,6,0,0"/></StackPanel></Border></Grid></TabItem>
+    </StackPanel></ScrollViewer><Border x:Name="SettingsSaveFooter" Grid.Row="3" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource SurfaceBrush}" Padding="0,12,0,0" Margin="0,10,0,0"><StackPanel><WrapPanel><Button x:Name="SaveSettingsButton" Content="_Save changes" Style="{StaticResource PrimaryButton}" Click="SavePreferences_Click"/><Button Content="_Discard changes" Click="DiscardSettings_Click"/></WrapPanel><TextBlock x:Name="PreferencesStatus" AutomationProperties.LiveSetting="Polite" Text="Save or discard pending choices. Checks, repairs and exports act separately." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="11" MaxHeight="60" Margin="0,6,0,0"/></StackPanel></Border></Grid></TabItem>
     <TabItem Header="Help &amp; About"><ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><StackPanel>
      <TextBlock Text="HELP &amp; ABOUT" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"/>
      <TextBlock Text="Rusty's PC Toolkit" FontSize="19" FontWeight="SemiBold" Margin="0,10,0,6"/>

@@ -1,5 +1,5 @@
-RMPCS v1.0.16
+RMPCS v1.0.17
 
-- Space Grotesk joins the bundled family fonts. Defaults and saved choices stay unchanged.
-- Changing release channels clears old update offers. The updater validates package metadata, keeps final hashing off the UI thread, and can reuse a protected verified installer after an interruption.
-- Palette files are checked through the opened file and accept an optional UTF-8 BOM. Duplicate or legacy Windows startup registrations can be reviewed and repaired only with confirmation.
+- The update card distinguishes the saved release channel from a pending change and shows the last successful check for that channel this session. Signed-manifest and installer verification are unchanged.
+- Find Settings offline with Ctrl+F. Use Down to browse matches, Enter to open a result, and Escape to clear search.
+- Preview Windows startup registration before saving or repairing it. See which users are affected and what happens at their next sign-in, without making changes just by previewing.
