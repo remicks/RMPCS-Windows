@@ -30,12 +30,28 @@ internal sealed class UiCheckModes
 
 public partial class App
 {
-    private static readonly string[] EarlyCheckModes = ["--offline-redist-check", "--sensor-package-check", "--monitor-read-check", "--drive-read-check", "--diagnostic-read-check", "--backup-acl-check", "--read-only-check"];
+    private static readonly string[] EarlyCheckModes = ["--unified-settings-ui-check", "--offline-redist-check", "--sensor-package-check", "--monitor-read-check", "--drive-read-check", "--diagnostic-read-check", "--backup-acl-check", "--read-only-check"];
     internal static bool IsDevelopmentCheck(string[] args) => args.Length > 0 && (EarlyCheckModes.Contains(args[0]) || UiCheckModes.Parse(args).Any);
 
     // Read-only checks that finish without opening the main window. Returns true when one ran.
     private async Task<bool> RunEarlyCheckAsync(StartupEventArgs e)
     {
+        if (e.Args is ["--unified-settings-ui-check", string unifiedSettingsReport])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            int exit = 1;
+            try
+            {
+                ThemeManager.Initialize();
+                var window = new MainWindow(testMode: true);
+                try { System.IO.File.WriteAllText(unifiedSettingsReport, $"{window.VerifyUnifiedSettingsUi()} never-shown settings UI checks passed."); }
+                finally { window.Close(); }
+                exit = 0;
+            }
+            catch (Exception ex) { System.IO.File.WriteAllText(unifiedSettingsReport, "Hidden settings checks failed: " + ex.Message); }
+            Shutdown(exit);
+            return true;
+        }
         if(e.Args.Length==3&&e.Args[0]=="--offline-redist-check")
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;

@@ -16,6 +16,7 @@ public static class FamilyPalette
             throw new FormatException("A palette file must be between 1 and 4096 bytes.");
         try
         {
+            if (json.Span.StartsWith("\uFEFF"u8)) json = json[3..];
             using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 2 });
             if (document.RootElement.ValueKind != JsonValueKind.Object)
                 throw new FormatException("Expected a palette object.");

@@ -19,8 +19,11 @@ public static class UpdateHandoff
     }
 
     // Reads and removes the note. Returns what to tell the user, or null when there is nothing to say.
-    public static string? Finish(string path, string current, DateTime nowUtc)
+    public static string? Finish(string path, string current, DateTime nowUtc) => Finish(path, current, nowUtc, out _);
+
+    public static string? Finish(string path, string current, DateTime nowUtc, out bool completed)
     {
+        completed = false;
         UpdateHandoffNote? note;
         try
         {
@@ -32,7 +35,7 @@ public static class UpdateHandoff
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
         if (note is null || !ReleaseVersion.TryParse(note.From, out _) || !ReleaseVersion.TryParse(note.To, out _) ||
             !ReleaseVersion.TryParse(current, out _) || nowUtc - note.StartedUtc > NoteLifetime || note.StartedUtc - nowUtc > TimeSpan.FromMinutes(5)) return null;
-        if (Same(current, note.To)) return $"Updated from {note.From} to {note.To}.";
+        if (Same(current, note.To)) { completed = true; return $"Updated from {note.From} to {note.To}."; }
         if (Same(current, note.From)) return $"The update to {note.To} didn't finish, so RMPCS {note.From} is still installed. Open Settings > GitHub updates and choose Install update to try again.";
         return null;
     }

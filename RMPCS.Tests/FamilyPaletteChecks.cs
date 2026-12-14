@@ -13,6 +13,9 @@ internal static class FamilyPaletteChecks
         }
         const string shared = """{"format":"family-palette","version":1,"accent":"#12aBcD"}""";
         check(FamilyPalette.Parse(Bytes(shared)) == "#12ABCD", "palette interoperability accepts a shared v1 document");
+        const string bom = "\uFEFF";
+        var atLimit = bom + shared + new string(' ', FamilyPalette.MaximumBytes - Bytes(bom + shared).Length);
+        check(FamilyPalette.Parse(Bytes(atLimit)) == "#12ABCD" && Rejected(Bytes(atLimit + " ")), "optional UTF-8 BOM counts toward the palette size limit");
         check(Encoding.UTF8.GetString(FamilyPalette.Export("#12abcd")) ==
             """{"format":"family-palette","version":1,"accent":"#12ABCD"}""", "palette export contains only schema and accent");
         foreach (var bad in new[]

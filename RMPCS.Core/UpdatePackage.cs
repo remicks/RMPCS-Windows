@@ -41,10 +41,19 @@ public static class UpdatePackage
     public static (ReleaseAsset Setup, ReleaseAsset Sums, ReleaseAsset Signature) Select(ReleaseOffer offer)
     {
         string setupName = SetupName(offer.Tag);
-        var setup = offer.Assets?.FirstOrDefault(a => a.Name == setupName) ?? throw new InvalidDataException("This release has no " + setupName + " to download.");
-        var sums = offer.Assets.FirstOrDefault(a => a.Name == SumsName) ?? throw new InvalidDataException("This release has no " + SumsName + " to verify the download against.");
-        var signature = offer.Assets.FirstOrDefault(a => a.Name == UpdateSignature.FileName) ?? throw new InvalidDataException("This release isn't signed for in-app updates, so Install update won't run it.");
-        if (setup.Size is <= 0 or > MaximumSetupBytes) throw new InvalidDataException("The setup file size is outside the supported range.");
+        ReleaseAsset Require(string name, long maximum)
+        {
+            var matches = offer.Assets?.Where(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+            if (matches is not { Length: 1 }) throw new InvalidDataException("This release does not list exactly one " + name + ".");
+            var asset = matches[0];
+            if (!string.Equals(asset.Name, name, StringComparison.Ordinal) || asset.Size <= 0 || asset.Size > maximum ||
+                !string.Equals(asset.Url, AssetUrl(offer.Tag, name), StringComparison.Ordinal))
+                throw new InvalidDataException("The release lists unsupported metadata for " + name + ".");
+            return asset;
+        }
+        var setup = Require(setupName, MaximumSetupBytes);
+        var sums = Require(SumsName, MaximumSumsBytes);
+        var signature = Require(UpdateSignature.FileName, UpdateSignature.MaximumBytes);
         return (setup, sums, signature);
     }
 }

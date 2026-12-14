@@ -24,28 +24,109 @@ public partial class MainWindow
 
     private void ResetUpdateDownload(ReleaseOffer? offer, bool newer)
     {
-        bool listed = newer && offer?.Assets is { Count: > 0 };
-        updateNewer = listed && offer!.Assets!.Any(a => a.Name == UpdateSignature.FileName);
-        InstallUpdateButton.IsEnabled = updateNewer && !TestMode;
+        updateNewer = false;
+        string? unavailable = null;
+        if (newer && offer is not null)
+        {
+            try { _ = UpdatePackage.Select(offer); updateNewer = true; }
+            catch (Exception ex) when (ex is ArgumentException or InvalidDataException) { unavailable = ex.Message; }
+        }
+        InstallUpdateButton.IsEnabled = updateNewer && !TestMode && !busy && !checkingUpdates;
         InstallUpdateButton.Content = updateNewer ? "Install " + offer!.Tag : "Install update";
-        DownloadStatus.Text = updateNewer ? "Choose Install " + offer!.Tag + ". RMPCS downloads and verifies the setup, closes, installs the update with your current shortcut choices and opens again. Your settings are kept." :
-            listed ? "This release isn't signed for in-app updates, so Install update is off. Use Open matching release to install it yourself." :
-            newer ? "This release has no downloadable setup listed. Use Open matching release instead." :
-            "When a newer release is found, Install update downloads it, checks the release's signature and SHA-256 list, installs it and reopens RMPCS. Nothing installs without your OK.";
+        DownloadStatus.Text = updateNewer ? "An installer is listed. Install verifies the signed manifest and the installer before anything runs." :
+            unavailable is not null ? unavailable + " Use Open matching release to review it." :
+            "When a newer release is found, Install update verifies it before anything installs.";
+
+    }
+
+    private void EnsureUpdateCanProceed(ReleaseOffer offer, long stamp)
+    {
+        if (busy) throw new InvalidOperationException("Another task is active. Finish it and choose Install again.");
+        if (!OfferIsCurrent(offer, stamp)) throw new InvalidOperationException("The release channel changed. Check again before installing.");
+    }
+
+    private static FileStream LockUpdateFolder(string root)
+    {
+        string gate = Path.Combine(root, "update.lock");
+        if (!File.Exists(gate))
+        {
+            try { using var created = SensorComponents.CreateProtectedFile(gate); }
+            catch (IOException) when (File.Exists(gate)) { } // Another instance created the same gate.
+        }
+        SensorComponents.AssertProtected(gate);
+        return new FileStream(gate, FileMode.Open, FileAccess.Read, FileShare.None);
+    }
+
+    private static void PruneOlderVerifiedSetups(string managedCache, string current)
+    {
+        const string prefix = "RMPCS-Setup-", suffix = "-x64.exe";
+        try
+        {
+            // Restrict to this updater's protected cache and exact canonical installer names.
+            var others = new List<(string Path, ReleaseVersion Version)>();
+            foreach (string path in Directory.EnumerateFiles(managedCache, "*", SearchOption.TopDirectoryOnly))
+            {
+                string name = Path.GetFileName(path);
+                if (path.Equals(current, StringComparison.OrdinalIgnoreCase) || !name.StartsWith(prefix, StringComparison.Ordinal) ||
+                    !name.EndsWith(suffix, StringComparison.Ordinal) || name.Length <= prefix.Length + suffix.Length) continue;
+                string tag = "v" + name[prefix.Length..^suffix.Length];
+                if (!ReleaseVersion.TryParse(tag, out var version) || UpdatePackage.SetupName(tag) != name) continue;
+                others.Add((path, version));
+            }
+            foreach (var candidate in others.OrderByDescending(x => x.Version).ThenBy(x => x.Path, StringComparer.Ordinal).Skip(1))
+            {
+                try
+                {
+                    SensorComponents.AssertProtected(candidate.Path);
+                    using (var opened = new FileStream(candidate.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                        DiagnosticArchive.ValidateDestination(opened, candidate.Path);
+                    File.Delete(candidate.Path); // Protected namespace, exclusively gated; preserve files still in use.
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+    }
+
+    private static async Task<bool> MatchesHeldSetupAsync(FileStream held, ReleaseAsset setup, string expected, CancellationToken token)
+    {
+        if (held.Length != setup.Size) return false;
+        byte[] digest = await Task.Run(() => SHA256.HashDataAsync(held, token).AsTask(), token);
+        return string.Equals(Convert.ToHexString(digest), expected, StringComparison.OrdinalIgnoreCase);
     }
 
     // Shown once after an update hand-off: "Updated from X to Y", or that the update didn't finish.
     internal void ReportFinishedUpdate()
     {
-        if (TestMode || UpdateHandoff.Finish(UpdateNotePath, AppVersion, DateTime.UtcNow) is not string message) return;
+        if (TestMode || UpdateHandoff.Finish(UpdateNotePath, AppVersion, DateTime.UtcNow, out bool completed) is not string message) return;
         UpdateStatus.Text = Status.Text = message; Log(message);
+        if (!completed) return;
+        // Only a completed hand-off triggers retention; failed or interrupted setup preserves the cache.
+        try
+        {
+            string cache = Path.Combine(UpdatesRoot, "verified-setups");
+            if (!Directory.Exists(cache)) return;
+            SensorComponents.AssertProtected(UpdatesRoot);
+            SensorComponents.AssertProtected(cache);
+            using var gate = LockUpdateFolder(UpdatesRoot);
+            string current = Path.Combine(cache, UpdatePackage.SetupName("v" + AppVersion));
+            if (!File.Exists(current)) return;
+            SensorComponents.AssertProtected(current);
+            using var held = new FileStream(current, FileMode.Open, FileAccess.Read, FileShare.Read);
+            DiagnosticArchive.ValidateDestination(held, current);
+            PruneOlderVerifiedSetups(cache, current);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException) { }
     }
 
     private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (busy || TestMode || checkingUpdates || !updateNewer || updateOffer is not { } offer) return;
+        long stamp = updateOfferStamp;
+        if (!OfferIsCurrent(offer, stamp)) return;
         if (!Confirm($"Install RMPCS {offer.Tag} now?\n\nRMPCS downloads the setup from GitHub, checks it against the release's signed SHA-256 list, closes, installs the update and opens again." +
             (InstalledCopy ? "" : "\n\nThis copy isn't the installed one, so setup installs RMPCS to Program Files.") + "\n\nYour settings and shortcut choices are kept.", "Install update")) return;
+        if (busy || checkingUpdates || !OfferIsCurrent(offer, stamp)) return;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
         string? partial = null; bool closing = false;
         try
@@ -57,51 +138,76 @@ public partial class MainWindow
             var downloader = new UpdateDownloader(client, "RMPCS/" + AppVersion);
             DownloadStatus.Text = "Downloading the release's signed checksum list…";
             byte[] sumBytes = await downloader.FetchBytesAsync(sums.Url, UpdatePackage.MaximumSumsBytes, deadline.Token);
+            EnsureUpdateCanProceed(offer, stamp);
             string sigText = Encoding.ASCII.GetString(await downloader.FetchBytesAsync(signature.Url, UpdateSignature.MaximumBytes, deadline.Token));
             if (!UpdateSignature.Verify(offer.Tag, sumBytes, sigText))
                 throw new InvalidDataException("The release's checksum list isn't signed with the RMPCS release key, so nothing was downloaded or run. Report this on GitHub.");
             Log("Release signature verified for " + offer.Tag + ".");
             var list = UpdatePackage.ParseSums(Encoding.UTF8.GetString(sumBytes));
             if (!list.TryGetValue(setup.Name, out var expected)) throw new InvalidDataException("The release's checksum list does not include " + setup.Name + ".");
+            EnsureUpdateCanProceed(offer, stamp);
             string root = UpdatesRoot;
             SensorComponents.PrepareProtectedFolder(root);
-            foreach (string old in Directory.GetFiles(root, "RMPCS-Setup-*")) File.Delete(old); // only earlier downloads live here
-            partial = Path.Combine(root, setup.Name + ".partial");
-            var progress = new Progress<long>(n => DownloadStatus.Text = $"Downloading {setup.Name}: {n / 1048576d:N1} of {setup.Size / 1048576d:N1} MiB…");
-            string actual;
-            using (var file = SensorComponents.CreateProtectedFile(partial)) { actual = await downloader.DownloadAsync(setup.Url, file, setup.Size, progress, deadline.Token); await file.FlushAsync(deadline.Token); }
-            if (actual != expected) throw new InvalidDataException("The downloaded file does not match the SHA-256 published with the release, so it was deleted and will not be run.");
-            string final = Path.Combine(root, setup.Name);
-            File.Move(partial, final, true); partial = null;
-            Log("Update download verified: " + setup.Name + " (SHA-256 " + actual + ").");
-            if (busy) throw new InvalidOperationException("Another task started while the update downloaded. Finish or stop it, then choose Install again.");
-
-            DownloadStatus.Text = "Verified. Starting setup and closing RMPCS…";
-            // Held open (no writing or deleting) from the final hash until setup has started.
-            using (var held = new FileStream(final, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using var gate = LockUpdateFolder(root);
+            string cache = Path.Combine(root, "verified-setups");
+            SensorComponents.PrepareProtectedFolder(cache);
+            string final = Path.Combine(cache, setup.Name);
+            // Reuse only an exactly matching protected asset, checked against the freshly signed manifest.
+            bool reuse = false;
+            FileStream? held = null;
+            try
             {
-                SensorComponents.AssertProtected(final);
-                if (!string.Equals(Convert.ToHexString(SHA256.HashData(held)), expected, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("The verified setup changed after it was checked, so it will not be run.");
+                if (File.Exists(final))
+                {
+                    SensorComponents.AssertProtected(final);
+                    held = new FileStream(final, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    reuse = await MatchesHeldSetupAsync(held, setup, expected, deadline.Token);
+                }
+                EnsureUpdateCanProceed(offer, stamp);
+                if (!reuse)
+                {
+                    held?.Dispose(); held = null;
+                    partial = Path.Combine(cache, setup.Name + "." + Guid.NewGuid().ToString("N") + ".partial");
+                    var progress = new Progress<long>(n => { if (OfferIsCurrent(offer, stamp)) DownloadStatus.Text = $"Downloading {setup.Name}: {n / 1048576d:N1} of {setup.Size / 1048576d:N1} MiB."; });
+                    using (var file = SensorComponents.CreateProtectedFile(partial))
+                    {
+                        string actual = await downloader.DownloadAsync(setup.Url, file, setup.Size, progress, deadline.Token);
+                        await file.FlushAsync(deadline.Token);
+                        if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidDataException("The downloaded file does not match the signed SHA-256; it will not be run.");
+                    }
+                    // Cache only the signed, hash-matching artifact before checking for maintenance again.
+                    File.Move(partial, final, true); partial = null;
+                    EnsureUpdateCanProceed(offer, stamp);
+                    SensorComponents.AssertProtected(final);
+                    held = new FileStream(final, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    if (!await MatchesHeldSetupAsync(held, setup, expected, deadline.Token))
+                        throw new InvalidDataException("The setup changed after verification; it will not be run.");
+                }
+                // Still hold the exact verified file. Awaited I/O may have allowed another operation or channel change.
+                EnsureUpdateCanProceed(offer, stamp);
+                deadline.Token.ThrowIfCancellationRequested();
+                DownloadStatus.Text = "Verified. Starting setup and closing RMPCS.";
                 try { AppData.Ensure(); UpdateHandoff.Write(UpdateNotePath, AppVersion, offer.Tag.TrimStart('v'), DateTime.UtcNow); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("Update note not saved (the update still runs): " + ex.Message); }
                 using var process = Process.Start(new ProcessStartInfo(final, UpdateHandoff.SetupArgument) { UseShellExecute = true, WorkingDirectory = root })
                     ?? throw new IOException("Setup did not start.");
             }
+            finally { held?.Dispose(); }
             Log("Started verified setup " + setup.Name + " to update RMPCS; closing.");
             closing = true; skipExitConfirmation = true; RequestExit(); // the install confirmation already covered closing RMPCS
         }
-        catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested) DownloadStatus.Text = "The download took too long and was stopped. Nothing was installed. Try again or use Open matching release."; }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { DownloadStatus.Text = "Setup was cancelled at the Windows permission prompt. Nothing was installed."; }
+        catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested && OfferIsCurrent(offer, stamp)) DownloadStatus.Text = "The download took too long and was stopped. Nothing was installed. Try again or use Open matching release."; }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { if (OfferIsCurrent(offer, stamp)) DownloadStatus.Text = "Setup was cancelled at the Windows permission prompt. Nothing was installed."; }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or Win32Exception)
-        { DownloadStatus.Text = "Update not installed: " + ex.Message + " You can still use Open matching release."; }
+        { if (OfferIsCurrent(offer, stamp)) DownloadStatus.Text = "Update not installed: " + ex.Message + " You can still use Open matching release."; }
         finally
         {
             if (partial is not null) try { File.Delete(partial); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             if (!closing)
             {
                 try { File.Delete(UpdateNotePath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-                checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer;
+                checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer && !busy;
             }
         }
     }

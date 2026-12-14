@@ -51,6 +51,7 @@ Check-Exe $checkExe @('--diagnostic-read-check',('"'+(Join-Path $release 'diagno
 Check-Exe $checkExe @('--theme-ui-check',('"'+(Join-Path $release 'theme-ui-check.txt')+'"'))
 Check-Exe $checkExe @('--sidebar-ui-check',('"'+(Join-Path $release 'sidebar-ui-check.txt')+'"'))
 Check-Exe $checkExe @('--presentation-ui-check',('"'+(Join-Path $release 'presentation-ui-check.txt')+'"'))
+Check-Exe $checkExe @('--unified-settings-ui-check',('"'+(Join-Path $release 'unified-settings-ui-check.txt')+'"'))
 Check-Exe $checkExe @('--setup-wizard-ui-check',('"'+(Join-Path $release 'setup-wizard-ui-check.txt')+'"'))
 Check-Exe $checkExe @('--tray-menu-ui-check',('"'+(Join-Path $release 'tray-menu-ui-check.txt')+'"'))
 Check-Exe $checkExe @('--file-tools-ui-check',('"'+(Join-Path $release 'file-tools-ui-check.txt')+'"'))
