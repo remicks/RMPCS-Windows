@@ -67,7 +67,7 @@ db.Row("Directory", "VENDORFOLDER", "ProgramFiles64Folder", "DEGENE~1|Degenerate
 db.Row("Directory", "INSTALLFOLDER", "VENDORFOLDER", "RMPCS");
 db.Row("Directory", "ProgramMenuFolder", "TARGETDIR", ".");
 db.Row("Directory", "DesktopFolder", "TARGETDIR", ".");
-db.Row("Directory", "MENUFOLDER", "ProgramMenuFolder", "RMPCS");
+db.Row("Directory", "MENUFOLDER", "ProgramMenuFolder", "DEGENA~1|Degenerate Apps");
 db.Row("Directory", "SystemFolder", "TARGETDIR", ".");
 db.Row("Directory", "System64Folder", "TARGETDIR", ".");
 db.Row("Feature", "Main", null, "RMPCS", "PC maintenance toolkit", 1, 1, "INSTALLFOLDER", 0);
@@ -114,13 +114,16 @@ foreach (var (property, valueName) in new[] { ("CREATE_DESKTOP", "Desktop"), ("C
 foreach (var (id, folder, property) in new[] { ("StartMenu", "MENUFOLDER", "CREATE_STARTMENU"), ("Desktop", "DesktopFolder", "CREATE_DESKTOP") })
 {
     string component = "Shortcut" + id, marker = "Marker" + id;
-    var componentGuid = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("RMPCS.Shortcut.v2/" + id))[..16]);
+    // The relocated link is a new MSI component. Keep unchanged Desktop ownership and option values.
+    string identity = id == "StartMenu" ? "RMPCS.Shortcut.v3/DegenerateApps/StartMenu" : "RMPCS.Shortcut.v2/" + id;
+    string markerName = id == "StartMenu" ? "FamilyStartMenu" : id;
+    var componentGuid = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(identity))[..16]);
     db.Row("Component", component, componentGuid.ToString("B").ToUpperInvariant(), "INSTALLFOLDER", 324, property + " = \"1\"", marker);
-    db.Row("Registry", marker, 2, optionKey + @"\ShortcutMarkers", id, "1", component);
+    db.Row("Registry", marker, 2, optionKey + @"\ShortcutMarkers", markerName, "1", component);
     db.Row("FeatureComponents", "Main", component);
     db.Row("Shortcut", id, folder, "RMPCS|Rusty\u0027s PC Toolkit", component, $"[#F{exeIndex:0000}]", null, "Rusty's PC maintenance toolkit", null, "RMPCS.ico", 0, 1, "INSTALLFOLDER");
 }
-db.Row("RemoveFile", "MenuDirectory", "ShortcutStartMenu", null, "MENUFOLDER", 2);
+// No RemoveFile row for the shared Start menu folder. MSI removes only its owned link.
 db.Row("RemoveFile", "InstallDirectory", exeComponent, null, "INSTALLFOLDER", 2);
 db.Row("RemoveFile", "VendorDirectory", exeComponent, null, "VENDORFOLDER", 2);
 // RMPCS is published self-contained (its own .NET runtime ships in INSTALLFOLDER), so no shared-runtime
