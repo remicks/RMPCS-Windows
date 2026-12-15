@@ -43,3 +43,14 @@ jobs:
       - name: Build packages and run self-checks (nothing is published)
         shell: pwsh
         run: ./Build-Release.ps1
+      - name: Check out fixed v1.0.17 upgrade baseline
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 7356ea159b21d8ca8fd8883c39dbbd42aaa5867a
+          path: .upgrade-baseline
+          persist-credentials: false
+      - name: Test old-to-new MSI upgrade on hosted Windows
+        shell: pwsh
+        run: |
+          $version = (Get-Content release-version.txt -Raw).Trim()
+          ./Installer/Test-HostedUpgrade.ps1 -Baseline .upgrade-baseline -Candidate "artifacts/v$version/RMPCS-Setup-$version-x64.msi" -Version $version

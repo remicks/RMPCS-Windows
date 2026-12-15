@@ -18,6 +18,25 @@ static class InstallerAudit
         PackageVersion.Parse(version);
         var properties = db.Query("SELECT `Property`,`Value` FROM `Property`").ToDictionary(r => r[0], r => r[1]);
         check(properties["ProductVersion"] == version && properties["UpgradeCode"] == PackageVersion.UpgradeCode && Guid.TryParse(properties["ProductCode"], out _), "release version and upgrade-family identity are correct");
+        var group = db.Query("SELECT `Directory_Parent`,`DefaultDir` FROM `Directory` WHERE `Directory`='MENUFOLDER'").Single();
+        check(properties["ALLUSERS"] == "1" && group.SequenceEqual(new[] { "ProgramMenuFolder", "DEGENA~1|Degenerate Apps" }), "Start Menu link uses the shared Degenerate Apps group");
+        var shortcuts = db.Query("SELECT `Shortcut`,`Directory_`,`Component_`,`Target`,`WkDir` FROM `Shortcut`");
+        var link = shortcuts.Single(row => row[0] == "StartMenu");
+        var desktop = shortcuts.Single(row => row[0] == "Desktop");
+        check(link[1] == "MENUFOLDER" && link[2] == "ShortcutStartMenu" && link[3].StartsWith("[#F", StringComparison.Ordinal) &&
+            link[4] == "INSTALLFOLDER" && desktop[1] == "DesktopFolder" && desktop[3] == link[3],
+            "Start Menu and Desktop target the same installed RMPCS file; only Start Menu placement changes");
+        var components = db.Query("SELECT `Component`,`ComponentId`,`Condition`,`KeyPath` FROM `Component`");
+        string Id(string seed) => new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(seed))[..16]).ToString("B").ToUpperInvariant();
+        var startComponent = components.Single(row => row[0] == "ShortcutStartMenu");
+        var desktopComponent = components.Single(row => row[0] == "ShortcutDesktop");
+        var marker = db.Query("SELECT `Name` FROM `Registry` WHERE `Registry`='MarkerStartMenu'").Single();
+        check(startComponent[1] == Id("RMPCS.Shortcut.v3/DegenerateApps/StartMenu") && startComponent[1] != Id("RMPCS.Shortcut.v2/StartMenu") &&
+            startComponent[2] == "CREATE_STARTMENU = \"1\"" && startComponent[3] == "MarkerStartMenu" && marker[0] == "FamilyStartMenu" &&
+            desktopComponent[1] == Id("RMPCS.Shortcut.v2/Desktop") && desktopComponent[2] == "CREATE_DESKTOP = \"1\"",
+            "the moved shortcut has separate MSI ownership and still honors the installed choices");
+        check(db.Query("SELECT `DirProperty` FROM `RemoveFile`").All(row => row[0] != "MENUFOLDER" && row[0] != "ProgramMenuFolder"),
+            "no shared Start Menu folder removal is authored");
         var upgrades = db.Query("SELECT `UpgradeCode`,`VersionMin`,`VersionMax`,`Language`,`Attributes`,`Remove`,`ActionProperty` FROM `Upgrade`");
         check(upgrades.Count == 2 && upgrades.Single(r => r[6] == "OLDPRODUCTS").SequenceEqual(new[] { PackageVersion.UpgradeCode, "0.0.0", version, "1033", "257", "", "OLDPRODUCTS" }), "older-version detection includes legacy packages and excludes the current release");
         check(upgrades.Single(r => r[6] == "NEWERFOUND").SequenceEqual(new[] { PackageVersion.UpgradeCode, version, "", "1033", "258", "", "NEWERFOUND" }), "same/newer detection starts at the actual release version");
@@ -32,7 +51,7 @@ static class InstallerAudit
         var ui = db.Query("SELECT `Action`,`Condition`,`Sequence` FROM `InstallUISequence`").ToDictionary(r => r[0]);
         int Position(Dictionary<string,string[]> rows, string key) => int.Parse(rows[key][2]);
         check(Position(execute,"FindRelatedProducts") < Position(execute,"LaunchConditions") && Position(ui,"FindRelatedProducts") < Position(ui,"LaunchConditions"), "related versions are detected before launch conditions in interactive and silent installs");
-        check(Position(execute,"InstallInitialize") < Position(execute,"RemoveExistingProducts") && Position(execute,"RemoveExistingProducts") < Position(execute,"ProcessComponents") && Position(execute,"InstallFiles") < Position(execute,"InstallFinalize"), "major-upgrade removal is inside the rollback transaction before new components are processed");
+        check(Position(execute,"InstallInitialize") < Position(execute,"RemoveExistingProducts") && Position(execute,"RemoveExistingProducts") < Position(execute,"ProcessComponents") && Position(execute,"RemoveExistingProducts") < Position(execute,"CreateShortcuts") && Position(execute,"InstallFiles") < Position(execute,"InstallFinalize"), "major-upgrade removal is inside the rollback transaction before new components are processed");
         check(!execute.ContainsKey("DisableRollback") && !execute.ContainsKey("ForceReboot") && !execute.ContainsKey("ScheduleReboot"), "MSI rollback is enabled and no automatic restart action is authored");
         check(ui["MaintenanceDlg"][1] == "Installed AND NOT REMOVE AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE" && Position(ui,"MaintenanceDlg") < Position(ui,"CostInitialize"), "same-product repair/remove choices are made before costing");
         check(ui["RemoveDlg"][1] == "Installed AND REMOVE~=\"ALL\" AND NOT UPGRADINGPRODUCTCODE" && db.Query("SELECT `Control_First`,`Control_Default`,`Control_Cancel` FROM `Dialog` WHERE `Dialog`='RemoveDlg'").Single().All(v=>v=="Cancel"), "removal requires an explicit request with Cancel focused, default and Escape action");
@@ -88,6 +107,8 @@ static class InstallerAudit
             ("stale-welcome-version", "UPDATE `Dialog` SET `Title`='RMPCS 0.9.2 Setup' WHERE `Dialog`='WelcomeDlg'"),
             ("missing-downgrade-guard", "DELETE FROM `LaunchCondition` WHERE `Condition`='Installed OR NOT NEWERFOUND'"),
             ("stale-runtime-prerequisite", "INSERT INTO `LaunchCondition` (`Condition`,`Description`) VALUES ('Installed OR DOTNETDESKTOP10','Stale shared-runtime prerequisite fixture')"),
+            ("wrong-start-menu-group", "UPDATE `Directory` SET `DefaultDir`='RMPCS' WHERE `Directory`='MENUFOLDER'"),
+            ("destructive-shared-menu-cleanup", "UPDATE `RemoveFile` SET `DirProperty`='MENUFOLDER' WHERE `FileKey`='InstallDirectory'"),
             ("unsafe-upgrade-removal", "UPDATE `InstallExecuteSequence` SET `Sequence`=1499 WHERE `Action`='RemoveExistingProducts'"),
             ("repair-removes-app", "UPDATE `InstallUISequence` SET `Condition`='Installed AND NOT REINSTALL' WHERE `Action`='RemoveDlg'")
         };
