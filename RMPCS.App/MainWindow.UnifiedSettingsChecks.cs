@@ -67,17 +67,13 @@ public partial class MainWindow
                 AppearanceSection.IsExpanded=true;
                 var root=(FrameworkElement)Content;
                 var size=new Size(1180,760);
+                root.Width=size.Width;root.Height=size.Height;
                 root.Measure(size);root.Arrange(new Rect(size));root.UpdateLayout();
-                SettingsScroll.ScrollToVerticalOffset(SettingsScroll.VerticalOffset+AppearanceSection.TranslatePoint(new Point(),SettingsScroll).Y-8);
+                double offset=AppearanceSample.TranslatePoint(new Point(),SettingsScroll).Y;
+                SettingsScroll.ScrollToVerticalOffset(Math.Max(0,SettingsScroll.VerticalOffset+offset-168));
                 root.UpdateLayout();
                 var image=new System.Windows.Media.Imaging.RenderTargetBitmap(1180,760,96,96,System.Windows.Media.PixelFormats.Pbgra32);
-                var visual=new System.Windows.Media.DrawingVisual();
-                using(var draw=visual.RenderOpen())
-                {
-                    draw.DrawRectangle(Background,null,new Rect(size));
-                    draw.DrawRectangle(new System.Windows.Media.VisualBrush(root){Stretch=System.Windows.Media.Stretch.Fill},null,new Rect(size));
-                }
-                image.Render(visual);
+                image.Render(root);
                 var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
                 png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
                 string file=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(fixturePath))!,

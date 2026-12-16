@@ -25,8 +25,11 @@ namespace RMPCS.Bootstrap
         private static readonly Regex CanonicalDrivePath=new Regex(@"\A[A-Za-z]:\\[^\r\n""]+\z",RegexOptions.CultureInvariant);
         private static readonly Regex Record=new Regex(@"\A([0-9a-f]{64})  ([A-Za-z0-9][A-Za-z0-9._ -]*)\z",RegexOptions.CultureInvariant);
 
+        private static bool Reserved(string arg,string flag)
+        { return String.Equals(arg,flag,StringComparison.OrdinalIgnoreCase)||arg.StartsWith(flag+"=",StringComparison.OrdinalIgnoreCase); }
+
         internal static bool IsQuietRequest(string[] args)
-        { foreach(string arg in args)if(String.Equals(arg,Flag,StringComparison.OrdinalIgnoreCase)||String.Equals(arg,"--expected-install-dir",StringComparison.OrdinalIgnoreCase)||String.Equals(arg,"--expected-installed-version",StringComparison.OrdinalIgnoreCase))return true;return false; }
+        { foreach(string arg in args)if(Reserved(arg,Flag)||Reserved(arg,"--expected-install-dir")||Reserved(arg,"--expected-installed-version"))return true;return false; }
 
         internal static bool TryParse(string[] args,string root,out string folder)
         {
@@ -171,6 +174,8 @@ namespace RMPCS.Bootstrap
             foreach(string bad in new[]{@"C:Program Files\Degenerates Inc\RMPCS",@"C:\Program Files\Degenerates Inc\.\RMPCS",path+"\\",@"\\host\share\RMPCS",path+"\n",path+"\""})
             {valid[2]=bad;check(!TryParse(valid,path,out parsed));}
             valid[2]=path;valid[4]="2.0.2";check(!TryParse(valid,path,out parsed));
+            foreach(string malformed in new[]{Flag+"=true","--QUIET-UPDATE-ONLY=0","--expected-install-dir="+path,"--EXPECTED-INSTALLED-VERSION=2.0.3"})
+                check(IsQuietRequest(new[]{malformed})&&!TryParse(new[]{malformed},path,out parsed));
             check(!IsQuietRequest(new[]{"--update"})&&Properties.Contains("REBOOT=ReallySuppress")&&!Properties.Contains("REINSTALL"));
             foreach(int code in new[]{0,1603,1618,3010,1223})check(NormalizeExit(code)==code);
             foreach(int code in new[]{1641,1602,1605,1619})check(NormalizeExit(code)==1603);

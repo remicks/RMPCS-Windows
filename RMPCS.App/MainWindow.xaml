@@ -17,7 +17,7 @@
    <Grid><Border x:Name="Header" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="11,4" Margin="0,0,0,1"><ContentPresenter x:Name="PART_Header" ContentSource="Header"/></Border><Border x:Name="Bar" Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/></Grid>
    <ItemsPresenter x:Name="Children"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="False"><Setter TargetName="Children" Property="Visibility" Value="Collapsed"/></Trigger><Trigger Property="HasItems" Value="True"><Setter Property="Focusable" Value="False"/><Setter Property="Cursor" Value="Arrow"/><Setter TargetName="Header" Property="Padding" Value="0"/><Setter TargetName="Header" Property="Margin" Value="0"/></Trigger><MultiTrigger><MultiTrigger.Conditions><Condition SourceName="Header" Property="IsMouseOver" Value="True"/><Condition Property="HasItems" Value="False"/></MultiTrigger.Conditions><Setter TargetName="Header" Property="Background" Value="{DynamicResource HoverBrush}"/></MultiTrigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Header" Property="Background" Value="{DynamicResource SelectionBrush}"/><Setter TargetName="Header" Property="TextElement.Foreground" Value="{DynamicResource SelectedTextBrush}"/><Setter TargetName="Header" Property="TextElement.FontWeight" Value="SemiBold"/><Setter TargetName="Bar" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Header" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
  </Window.Resources>
- <Grid>
+ <Grid Background="{DynamicResource WindowBrush}">
  <Border Background="{DynamicResource WallpaperBrush}" IsHitTestVisible="False" Focusable="False"/>
  <Grid x:Name="RootLayout" Margin="26">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -197,7 +197,7 @@
     <TabItem Header="Settings"><Grid x:Name="SettingsLayout"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <StackPanel Grid.Row="0">
        <StackPanel Margin="0,0,0,8">
-         <Label Target="{Binding ElementName=SettingsSearchBox}" Content="_Find a setting" Padding="0"/>
+         <Label Target="{Binding ElementName=SettingsSearchBox}" Content="_Find a setting" Foreground="{DynamicResource TextBrush}" Padding="0"/>
          <TextBox x:Name="SettingsSearchBox" AutomationProperties.Name="Find a setting" ToolTip="Ctrl+F in Settings. Down opens results. Enter jumps to a setting. Escape clears search." TextChanged="SettingsSearch_Changed" PreviewKeyDown="SettingsSearch_KeyDown"/>
          <TextBlock x:Name="SettingsSearchStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
          <ListBox x:Name="SettingsSearchList" DisplayMemberPath="Name" AutomationProperties.Name="Matching settings" MaxHeight="120" Visibility="Collapsed" PreviewKeyDown="SettingsSearch_KeyDown" MouseDoubleClick="SettingsSearch_DoubleClick"/>
