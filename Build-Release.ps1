@@ -104,6 +104,6 @@ New-Item -ItemType Directory -Force -Path (Join-Path $source '.github\scripts') 
 Get-ChildItem .github\scripts -File | Copy-Item -Destination (Join-Path $source '.github\scripts') -Force
 $fullZip=Join-Path $PSScriptRoot ('artifacts\RMPCS-v'+$version+'.zip')
 Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $fullZip -Force
-$files=@($setup,$offlineSetup,$portableZip,$offlineZip,$iconsZip,$fullZip,(Join-Path $PSScriptRoot 'RUNTIMES.md'))
+$files=@($setup,$offlineSetup,$portableZip,$offlineZip,$iconsZip,$fullZip,(Join-Path $PSScriptRoot 'RUNTIMES.md'),$fileList)
 $files | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_) } | Set-Content -LiteralPath (Join-Path $release 'SHA256SUMS.txt') -Encoding ascii
 Write-Output ('Packaged RMPCS '+$version+'. No runtime installation, startup registration or maintenance performed.')

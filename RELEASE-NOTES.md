@@ -1,5 +1,6 @@
-RMPCS v2.0.1
+RMPCS v2.0.2
 
+- **Signed installed-file inventory.** The release includes the exact inventory shipped inside both Setup variants. Verified launchers can check the installed files against the signed release without downloading either Setup executable.
 - **Update history stays accurate.** "Updates started from RMPCS" changes only after WinGet finishes its report. A failed, refused or unreadable check no longer marks waiting apps as Updated, and apps WinGet lists only for explicit targeting stay pending.
 - **Start in tray shows your previous setting.** If you used the older sign-in-only tray option, the switch shows a dash and says so.
 - **Screen readers hear the cleanup estimate** and are told when it's ready.
