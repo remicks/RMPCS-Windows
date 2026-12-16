@@ -101,6 +101,12 @@ public static class UninstallCommand
 
 public sealed record WingetUpdate(string Name, string Id, string Installed, string Available);
 
+// A whole "winget list --upgrade-available" report. Rows and Skipped are the first table, whose packages can be
+// started from RMPCS. Listed and ListedSkipped cover every table, including packages that need explicit targeting.
+// Complete is true only when WinGet printed a table or its own empty-report message, and nothing was cut off:
+// an error, a timeout, an agreement prompt or unexpected text says nothing about which apps were updated.
+public sealed record WingetReadout(IReadOnlyList<WingetUpdate> Rows, int Skipped, IReadOnlyList<WingetUpdate> Listed, int ListedSkipped, bool Complete);
+
 // Reads the table printed by "winget list --upgrade-available". Rows whose package identifier can't be
 // read exactly (truncated, misaligned or unexpected characters) are skipped rather than guessed.
 public static class WingetReport
@@ -108,30 +114,46 @@ public static class WingetReport
     private static readonly Regex IdPattern = new(@"^[A-Za-z0-9][A-Za-z0-9._+\-]{0,127}$", RegexOptions.CultureInvariant);
     public static bool ValidId(string id) => IdPattern.IsMatch(id);
 
-    public static (IReadOnlyList<WingetUpdate> Rows, int Skipped) Parse(string output)
+    public static (IReadOnlyList<WingetUpdate> Rows, int Skipped) Parse(string output) { var report = Read(output); return (report.Rows, report.Skipped); }
+
+    // WinGet's own messages for an empty report (English). Any other text without a table, including a localized
+    // message, is treated as unknown: it can't show that an app was updated.
+    private static readonly string[] NoUpgradeMessages = ["No installed package found matching input criteria.", "No available upgrade found.", "No applicable upgrade found."];
+    public const int MaximumRows = 2000;
+
+    public static WingetReadout Read(string output)
     {
         var lines = output.Replace("\r\n", "\n").Split('\n').Select(l => { int cr = l.LastIndexOf('\r'); return cr >= 0 ? l[(cr + 1)..] : l; }).ToArray();
-        var rows = new List<WingetUpdate>(); int skipped = 0;
-        for (int h = 0; h + 1 < lines.Length; h++)
+        var rows = new List<WingetUpdate>(); var listed = new List<WingetUpdate>(); int skipped = 0, listedSkipped = 0, tables = 0; bool capped = false;
+        for (int h = 0; h + 1 < lines.Length && !capped; h++)
         {
             string rule = lines[h + 1].Trim();
             if (rule.Length < 10 || rule.Any(c => c != '-')) continue;
             var starts = Regex.Matches(lines[h], @"\S+").Select(m => m.Index).ToArray();
             if (starts.Length < 4) continue;
-            for (int r = h + 2; r < lines.Length && rows.Count + skipped < 2000; r++)
+            bool first = ++tables == 1; // Only the first table can be started here: later tables need explicit targeting.
+            int r = h + 2;
+            for (; r < lines.Length; r++)
             {
+                if (listed.Count + listedSkipped >= MaximumRows) { capped = true; break; }
                 string line = lines[r];
                 if (line.Trim().Length == 0) break;
                 if (line.Length <= starts[3]) break; // the table ends at summary text such as "3 upgrades available."
                 string Column(int i) => (i + 1 < starts.Length && starts[i + 1] <= line.Length ? line[starts[i]..starts[i + 1]] : line[starts[i]..]).Trim();
                 string name = Column(0), id = Column(1), installed = Column(2), available = Column(3);
-                if (!ValidId(id) || installed.Length == 0 || available.Length == 0 || name.Length == 0) { skipped++; continue; }
-                rows.Add(new(name, id, installed, available));
+                if (!ValidId(id) || installed.Length == 0 || available.Length == 0 || name.Length == 0) { listedSkipped++; if (first) skipped++; continue; }
+                var row = new WingetUpdate(name, id, installed, available);
+                listed.Add(row); if (first) rows.Add(row);
             }
-            break; // Only the first table: packages in later tables need explicit targeting.
+            h = r - 1; // look for a later table after this one
         }
-        return (rows, skipped);
+        bool complete = !capped && (tables > 0 || lines.Any(l => NoUpgradeMessages.Contains(l.Trim(), StringComparer.OrdinalIgnoreCase)));
+        return new(rows, skipped, listed, listedSkipped, complete);
     }
+
+    /// <summary>True for WinGet's "nothing found" exit code when the report is only its own empty-report message.</summary>
+    public static bool EmptyReport(int exitCode, string output) => exitCode == NoApplicationsFound && Read(output) is { Complete: true, Listed.Count: 0, ListedSkipped: 0 };
+    public const int NoApplicationsFound = unchecked((int)0x8A150014); // APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND
 
     /// <summary>Opens a console as the signed-in user running WinGet's interactive upgrade for one package.</summary>
     public static LaunchPlan UpgradePlan(string system32, WingetUpdate update)

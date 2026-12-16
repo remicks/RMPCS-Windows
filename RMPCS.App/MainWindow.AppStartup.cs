@@ -8,12 +8,16 @@ public partial class MainWindow
     private AppStartupState? loadedStartup;
     private bool startInTrayEdited;
     private bool startupRegistrationReviewInProgress;
-    private void StartInTray_Click(object sender, RoutedEventArgs e) { startInTrayEdited = true; RefreshStartupPlanPreview(); }
+    internal const string StartInTrayLabel = "Start in tray", StartInTrayLegacyLabel = "Start in tray (keeps your previous sign-in-only setting)";
+    private void StartInTray_Click(object sender, RoutedEventArgs e) { startInTrayEdited = true; ShowStartInTrayLabel(); RefreshStartupPlanPreview(); }
+    // The switch shows a dash for the legacy setting; the label says what the dash means.
+    private void ShowStartInTrayLabel() { if (StartupInTrayChoice is not null) StartupInTrayChoice.Content = StartupInTrayChoice.IsChecked is null ? StartInTrayLegacyLabel : StartInTrayLabel; }
     private void StartupScope_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => RefreshStartupPlanPreview();
     private void PutStartInTrayChoice()
     {
         if (StartupInTrayChoice is null || startInTrayEdited) return;
         StartupInTrayChoice.IsChecked = preferences.StartInTray ?? (loadedStartup?.StartInTray == true ? (bool?)null : false);
+        ShowStartInTrayLabel();
     }
     private void RefreshAppStartup()
     {

@@ -27,5 +27,15 @@ internal static class ReviewFixChecks
         bool spacedFatal = false;
         for (int i = 0; i < 10; i++) spacedFatal |= spaced.IsFatal(new InvalidOperationException(), start.AddMinutes(i * 2));
         check(!spacedFatal, "occasional errors far apart stay recoverable");
+
+        // Uninstall removes the protected update-setup cache, only on a real uninstall (the MSI condition excludes
+        // upgrades) and only after the "RMPCS is busy" checks, without entering linked folders.
+        string? cleanupPath = null;
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null && cleanupPath is null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "Installer", "TaskCleanup.ps1"))) cleanupPath = Path.Combine(dir.FullName, "Installer", "TaskCleanup.ps1");
+        string cleanup = cleanupPath is null ? "" : File.ReadAllText(cleanupPath);
+        int updates = cleanup.IndexOf("'RMPCS-Updates'", StringComparison.Ordinal), busy = cleanup.IndexOf("if ($busy) { throw $busy }", StringComparison.Ordinal);
+        check(updates > busy && busy > 0 && cleanup.Contains("ReparsePoint") && cleanup.Contains("'verified-setups'") && cleanup.Contains("-cmatch '^RMPCS-Setup-") && !cleanup.Contains("Remove-Item"),
+            "uninstall removes only RMPCS's saved update setups, after the busy checks, without following links");
     }
 }

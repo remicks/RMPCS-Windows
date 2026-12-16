@@ -77,12 +77,17 @@
    <Border x:Name="Focus" BorderThickness="1" BorderBrush="Transparent" CornerRadius="9" Padding="3"><Grid Background="Transparent">
     <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Border x:Name="Track" Height="22" CornerRadius="11" Background="{DynamicResource SwitchOffBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" VerticalAlignment="Center">
-     <Border x:Name="Thumb" Width="14" Height="14" CornerRadius="7" Background="{DynamicResource SwitchThumbBrush}" HorizontalAlignment="Left" Margin="3"/>
+     <Grid>
+      <Border x:Name="Thumb" Width="14" Height="14" CornerRadius="7" Background="{DynamicResource SwitchThumbBrush}" HorizontalAlignment="Left" Margin="3"/>
+      <Border x:Name="Dash" Width="16" Height="3" CornerRadius="1.5" Background="{DynamicResource SwitchThumbBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+     </Grid>
     </Border>
     <ContentPresenter Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"><ContentPresenter.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap"/></DataTemplate></ContentPresenter.ContentTemplate></ContentPresenter>
    </Grid></Border>
    <ControlTemplate.Triggers>
     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/><Setter TargetName="Thumb" Property="Background" Value="{DynamicResource OnAccentBrush}"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/></Trigger>
+    <!-- Third state (for example Start in tray's legacy sign-in-only setting): a centred dash instead of a thumb. -->
+    <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="Thumb" Property="Visibility" Value="Collapsed"/><Setter TargetName="Dash" Property="Visibility" Value="Visible"/></Trigger>
     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/></Trigger>
     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/></Trigger>
     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>

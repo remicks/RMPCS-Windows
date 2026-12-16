@@ -1,4 +1,5 @@
 using System.IO;
+using RMPCS.Core;
 
 namespace RMPCS.App;
 
@@ -26,7 +27,9 @@ internal static class ThirdPartyUpdates
                 $"\nWinGet exit code: {result.ExitCode}.\n" +
                 "This is WinGet's report, not an independent security or version assessment. Checking downloaded or updated nothing. An empty/failed report does not mean every app is current. Unmatched apps, unknown versions and pinned packages may be omitted. " +
                 "If source agreements or App Installer setup are needed, complete them in your normal Windows session and retry. RMPCS does not accept agreements automatically.",
-                result.ExitCode == 0 ? result.Output : "");
+                // Only a report WinGet finished is passed on: a failed, refused or timed-out check says nothing about
+                // which apps were updated. WinGet's "nothing found" exit code counts only with its own empty-report message.
+                result.ExitCode == 0 || WingetReport.EmptyReport(result.ExitCode, result.Output) ? result.Output : "");
         }
         throw new IOException("A protected x64 Microsoft App Installer copy of WinGet was not found. User aliases and other executables are not run.");
     }

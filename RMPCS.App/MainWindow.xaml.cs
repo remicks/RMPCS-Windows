@@ -173,7 +173,7 @@ public partial class MainWindow : Window
     }
     private void SelectCare_Click(object sender, RoutedEventArgs e) => ApplyPlan(MaintenancePlan.Care);
     private void SelectBatch_Click(object sender, RoutedEventArgs e) { ApplyPlan(MaintenancePlan.FullBatch); AdvancedOptions.IsExpanded = true; Status.Text = "Full batch selected. Review advanced tasks and reboot before running."; }
-    private void Care_Click(object sender, RoutedEventArgs e) { if(busy)return;ApplyPlan(MaintenancePlan.Care);CareToolTabs.SelectedIndex=0;MainTabs.SelectedIndex=1;Status.Text="Review the selected tasks, then choose Run selected tasks. Nothing has run yet."; }
+    private void Care_Click(object sender, RoutedEventArgs e) { if(busy)return;ApplyPlan(MaintenancePlan.Care);CareToolTabs.SelectedIndex=0;ShowPage("Maintenance");Status.Text="Review the selected tasks, then choose Run selected tasks. Nothing has run yet."; }
     private async void Run_Click(object sender, RoutedEventArgs e) => await StartPlanAsync(SelectedPlan());
     private async Task StartPlanAsync(MaintenancePlan plan)
     {
@@ -289,7 +289,7 @@ public partial class MainWindow : Window
         }
         catch(Exception ex){Log("Startup change could not be completed: "+ex.Message);RefreshStartupApps("Change could not be confirmed. Review the refreshed entry and its details. "+ex.Message);}
     }
-    private void ShowStartup_Click(object sender,RoutedEventArgs e)=>MainTabs.SelectedIndex=3;
+    private void ShowStartup_Click(object sender,RoutedEventArgs e)=>ShowPage("Startup");
     private void MainTabs_Changed(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if(!ReferenceEquals(e.Source,MainTabs)||RunButton is null)return;

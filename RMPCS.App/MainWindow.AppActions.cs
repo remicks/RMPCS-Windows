@@ -73,8 +73,8 @@ public partial class MainWindow
 
     private void ShowWingetUpdates(string output)
     {
-        var (rows, skipped) = WingetReport.Parse(output);
-        wingetUpdates = rows.DistinctBy(u=>u.Id).ToArray(); wingetReportTime = DateTime.UtcNow; RecordWingetReport(wingetUpdates, skipped);
+        var report = WingetReport.Read(output); var (rows, skipped) = (report.Rows, report.Skipped);
+        wingetUpdates = rows.DistinctBy(u=>u.Id).ToArray(); wingetReportTime = DateTime.UtcNow; RecordWingetReport(report);
         pickedUpdates.Clear();RefreshUpdateRows();
         ThirdPartyActionStatus.Text = rows.Count == 0
             ? (skipped > 0 ? $"WinGet listed updates, but RMPCS couldn't read {skipped} row(s) exactly, so none can be started from here. Use the report below or the app's own updater." : "No updates RMPCS can start from this report. The full report is below.")

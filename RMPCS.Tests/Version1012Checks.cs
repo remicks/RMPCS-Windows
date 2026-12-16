@@ -12,6 +12,11 @@ internal static class Version1012Checks
         string redacted = ProblemIssue.Redact(report, @"C:\Users\Rusty", "Rusty", "RUSTYPC");
         check(!redacted.Contains("Rusty", StringComparison.OrdinalIgnoreCase) && redacted.Contains(@"%USERPROFILE%\AppData") && redacted.Contains("on <pc> by <user>"), "the user name, profile path and PC name are replaced");
         check(ProblemIssue.Redact("RMPCS 1.0 Rustyland", null, "Rusty", null).Contains("Rustyland") && ProblemIssue.Redact("a", "", " ", "x") == "a", "names are replaced only as whole words, and blank names change nothing");
+        string ids = ProblemIssue.Redact(@"C:\ProgramData\RMPCS\Users\S-1-5-21-1004336348-1177238915-682003330-1001\Logs; D:\Users\Other Person\x.txt; C:\Users\Admin; CONTOSO\rusty; S-1-5-18; S-1-12-1-111-222-333-444",
+            @"C:\Users\Rusty", "Rusty", "RUSTYPC", "CONTOSO");
+        check(ids == @"C:\ProgramData\RMPCS\Users\<SID>\Logs; D:\Users\<user>\x.txt; C:\Users\<user>; <domain>\<user>; S-1-5-18; <SID>",
+            "account SIDs, other user folders and the domain are replaced, but well-known SIDs stay readable");
+        check(ProblemIssue.Redact(@"RUSTYPC\rusty", null, "rusty", "RUSTYPC", "RUSTYPC") == @"<pc>\<user>", "a local account's domain is the PC name and is replaced once");
         check(ProblemIssue.Title(report) == "Problem report: Unexpected error (RMPCS 1.0.12)" && ProblemIssue.Title("junk\nmore") == "Problem report from RMPCS", "the issue title names the problem and version");
         var url = ProblemIssue.NewIssueUrl;
         var draft = ProblemIssue.Draft(report, @"C:\Users\Rusty", "Rusty", "RUSTYPC");
@@ -36,13 +41,34 @@ internal static class Version1012Checks
         check(history.Count == 3 && history.All(e => e.Outcome == AppUpdateHistory.Waiting) && history[0].Name == "App Cfake", "each started update is recorded as waiting, newest first, without control characters");
         var now = DateTimeOffset.Now;
         var report1 = new WingetUpdate[] { new("App B", "vendor.b", "3.0", "4.0"), new("App C", "Vendor.C", "5.5", "6.0") };
-        var done = AppUpdateHistory.Reconcile(history, report1, 0, now);
+        var done = AppUpdateHistory.Reconcile(history, report1, 0, now, complete: true);
         check(done.Single(e => e.Id == "Vendor.A").Outcome.StartsWith("Updated:") && done.Single(e => e.Id == "Vendor.B").Outcome == "Not updated: still 3.0"
               && done.Single(e => e.Id == "Vendor.C").Outcome.StartsWith("Updated to 5.5") && done.All(e => e.Checked == now), "the next WinGet report decides each result");
-        check(AppUpdateHistory.Reconcile(history, [], 2, now).Single(e => e.Id == "Vendor.A").Outcome == AppUpdateHistory.Waiting, "an app missing from a report with unreadable rows stays waiting");
-        check(AppUpdateHistory.Reconcile(history, [], 0, start.AddMinutes(-1)).All(e => e.Outcome == AppUpdateHistory.Waiting), "reports taken before the update started change nothing");
-        var later = AppUpdateHistory.Reconcile(done, [], 0, now.AddMinutes(5));
-        check(later.Single(e => e.Id == "Vendor.B").Outcome.StartsWith("Updated:") && later.Single(e => e.Id == "Vendor.A").Checked == now, "a 'not updated' result can still turn into 'updated', but finished results stay");
+        check(AppUpdateHistory.Reconcile(history, [], 2, now, complete: true).Single(e => e.Id == "Vendor.A").Outcome == AppUpdateHistory.Waiting, "an app missing from a report with unreadable rows stays waiting");
+        check(AppUpdateHistory.Reconcile(history, [], 0, start.AddMinutes(-1), complete: true).All(e => e.Outcome == AppUpdateHistory.Waiting), "reports taken before the update started change nothing");
+        check(AppUpdateHistory.Reconcile(history, [], 0, now, complete: false).SequenceEqual(history) && AppUpdateHistory.Reconcile(done, [], 0, now.AddMinutes(5), complete: false).SequenceEqual(done),
+            "a failed, refused or timed-out WinGet check records nothing: waiting and 'not updated' entries stay as they were");
+        var later = AppUpdateHistory.Reconcile(done, [], 0, now.AddMinutes(5), complete: true);
+        check(later.Single(e => e.Id == "Vendor.B").Outcome.StartsWith("Updated:") && later.Single(e => e.Id == "Vendor.A").Checked == now, "a 'not updated' result turns into 'updated' only when WinGet's complete report no longer lists it, and finished results stay");
+
+        // The report decides only when WinGet finished it: an empty, failed or unexpected report is not "everything updated".
+        foreach (string failed in new[] { "", "   ", "Failed in attempting to update the source: winget", "An unexpected error occurred while executing the command:", "Aucun package installé ne correspond aux critères d'entrée." })
+            check(!WingetReport.Read(failed).Complete, "a WinGet report with no table and no recognized empty-report message is incomplete: " + failed);
+        var none = WingetReport.Read("   - \r   \\ \r\nNo installed package found matching input criteria.\r\n");
+        check(none.Complete && none.Listed.Count == 0 && none.Rows.Count == 0, "WinGet's own empty-report message is a complete report with nothing listed");
+        check(WingetReport.EmptyReport(WingetReport.NoApplicationsFound, "No installed package found matching input criteria.") && !WingetReport.EmptyReport(WingetReport.NoApplicationsFound, "")
+              && !WingetReport.EmptyReport(1, "No installed package found matching input criteria.") && !WingetReport.EmptyReport(WingetReport.NoApplicationsFound, "Source error"),
+            "WinGet's 'nothing found' exit code passes the report on only with its own empty-report message");
+        string explicitOnly = "Name   Id         Version Available Source\n------------------------------------------\nOther  Vendor.X   1.0     2.0       winget\n1 upgrades available.\n\n" +
+            "The following packages have an upgrade available, but require explicit targeting for upgrade:\n" +
+            "Name   Id         Version Available Source\n------------------------------------------\nApp B  Vendor.B   3.0     4.0       winget\n";
+        var twoTables = WingetReport.Read(explicitOnly);
+        var pinned = AppUpdateHistory.Reconcile(history, twoTables.Listed, twoTables.ListedSkipped, now, twoTables.Complete);
+        check(twoTables.Complete && twoTables.Rows.Count == 1 && pinned.Single(e => e.Id == "Vendor.B").Outcome == "Not updated: still 3.0",
+            "an app listed only in WinGet's explicit-targeting table is still pending, not updated");
+        var capped = WingetReport.Read("Name   Id         Version Available Source\n------------------------------------------\n" +
+            string.Concat(Enumerable.Range(0, WingetReport.MaximumRows + 1).Select(i => $"App    Vendor.{i,-4} 1.0     2.0       winget\n")));
+        check(!capped.Complete && capped.Listed.Count == WingetReport.MaximumRows, "a report cut off at the row limit is incomplete");
         var round = AppUpdateHistory.Parse(AppUpdateHistory.Format(done));
         check(round.Count == 3 && round.Select(e => e.Outcome).SequenceEqual(done.OrderByDescending(e => e.Started).Select(e => e.Outcome)), "the history survives saving and reading");
         check(AppUpdateHistory.Parse("not json").Count == 0 && AppUpdateHistory.Parse(null).Count == 0 && AppUpdateHistory.Parse("[{\"Id\":\"x\"}]").Count == 0

@@ -8,7 +8,12 @@ namespace RMPCS.Core;
 public static class ProblemIssue
 {
     public static Uri NewIssueUrl { get; } = new(ProductInfo.Issues + "/new");
-    private const string Intro = "**What were you doing when this happened?**\n\n\n\n**Problem report** (saved by RMPCS; your Windows user name and PC name were replaced):\n";
+    private const string Intro = "**What were you doing when this happened?**\n\n\n\n**Problem report** (saved by RMPCS; common identifiers such as user and PC names, the domain, account SIDs and user folders were replaced):\n";
+    // Account SIDs (local and domain S-1-5-21-..., Microsoft Entra S-1-12-1-...) appear in RMPCS's own data paths.
+    private static readonly Regex AccountSid = new(@"(?<![\p{L}\p{N}-])S-1-(?:5-21|12-1)(?:-\d{1,10}){1,8}(?![\p{L}\p{N}-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    // Any user folder name, including other accounts' (C:\Users\<name>\...): up to the next \, or one word. Windows
+    // user names can't contain ; , = + [ ], so those end a name.
+    private static readonly Regex UserFolder = new(@"(?<=\b[A-Za-z]:\\Users\\)(?!%)(?:[^\\/:*?""<>|;,=+\[\]\r\n]+?(?=\\)|[^\\/:*?""<>|;,=+\[\]\s]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     public static bool IsReport(string path)
     {
@@ -16,12 +21,17 @@ public static class ProblemIssue
         return name.StartsWith(ProblemReport.Prefix, StringComparison.OrdinalIgnoreCase) && name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static string Redact(string text, string? userProfile, string? userName, string? machineName)
+    // Replaces common identifiers. It can't recognise everything private, so the draft is always shown for review first.
+    // Throws RegexMatchTimeoutException on pathological text; callers then show nothing rather than an unredacted draft.
+    public static string Redact(string text, string? userProfile, string? userName, string? machineName, string? domainName = null)
     {
         string profile = (userProfile ?? "").TrimEnd('\\', '/');
         if (profile.Length > 3) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        text = UserFolder.Replace(text, "<user>");
+        text = AccountSid.Replace(text, "<SID>");
         text = Word(text, userName, "<user>");
-        return Word(text, machineName, "<pc>");
+        text = Word(text, machineName, "<pc>");
+        return string.Equals(domainName?.Trim(), machineName?.Trim(), StringComparison.OrdinalIgnoreCase) ? text : Word(text, domainName, "<domain>");
     }
 
     private static string Word(string text, string? word, string replacement) =>
@@ -39,10 +49,10 @@ public static class ProblemIssue
         return title.Length > 120 ? title[..120] : title;
     }
 
-    public static (string Title, string Body) Draft(string report, string? userProfile, string? userName, string? machineName)
+    public static (string Title, string Body) Draft(string report, string? userProfile, string? userName, string? machineName, string? domainName = null)
     {
         // A fence inside the report would end the code block early.
-        string text = Redact(report, userProfile, userName, machineName).Replace("\r\n", "\n").Replace("```", "'''").TrimEnd();
+        string text = Redact(report, userProfile, userName, machineName, domainName).Replace("\r\n", "\n").Replace("```", "'''").TrimEnd();
         return (Title(text), Intro + "```text\n" + text + "\n```");
     }
 }
@@ -100,12 +110,17 @@ public static class AppUpdateHistory
         return entries.Prepend(entry).Where(e => now - e.Started <= KeptFor).Take(Kept).ToArray();
     }
 
-    // Decides each waiting entry from a complete WinGet report taken after it started. skipped: report rows RMPCS
-    // couldn't read; an app missing from such a report may just be unreadable, so it stays waiting.
-    public static IReadOnlyList<AppUpdateEntry> Reconcile(IEnumerable<AppUpdateEntry> entries, IReadOnlyList<WingetUpdate> report, int skipped, DateTimeOffset reportTime) =>
-        entries.Select(e =>
+    public static bool Undecided(AppUpdateEntry entry) => entry.Outcome == Waiting || entry.Outcome.StartsWith("Not updated", StringComparison.Ordinal);
+
+    // Decides each waiting entry from a WinGet report taken after it started. complete: WinGet printed its table or
+    // its own empty-report message (WingetReadout.Complete); anything else, such as a failed, refused or timed-out
+    // check, changes nothing, because an app missing from it says nothing about whether it was updated. report: rows
+    // from every table, including packages that need explicit targeting. skipped: report rows RMPCS couldn't read; an
+    // app missing from such a report may just be unreadable, so it stays waiting.
+    public static IReadOnlyList<AppUpdateEntry> Reconcile(IEnumerable<AppUpdateEntry> entries, IReadOnlyList<WingetUpdate> report, int skipped, DateTimeOffset reportTime, bool complete) =>
+        !complete ? entries.ToArray() : entries.Select(e =>
         {
-            if (e.Started >= reportTime || !(e.Outcome == Waiting || e.Outcome.StartsWith("Not updated", StringComparison.Ordinal))) return e;
+            if (e.Started >= reportTime || !Undecided(e)) return e;
             var row = report.FirstOrDefault(r => string.Equals(r.Id, e.Id, StringComparison.OrdinalIgnoreCase));
             if (row is null) return skipped > 0 ? e : e with { Outcome = "Updated: WinGet no longer lists an update", Checked = reportTime };
             if (string.Equals(row.Installed, e.From, StringComparison.OrdinalIgnoreCase)) return e with { Outcome = $"Not updated: still {e.From}", Checked = reportTime };
@@ -121,10 +136,10 @@ public static class SettingsCatalog
     public const string TitlePrefix = "Setting: ";
     public static IReadOnlyList<SettingEntry> All { get; } = Array.AsReadOnly(new SettingEntry[]
     {
-        new("Theme mode (System, Light or Dark)", "AppearanceSection", "Appearance > Theme, color & fonts", "Follow Windows or always use the light or dark theme."),
-        new("Accent palette files", "AppearanceSection", "Appearance > Theme, color & fonts", "Import or export only a local accent color. Import is a preview until saved."),
-        new("Interface font", "AppearanceSection", "Appearance > Theme, color & fonts", "Choose one of the bundled interface fonts."),
-        new("Accent color and theme palette", "AppearanceSection", "Appearance > Theme, color & fonts", "Choose an accent preset or palette, or a custom accent color."),
+        new("Theme mode (System, Light or Dark)", "AppearanceSection", "Appearance > Fonts & appearance", "Follow Windows or always use the light or dark theme."),
+        new("Accent palette files", "AppearanceSection", "Appearance > Fonts & appearance", "Import or export only a local accent color. Import is a preview until saved."),
+        new("Interface font", "AppearanceSection", "Appearance > Fonts & appearance", "Choose one of the bundled interface fonts."),
+        new("Accent color and theme palette", "AppearanceSection", "Appearance > Fonts & appearance", "Choose an accent preset or palette, or a custom accent color."),
         new("Show technical names next to simple names", "NamesSection", "Names & information", "Adds names such as Prefetch or DISM next to the plain names."),
         new("Expand technical information automatically", "NamesSection", "Names & information", "Opens the detail sections on each page by default."),
         new("Realtime system overlay", "OverlaySection", "Realtime system overlay", "Shortcut to the System overlay page for on-screen CPU, RAM, temperature and FPS readouts."),
@@ -165,5 +180,5 @@ public static class SettingsCatalog
     }
 
     public static IEnumerable<HelpArticle> Articles => All.Select(s => new HelpArticle(TitlePrefix + s.Name,
-        $"Where: Settings > {s.SectionLabel}.\n\n{s.About}\n\nChoose Open this setting to go there. Save settings keeps your changes.", s.Section));
+        $"Where: Settings > {s.SectionLabel}.\n\n{s.About}\n\nChoose Open this setting to go there. Save changes keeps what you change.", s.Section));
 }

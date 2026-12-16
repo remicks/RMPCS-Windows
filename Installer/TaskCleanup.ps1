@@ -53,6 +53,29 @@ try {
             }
         } finally { $machineHive.Dispose(); $usersHive.Dispose() }
     } catch { Write-Warning "Windows startup entries could not be checked: $_" }
+    # Remove the verified update setups RMPCS keeps in the admin-only %ProgramFiles%\RMPCS-Updates folder. Only
+    # RMPCS's own file names are deleted, linked folders are not entered, and the folders go only when empty.
+    try {
+        function Test-Linked([string]$Path) { ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) -ne 0 }
+        $updates = Join-Path $programFiles64 'RMPCS-Updates'
+        $cache = Join-Path $updates 'verified-setups'
+        if ((Test-Path -LiteralPath $updates -PathType Container) -and -not (Test-Linked $updates)) {
+            if ((Test-Path -LiteralPath $cache -PathType Container) -and -not (Test-Linked $cache)) {
+                foreach ($file in [IO.Directory]::GetFiles($cache)) {
+                    $name = [IO.Path]::GetFileName($file)
+                    if ($name -cmatch '^RMPCS-Setup-[0-9A-Za-z.+-]+-x64\.exe(\.[0-9a-f]{32}\.partial)?$') {
+                        try { [IO.File]::Delete($file) } catch { Write-Warning "Saved update setup ${name} was not removed: $_" }
+                    }
+                }
+                if ([IO.Directory]::GetFileSystemEntries($cache).Length -eq 0) { [IO.Directory]::Delete($cache) }
+            }
+            $gate = Join-Path $updates 'update.lock'
+            if ((Test-Path -LiteralPath $gate -PathType Leaf) -and -not (Test-Linked $gate)) {
+                try { [IO.File]::Delete($gate) } catch { Write-Warning "The update lock file was not removed: $_" }
+            }
+            if ([IO.Directory]::GetFileSystemEntries($updates).Length -eq 0) { [IO.Directory]::Delete($updates) }
+        }
+    } catch { Write-Warning "Saved RMPCS update setups could not be removed: $_" }
 } finally {
     if ($owned) { $lease.ReleaseMutex() }
     $lease.Dispose()

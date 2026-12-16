@@ -15,8 +15,10 @@ public partial class MainWindow
     private void FunctionNavigation_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
         if (syncingFunctionTree || e.NewValue is not FunctionNode { Page: string page }) return;
-        int index = Array.IndexOf(AppPreferences.Pages, page); if (index >= 0) MainTabs.SelectedIndex = index;
+        ShowPage(page);
     }
+    // Selects a page by its name in AppPreferences.Pages, so reordering the pages can't send a shortcut to the wrong one.
+    private void ShowPage(string page) { int index = Array.IndexOf(AppPreferences.Pages, page); if (index >= 0) MainTabs.SelectedIndex = index; }
     private void RefreshFunctionTree()
     {
         if (sidebarVisual || MainTabs.Template.FindName("FunctionNavigation", MainTabs) is not TreeView tree) return;

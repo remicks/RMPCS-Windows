@@ -36,9 +36,9 @@ public partial class MainWindow
         Closed += (_, _) => { windowLifetime.Cancel(); windowLifetime.Dispose(); };
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == System.Windows.Input.Key.F1) { MainTabs.SelectedIndex = 6; e.Handled = true; }
+            if (e.Key == System.Windows.Input.Key.F1) { ShowPage("Help"); e.Handled = true; }
             else if (e.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control && MainTabs.SelectedIndex == Array.IndexOf(AppPreferences.Pages, "Settings")) { SettingsSearchBox.Focus(); SettingsSearchBox.SelectAll(); e.Handled = true; }
-            else if (e.Key == System.Windows.Input.Key.OemComma && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control) { MainTabs.SelectedIndex = 5; e.Handled = true; }
+            else if (e.Key == System.Windows.Input.Key.OemComma && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control) { ShowPage("Settings"); e.Handled = true; }
         };
         if (warning is not null) Log(warning);
     }
@@ -190,7 +190,7 @@ public partial class MainWindow
     }
     private void ShowUpdates_Click(object sender, RoutedEventArgs e)
     {
-        MainTabs.SelectedIndex = 5;
+        ShowPage("Settings");
         UpdatesSection.IsExpanded = true;
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => UpdatesHeading.BringIntoView()));
     }

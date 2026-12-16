@@ -35,6 +35,8 @@ public partial class MainWindow
             var open = draftPanel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Single(b => b.Name == "OpenBlankIssueButton");
             Check(body.IsReadOnly && body.Text.Contains("Fixture title") && body.Text.Contains("Fixture body") && browserRequest is null,
                 "Creating the draft only displays the report locally");
+            Check(draftPanel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Any(b => b.Name == "CopyDraftButton"),
+                "The draft offers Copy draft, so keyboard users don't need to select the text");
             Click(open);
             Check(browserRequest == ProblemIssue.NewIssueUrl && browserRequest.Query.Length == 0 && browserRequest.Fragment.Length == 0,
                 "The real open button requests a blank issue, without fixture details");
@@ -48,6 +50,25 @@ public partial class MainWindow
         ApplyPlan(plan with { UserTemp = true });
         Check(CleanupEstimateText.Text == "" && estimateStop is null, "Isolated checks never start a cleanup scan");
         ApplyPlan(plan);
+        Check(string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(CleanupEstimateText)) &&
+              System.Windows.Automation.AutomationProperties.GetLiveSetting(CleanupEstimateText) == System.Windows.Automation.AutomationLiveSetting.Polite,
+            "Screen readers read the estimate's own text, announced politely, not a fixed name");
+
+        // Start in tray: the legacy (null) setting shows a dash and says what it means.
+        var trayChoice = StartupInTrayChoice.IsChecked; bool installationOpen = InstallationSection.IsExpanded;
+        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Settings"); InstallationSection.IsExpanded = true;
+        try
+        {
+            StartupInTrayChoice.IsChecked = null; ShowStartInTrayLabel(); UpdateLayout(); StartupInTrayChoice.ApplyTemplate();
+            var dash = StartupInTrayChoice.Template.FindName("Dash", StartupInTrayChoice) as FrameworkElement;
+            var thumb = StartupInTrayChoice.Template.FindName("Thumb", StartupInTrayChoice) as FrameworkElement;
+            Check(dash?.Visibility == Visibility.Visible && thumb?.Visibility == Visibility.Collapsed && StartupInTrayChoice.Content as string == StartInTrayLegacyLabel,
+                "Start in tray shows a dash and names the previous sign-in-only setting");
+            StartupInTrayChoice.IsChecked = false; ShowStartInTrayLabel();
+            Check(dash?.Visibility == Visibility.Collapsed && thumb?.Visibility == Visibility.Visible && StartupInTrayChoice.Content as string == StartInTrayLabel,
+                "Off and On show the thumb and the plain label");
+        }
+        finally { StartupInTrayChoice.IsChecked = trayChoice; ShowStartInTrayLabel(); InstallationSection.IsExpanded = installationOpen; }
 
         // Updates started from RMPCS
         var now = DateTimeOffset.Now;
@@ -56,11 +77,16 @@ public partial class MainWindow
         Check(AppUpdateRows.Items.Count == 1 && (AppUpdateHistorySection.Header as string)?.EndsWith("(1)") == true, "Updates started from RMPCS lists each recorded update with a count");
         ShowAppUpdateHistory([]);
         Check(AppUpdateHistorySection.Header as string == "Updates started from RMPCS" && AppUpdateRows.Items.Count == 0, "The empty list shows no count");
+        Check(AppUpdateRows.Visibility == Visibility.Collapsed && AppUpdateHistoryEmpty.Visibility == Visibility.Visible, "The empty list explains itself instead of showing a blank grid");
+        ShowAppUpdateHistory(entries);
+        Check(AppUpdateRows.Visibility == Visibility.Visible && AppUpdateHistoryEmpty.Visibility == Visibility.Collapsed, "Recorded updates show the grid");
+        ShowAppUpdateHistory([]);
         Check(AppUpdateHistoryFile.StartsWith(AppData.Folder, StringComparison.OrdinalIgnoreCase), "Update history is kept in the protected data folder");
 
         // Settings in Help search
         foreach (var setting in SettingsCatalog.All)
-            Check(FindName(setting.Section) is Expander, "Settings section exists for " + setting.Name);
+            Check(FindName(setting.Section) is Expander { Header: string header } && setting.SectionLabel.Split(" > ")[^1] == header,
+                "Settings section exists for " + setting.Name + " and the catalog names it as its header does");
         HelpSearch.Text = "minimize tray"; RefreshHelp();
         Check(HelpResults.SelectedItem is HelpArticle { Section: "WindowSection" } && HelpOpenSetting.Visibility == Visibility.Visible, "Searching Help finds a setting first and offers Open this setting");
         WindowSection.IsExpanded = false;
