@@ -134,7 +134,7 @@ public partial class App : Application
             try { AppData.MigrateLegacy(); }
             catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException) { System.Diagnostics.Debug.WriteLine("RMPCS data folder: " + ex.Message); }
             try { AppStartupService.MigrateOwnedCommands(); }
-            catch (Exception ex) { Dialogs.Show("Windows startup could not be updated for administrator launch. Reapply it in Settings > Installation & automation.\n\n" + ex.Message, "RMPCS startup"); }
+            catch (Exception ex) { Dialogs.Show("Windows startup could not be updated for administrator launch. Reapply it in Settings > Window & tray > Windows startup.\n\n" + ex.Message, "RMPCS startup"); }
             try
             {
                 desktop = new DesktopSession(activateExisting: !AppStartupPolicy.IsManualTrayLaunch(e.Args));

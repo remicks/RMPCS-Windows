@@ -136,10 +136,10 @@ public static class SettingsCatalog
     public const string TitlePrefix = "Setting: ";
     public static IReadOnlyList<SettingEntry> All { get; } = Array.AsReadOnly(new SettingEntry[]
     {
-        new("Theme mode (System, Light or Dark)", "AppearanceSection", "Appearance > Theme, color & fonts", "Follow Windows or always use the light or dark theme."),
-        new("Accent palette files", "AppearanceSection", "Appearance > Theme, color & fonts", "Import or export only a local accent color. Import is a preview until saved."),
-        new("Interface font", "AppearanceSection", "Appearance > Theme, color & fonts", "Choose one of the bundled interface fonts."),
-        new("Accent color and theme palette", "AppearanceSection", "Appearance > Theme, color & fonts", "Choose an accent preset or palette, or a custom accent color."),
+        new("Theme mode (System, Light or Dark)", "AppearanceSection", "Appearance > Fonts & appearance", "Follow Windows or always use the light or dark theme."),
+        new("Accent palette files", "AppearanceSection", "Appearance > Fonts & appearance", "Import or export only a local accent color. Import is a preview until saved."),
+        new("Interface font", "AppearanceSection", "Appearance > Fonts & appearance", "Choose one of the bundled interface fonts."),
+        new("Accent color and theme palette", "AppearanceSection", "Appearance > Fonts & appearance", "Choose an accent preset or palette, or a custom accent color."),
         new("Show technical names next to simple names", "NamesSection", "Names & information", "Adds names such as Prefetch or DISM next to the plain names."),
         new("Expand technical information automatically", "NamesSection", "Names & information", "Opens the detail sections on each page by default."),
         new("Realtime system overlay", "OverlaySection", "Realtime system overlay", "Shortcut to the System overlay page for on-screen CPU, RAM, temperature and FPS readouts."),
@@ -180,5 +180,5 @@ public static class SettingsCatalog
     }
 
     public static IEnumerable<HelpArticle> Articles => All.Select(s => new HelpArticle(TitlePrefix + s.Name,
-        $"Where: Settings > {s.SectionLabel}.\n\n{s.About}\n\nChoose Open this setting to go there. Save settings keeps your changes.", s.Section));
+        $"Where: Settings > {s.SectionLabel}.\n\n{s.About}\n\nChoose Open this setting to go there. Save changes keeps what you change.", s.Section));
 }

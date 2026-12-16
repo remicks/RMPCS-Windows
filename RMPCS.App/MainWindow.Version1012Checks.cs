@@ -85,7 +85,8 @@ public partial class MainWindow
 
         // Settings in Help search
         foreach (var setting in SettingsCatalog.All)
-            Check(FindName(setting.Section) is Expander, "Settings section exists for " + setting.Name);
+            Check(FindName(setting.Section) is Expander { Header: string header } && setting.SectionLabel.Split(" > ")[^1] == header,
+                "Settings section exists for " + setting.Name + " and the catalog names it as its header does");
         HelpSearch.Text = "minimize tray"; RefreshHelp();
         Check(HelpResults.SelectedItem is HelpArticle { Section: "WindowSection" } && HelpOpenSetting.Visibility == Visibility.Visible, "Searching Help finds a setting first and offers Open this setting");
         WindowSection.IsExpanded = false;

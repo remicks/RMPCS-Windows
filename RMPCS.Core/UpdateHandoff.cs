@@ -36,7 +36,7 @@ public static class UpdateHandoff
         if (note is null || !ReleaseVersion.TryParse(note.From, out _) || !ReleaseVersion.TryParse(note.To, out _) ||
             !ReleaseVersion.TryParse(current, out _) || nowUtc - note.StartedUtc > NoteLifetime || note.StartedUtc - nowUtc > TimeSpan.FromMinutes(5)) return null;
         if (Same(current, note.To)) { completed = true; return $"Updated from {note.From} to {note.To}."; }
-        if (Same(current, note.From)) return $"The update to {note.To} didn't finish, so RMPCS {note.From} is still installed. Open Settings > GitHub updates and choose Install update to try again.";
+        if (Same(current, note.From)) return $"The update to {note.To} didn't finish, so RMPCS {note.From} is still installed. Open Settings > Updates > Official GitHub releases and choose Install update to try again.";
         return null;
     }
 
