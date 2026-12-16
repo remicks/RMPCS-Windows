@@ -12,6 +12,11 @@ internal static class Version1012Checks
         string redacted = ProblemIssue.Redact(report, @"C:\Users\Rusty", "Rusty", "RUSTYPC");
         check(!redacted.Contains("Rusty", StringComparison.OrdinalIgnoreCase) && redacted.Contains(@"%USERPROFILE%\AppData") && redacted.Contains("on <pc> by <user>"), "the user name, profile path and PC name are replaced");
         check(ProblemIssue.Redact("RMPCS 1.0 Rustyland", null, "Rusty", null).Contains("Rustyland") && ProblemIssue.Redact("a", "", " ", "x") == "a", "names are replaced only as whole words, and blank names change nothing");
+        string ids = ProblemIssue.Redact(@"C:\ProgramData\RMPCS\Users\S-1-5-21-1004336348-1177238915-682003330-1001\Logs; D:\Users\Other Person\x.txt; C:\Users\Admin; CONTOSO\rusty; S-1-5-18; S-1-12-1-111-222-333-444",
+            @"C:\Users\Rusty", "Rusty", "RUSTYPC", "CONTOSO");
+        check(ids == @"C:\ProgramData\RMPCS\Users\<SID>\Logs; D:\Users\<user>\x.txt; C:\Users\<user>; <domain>\<user>; S-1-5-18; <SID>",
+            "account SIDs, other user folders and the domain are replaced, but well-known SIDs stay readable");
+        check(ProblemIssue.Redact(@"RUSTYPC\rusty", null, "rusty", "RUSTYPC", "RUSTYPC") == @"<pc>\<user>", "a local account's domain is the PC name and is replaced once");
         check(ProblemIssue.Title(report) == "Problem report: Unexpected error (RMPCS 1.0.12)" && ProblemIssue.Title("junk\nmore") == "Problem report from RMPCS", "the issue title names the problem and version");
         var url = ProblemIssue.NewIssueUrl;
         var draft = ProblemIssue.Draft(report, @"C:\Users\Rusty", "Rusty", "RUSTYPC");

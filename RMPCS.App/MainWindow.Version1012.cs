@@ -34,7 +34,9 @@ public partial class MainWindow
         string report;
         try { report = SessionLog.Read(file.FullName); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { Status.Text = "That report could not be read: " + ex.Message; return; }
-        var draft = ProblemIssue.Draft(report, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
+        (string Title, string Body) draft;
+        try { draft = ProblemIssue.Draft(report, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName, Environment.UserDomainName); }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException) { Status.Text = "That report couldn't be checked for private details, so no draft was made. Open the report file and copy only what you want to share."; return; }
         var window = CreateLocalProblemDraft(draft.Title, draft.Body, uri => OpenLink(uri.AbsoluteUri));
         window.Owner = this;
         window.ShowDialog();
@@ -55,7 +57,7 @@ public partial class MainWindow
         var layout = new DockPanel { Margin = new Thickness(20) };
         var hint = new TextBlock
         {
-            Text = "Your Windows user name and PC name were replaced. Check for other private details. The GitHub form opens blank; copy only what you want to share.",
+            Text = "Common identifiers such as your Windows user name, PC name, domain, account SID and user folder names were replaced. Check for other private details. The GitHub form opens blank; copy only what you want to share.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12)
         };
         DockPanel.SetDock(hint, Dock.Top); layout.Children.Add(hint);

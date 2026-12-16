@@ -8,7 +8,12 @@ namespace RMPCS.Core;
 public static class ProblemIssue
 {
     public static Uri NewIssueUrl { get; } = new(ProductInfo.Issues + "/new");
-    private const string Intro = "**What were you doing when this happened?**\n\n\n\n**Problem report** (saved by RMPCS; your Windows user name and PC name were replaced):\n";
+    private const string Intro = "**What were you doing when this happened?**\n\n\n\n**Problem report** (saved by RMPCS; common identifiers such as user and PC names, the domain, account SIDs and user folders were replaced):\n";
+    // Account SIDs (local and domain S-1-5-21-..., Microsoft Entra S-1-12-1-...) appear in RMPCS's own data paths.
+    private static readonly Regex AccountSid = new(@"(?<![\p{L}\p{N}-])S-1-(?:5-21|12-1)(?:-\d{1,10}){1,8}(?![\p{L}\p{N}-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    // Any user folder name, including other accounts' (C:\Users\<name>\...): up to the next \, or one word. Windows
+    // user names can't contain ; , = + [ ], so those end a name.
+    private static readonly Regex UserFolder = new(@"(?<=\b[A-Za-z]:\\Users\\)(?!%)(?:[^\\/:*?""<>|;,=+\[\]\r\n]+?(?=\\)|[^\\/:*?""<>|;,=+\[\]\s]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     public static bool IsReport(string path)
     {
@@ -16,12 +21,17 @@ public static class ProblemIssue
         return name.StartsWith(ProblemReport.Prefix, StringComparison.OrdinalIgnoreCase) && name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
     }
 
-    public static string Redact(string text, string? userProfile, string? userName, string? machineName)
+    // Replaces common identifiers. It can't recognise everything private, so the draft is always shown for review first.
+    // Throws RegexMatchTimeoutException on pathological text; callers then show nothing rather than an unredacted draft.
+    public static string Redact(string text, string? userProfile, string? userName, string? machineName, string? domainName = null)
     {
         string profile = (userProfile ?? "").TrimEnd('\\', '/');
         if (profile.Length > 3) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        text = UserFolder.Replace(text, "<user>");
+        text = AccountSid.Replace(text, "<SID>");
         text = Word(text, userName, "<user>");
-        return Word(text, machineName, "<pc>");
+        text = Word(text, machineName, "<pc>");
+        return string.Equals(domainName?.Trim(), machineName?.Trim(), StringComparison.OrdinalIgnoreCase) ? text : Word(text, domainName, "<domain>");
     }
 
     private static string Word(string text, string? word, string replacement) =>
@@ -39,10 +49,10 @@ public static class ProblemIssue
         return title.Length > 120 ? title[..120] : title;
     }
 
-    public static (string Title, string Body) Draft(string report, string? userProfile, string? userName, string? machineName)
+    public static (string Title, string Body) Draft(string report, string? userProfile, string? userName, string? machineName, string? domainName = null)
     {
         // A fence inside the report would end the code block early.
-        string text = Redact(report, userProfile, userName, machineName).Replace("\r\n", "\n").Replace("```", "'''").TrimEnd();
+        string text = Redact(report, userProfile, userName, machineName, domainName).Replace("\r\n", "\n").Replace("```", "'''").TrimEnd();
         return (Title(text), Intro + "```text\n" + text + "\n```");
     }
 }
