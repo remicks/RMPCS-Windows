@@ -43,10 +43,13 @@ public partial class MainWindow
             if (FontCatalog.IsWindows(name))
             {
                 string requested=name=="Windows system"?"Segoe UI Variable Text":name;
-                string expected=Fonts.SystemFontFamilies.Any(family=>family.Source.Equals(requested,StringComparison.OrdinalIgnoreCase))?requested:"Segoe UI";
-                Check(FontFamily.Source==expected&&FontFamily.GetTypefaces().Any(
-                    face=>face.TryGetGlyphTypeface(out var glyph)&&glyph.FontUri.IsFile&&glyph.FamilyNames.Values.Contains(expected,StringComparer.OrdinalIgnoreCase)),
-                    "Windows font choice selects the installed native family or Segoe UI fallback: "+name);
+                var installed=Fonts.SystemFontFamilies.FirstOrDefault(family=>family.Source.Equals(requested,StringComparison.OrdinalIgnoreCase))
+                    ?? Fonts.SystemFontFamilies.First(family=>family.Source.Equals("Segoe UI",StringComparison.OrdinalIgnoreCase));
+                static IEnumerable<Uri> Glyphs(FontFamily family) => family.GetTypefaces()
+                    .Select(face=>face.TryGetGlyphTypeface(out var glyph)&&glyph.FontUri.IsAbsoluteUri&&glyph.FontUri.Scheme!="pack"&&glyph.CharacterToGlyphMap.ContainsKey('A')?glyph.FontUri:null)
+                    .OfType<Uri>();
+                Check(FontFamily.Source.Equals(installed.Source,StringComparison.OrdinalIgnoreCase)&&Glyphs(FontFamily).Intersect(Glyphs(installed)).Any(),
+                    "Windows font uses a native glyph from the installed named family or Segoe UI fallback: "+name+" ("+FontFamily.Source+" / "+installed.Source+")");
                 continue;
             }
             foreach (var weight in new[] { FontWeights.Normal, FontWeights.SemiBold })

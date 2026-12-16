@@ -78,5 +78,15 @@ jobs:
         run: |
           $version = (Get-Content release-version.txt -Raw).Trim()
           if ($version -ne '2.0.4') { Write-Host 'Fixture is specific to the 2.0.3 → 2.0.4 capability pair.'; exit 0 }
-          ./Build-Release.ps1
-          ./Installer/Test-HostedQuietUpdate.ps1 -CandidateMsi "artifacts/v$version/RMPCS-Setup-$version-x64.msi" -CandidateSetup "artifacts/v$version/Bootstrap/RMPCS-Setup-$version-x64.exe"
+          $assets = "artifacts/quiet-v$version"
+          $app = "$assets/App"
+          dotnet publish RMPCS.App/RMPCS.App.csproj -c Release -r win-x64 --self-contained true -o $app
+          if ($LASTEXITCODE) { throw 'Quiet fixture app failed to build.' }
+          Get-ChildItem -LiteralPath $app -File | Where-Object { $_.Extension -ne '.pdb' -and $_.Name -ne 'RMPCS.files.txt' } | Sort-Object Name | ForEach-Object {
+            (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+$_.Name
+          } | Set-Content -LiteralPath "$app/RMPCS.files.txt" -Encoding ascii
+          $msi = "$assets/RMPCS-Setup-$version-x64.msi"
+          dotnet run --project RMPCS.Packaging/RMPCS.Packaging.csproj -c Release -- $app Installer/TaskCleanup.ps1 $msi
+          if ($LASTEXITCODE) { throw 'Quiet fixture MSI failed to build.' }
+          ./Bootstrap/Build.ps1 -AppPath $app -MsiPath $msi -OutputPath "$assets/Bootstrap" -ExpectedVersion $version
+          ./Installer/Test-HostedQuietUpdate.ps1 -CandidateMsi $msi -CandidateSetup "$assets/Bootstrap/RMPCS-Setup-$version-x64.exe"
