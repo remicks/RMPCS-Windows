@@ -176,11 +176,13 @@ public partial class MainWindow
 
     private void RecordUpdateStarted(WingetUpdate update) => SaveAppUpdateHistory(AppUpdateHistory.Add(ReadAppUpdateHistory(), update, DateTimeOffset.Now));
 
-    private void RecordWingetReport(IReadOnlyList<WingetUpdate> rows, int skipped)
+    // Only a complete report can decide an outcome. A failed or unreadable check leaves every entry as it was.
+    private void RecordWingetReport(WingetReadout report)
     {
         var before = ReadAppUpdateHistory();
         if (before.Count == 0) return;
-        var after = AppUpdateHistory.Reconcile(before, rows, skipped, DateTimeOffset.Now);
+        if (!report.Complete) { if (before.Any(AppUpdateHistory.Undecided)) Log("WinGet's report was incomplete, so update results were left unchanged."); return; }
+        var after = AppUpdateHistory.Reconcile(before, report.Listed, report.ListedSkipped, DateTimeOffset.Now, report.Complete);
         if (!after.SequenceEqual(before)) SaveAppUpdateHistory(after);
     }
 

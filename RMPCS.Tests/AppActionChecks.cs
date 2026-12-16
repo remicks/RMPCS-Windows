@@ -56,6 +56,9 @@ internal static class AppActionChecks
         check(rows.Count == 2 && rows[0] == new WingetUpdate("Fixture Browser", "Fixture.Browser", "120.0.1", "121.0.0") && rows[1].Id == "7zip.7zip", "WinGet table rows parse by header columns, ignoring progress characters");
         check(skipped == 1 && rows.All(r => r.Id != "Fixture.Pinned"), "truncated identifiers are skipped, the table ends at WinGet's summary lines, and explicit-targeting tables are left out");
         check(WingetReport.Parse("No installed package found matching input criteria.").Rows.Count == 0, "reports without a table produce no rows");
+        var whole = WingetReport.Read(report);
+        check(whole.Complete && whole.Rows.SequenceEqual(rows) && whole.Skipped == skipped && whole.Listed.Count == 3 && whole.Listed[2].Id == "Fixture.Pinned" && whole.ListedSkipped == 1,
+            "the whole report also lists packages from WinGet's explicit-targeting table, without making them startable");
         foreach (var bad in new[] { "a&b", "a|b", "a b", "a\"b", "a^b", "a%b", "-id", "", new string('a', 129), "Fixture.VeryLongPack…" })
             check(!WingetReport.ValidId(bad), $"WinGet identifier {bad} is rejected");
         var upgrade = WingetReport.UpgradePlan(sys, rows[0]);

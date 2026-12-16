@@ -100,12 +100,17 @@ public static class AppUpdateHistory
         return entries.Prepend(entry).Where(e => now - e.Started <= KeptFor).Take(Kept).ToArray();
     }
 
-    // Decides each waiting entry from a complete WinGet report taken after it started. skipped: report rows RMPCS
-    // couldn't read; an app missing from such a report may just be unreadable, so it stays waiting.
-    public static IReadOnlyList<AppUpdateEntry> Reconcile(IEnumerable<AppUpdateEntry> entries, IReadOnlyList<WingetUpdate> report, int skipped, DateTimeOffset reportTime) =>
-        entries.Select(e =>
+    public static bool Undecided(AppUpdateEntry entry) => entry.Outcome == Waiting || entry.Outcome.StartsWith("Not updated", StringComparison.Ordinal);
+
+    // Decides each waiting entry from a WinGet report taken after it started. complete: WinGet printed its table or
+    // its own empty-report message (WingetReadout.Complete); anything else, such as a failed, refused or timed-out
+    // check, changes nothing, because an app missing from it says nothing about whether it was updated. report: rows
+    // from every table, including packages that need explicit targeting. skipped: report rows RMPCS couldn't read; an
+    // app missing from such a report may just be unreadable, so it stays waiting.
+    public static IReadOnlyList<AppUpdateEntry> Reconcile(IEnumerable<AppUpdateEntry> entries, IReadOnlyList<WingetUpdate> report, int skipped, DateTimeOffset reportTime, bool complete) =>
+        !complete ? entries.ToArray() : entries.Select(e =>
         {
-            if (e.Started >= reportTime || !(e.Outcome == Waiting || e.Outcome.StartsWith("Not updated", StringComparison.Ordinal))) return e;
+            if (e.Started >= reportTime || !Undecided(e)) return e;
             var row = report.FirstOrDefault(r => string.Equals(r.Id, e.Id, StringComparison.OrdinalIgnoreCase));
             if (row is null) return skipped > 0 ? e : e with { Outcome = "Updated: WinGet no longer lists an update", Checked = reportTime };
             if (string.Equals(row.Installed, e.From, StringComparison.OrdinalIgnoreCase)) return e with { Outcome = $"Not updated: still {e.From}", Checked = reportTime };
