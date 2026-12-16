@@ -71,7 +71,15 @@ namespace RMPCS.Bootstrap
             Func<string,Task> snap=async delegate(string name){
                 await Task.Delay(60);Refresh();
                 string file=prefix+"-"+name+".png";
-                using(var bitmap=new Bitmap(Width,Height)){DrawToBitmap(bitmap,new Rectangle(0,0,Width,Height));bitmap.Save(file,System.Drawing.Imaging.ImageFormat.Png);}
+                using(var bitmap=new Bitmap(Width,Height))
+                {
+                    DrawToBitmap(bitmap,new Rectangle(0,0,Width,Height));
+                    bitmap.Save(file,System.Drawing.Imaging.ImageFormat.Png);
+                    var origin=PointToScreen(Point.Empty)-new Size(Location);
+                    var client=new Rectangle(origin,ClientSize);
+                    if(!new Rectangle(Point.Empty,bitmap.Size).Contains(client))throw new InvalidOperationException("The setup client falls outside its capture.");
+                    using(var crop=bitmap.Clone(client,bitmap.PixelFormat))crop.Save(prefix+"-"+name+"-client.png",System.Drawing.Imaging.ImageFormat.Png);
+                }
                 saved.Add(file);
             };
             bool versionShown=versionNote!=null&&versionNote.Text==BrandVersionText&&BrandVersionText.Contains("Needs administrator rights.");

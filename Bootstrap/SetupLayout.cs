@@ -101,7 +101,7 @@ namespace RMPCS.Bootstrap
                 else if(Program.Installer && page==0)ShowPage(1);
                 else await ContinueAsync();
             };
-            SetupTheme.StyleButton(back,false);SetupTheme.StyleButton(cancel,false);SetupTheme.StyleButton(proceed,true);
+            SetupTheme.StyleButton(back,false);SetupTheme.StyleButton(cancel,false,true);SetupTheme.StyleButton(proceed,true);
             Controls.AddRange(new Control[]{heading,caption,back,cancel,proceed});
             AcceptButton=proceed;CancelButton=cancel;
             ShowPage(0);
@@ -127,9 +127,10 @@ namespace RMPCS.Bootstrap
         private void BuildOptionsPage()
         {
             optionsPage.Controls.Add(TextLabel("Install folder",0,0,ContentWidth,22,10.5f,Ink));
-            var folder=new TextBox {Left=0,Top=26,Width=ContentWidth,ReadOnly=true,Text=Path.GetDirectoryName(InstalledExe()),BackColor=SetupTheme.Raised,ForeColor=Ink,BorderStyle=BorderStyle.FixedSingle,Font=SetupTheme.Ui(10),TabStop=false,AccessibleName="Install folder"};
-            optionsPage.Controls.Add(folder);
-            optionsPage.Controls.Add(TextLabel("Windows protects the files in this folder. Setup keeps your settings when updating.",0,56,ContentWidth,34,9,Muted));
+            var frame=new SetupField {Left=0,Top=26,Width=ContentWidth,Height=31,BackColor=SetupTheme.Window};
+            var folder=new TextBox {Left=9,Top=6,Width=ContentWidth-18,ReadOnly=true,Text=Path.GetDirectoryName(InstalledExe()),BackColor=SetupTheme.Raised,ForeColor=Ink,BorderStyle=SetupTheme.HighContrast?BorderStyle.FixedSingle:BorderStyle.None,Font=SetupTheme.Ui(10),TabStop=false,AccessibleName="Install folder"};
+            frame.Controls.Add(folder); optionsPage.Controls.Add(frame);
+            optionsPage.Controls.Add(TextLabel("Windows protects the files in this folder. Setup keeps your settings when updating.",0,62,ContentWidth,30,9,Muted));
             int y=94;
             y=Switch(optionsPage,menuChoice,"Start menu shortcut",null,y,fixture||ReadChoice("StartMenu"));
             y=Switch(optionsPage,desktopChoice,"Desktop shortcut",null,y,fixture||ReadChoice("Desktop"));
