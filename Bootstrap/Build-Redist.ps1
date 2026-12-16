@@ -30,7 +30,20 @@ function Fetch([string]$Url,[string]$File,[long]$Limit){
 }
 foreach($package in $packages){
     $file=Join-Path $target $package.Name
-    if(!(Test-Path -LiteralPath $file)){Fetch $package.Url $file $package.Limit}
+    if(!(Test-Path -LiteralPath $file)){
+        if($package.Name -eq 'LibreHardwareMonitor.NET.10.zip'){
+            # Two hosted runners got a stale 504 route for the bare release URL. Use the same
+            # official asset with an independent CDN cache key; on gateway failure retry bare once.
+            try{Fetch ($package.Url+'?download=1') $file $package.Limit}
+            catch{
+                $cause=$_.Exception
+                while($cause.InnerException){$cause=$cause.InnerException}
+                if($cause -isnot [Net.Http.HttpRequestException] -or [int]$cause.StatusCode -notin 502,503,504){throw}
+                Write-Warning 'Official LibreHardwareMonitor download hit a gateway error; retrying the same pinned asset.'
+                Fetch $package.Url $file $package.Limit
+            }
+        }else{Fetch $package.Url $file $package.Limit}
+    }
     if((Get-Item -LiteralPath $file).Length -gt $package.Limit -or (Get-FileHash -LiteralPath $file -Algorithm $package.Algorithm).Hash -ne $package.Hash){throw ('Redist integrity check failed: '+$package.Name)}
     Write-Output ('Verified prerequisite: '+$package.Name)
 }
