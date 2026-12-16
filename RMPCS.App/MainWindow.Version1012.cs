@@ -61,20 +61,27 @@ public partial class MainWindow
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12)
         };
         DockPanel.SetDock(hint, Dock.Top); layout.Children.Add(hint);
-        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        var close = new Button { Content = "Close", IsCancel = true };
-        var open = new Button { Name = "OpenBlankIssueButton", Content = "Open blank GitHub issue" };
-        open.Click += (_, _) => openIssue(ProblemIssue.NewIssueUrl);
-        buttons.Children.Add(close); buttons.Children.Add(open);
-        DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
         var text = new TextBox
         {
             Text = "Suggested issue title: " + title + "\n\n" + body, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto
         };
         System.Windows.Automation.AutomationProperties.SetName(text, "Local problem report draft");
+        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var close = new Button { Content = "_Close", IsCancel = true };
+        var copy = new Button { Name = "CopyDraftButton", Content = "Co_py draft" };
+        copy.Click += (_, _) =>
+        {
+            try { Clipboard.SetText(text.Text); copy.Content = "Copied"; }
+            catch (System.Runtime.InteropServices.ExternalException) { copy.Content = "Couldn't copy, try again"; }
+        };
+        var open = new Button { Name = "OpenBlankIssueButton", Content = "_Open blank GitHub issue" };
+        open.Click += (_, _) => openIssue(ProblemIssue.NewIssueUrl);
+        buttons.Children.Add(close); buttons.Children.Add(copy); buttons.Children.Add(open);
+        DockPanel.SetDock(buttons, Dock.Bottom); layout.Children.Add(buttons);
         layout.Children.Add(text);
         draft.Content = layout;
+        draft.Loaded += (_, _) => text.Focus(); // keyboard users start in the draft, ready to select and copy
         return draft;
     }
 
@@ -138,6 +145,12 @@ public partial class MainWindow
             finally { estimateGate.Release(); }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (!ErrorTriage.IsFatalType(ex))
+        {
+            // A background estimate never needs the app-wide error dialog.
+            if (ReferenceEquals(estimateStop, stop)) CleanupEstimateText.Text = "The space estimate isn't available right now. The selected tasks still work.";
+            Log("Cleanup estimate unavailable: " + ex.Message);
+        }
         finally
         {
             if (ReferenceEquals(estimateStop, stop)) estimateStop = null;
@@ -182,6 +195,8 @@ public partial class MainWindow
     private void ShowAppUpdateHistory(IReadOnlyList<AppUpdateEntry> entries)
     {
         AppUpdateRows.ItemsSource = entries.Select(e => new AppUpdateRow(e)).ToArray();
+        AppUpdateRows.Visibility = entries.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        AppUpdateHistoryEmpty.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         AppUpdateHistorySection.Header = entries.Count == 0 ? "Updates started from RMPCS" : $"Updates started from RMPCS ({entries.Count})";
     }
 

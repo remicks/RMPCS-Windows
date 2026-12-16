@@ -35,6 +35,8 @@ public partial class MainWindow
             var open = draftPanel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Single(b => b.Name == "OpenBlankIssueButton");
             Check(body.IsReadOnly && body.Text.Contains("Fixture title") && body.Text.Contains("Fixture body") && browserRequest is null,
                 "Creating the draft only displays the report locally");
+            Check(draftPanel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>().Any(b => b.Name == "CopyDraftButton"),
+                "The draft offers Copy draft, so keyboard users don't need to select the text");
             Click(open);
             Check(browserRequest == ProblemIssue.NewIssueUrl && browserRequest.Query.Length == 0 && browserRequest.Fragment.Length == 0,
                 "The real open button requests a blank issue, without fixture details");
@@ -75,6 +77,10 @@ public partial class MainWindow
         Check(AppUpdateRows.Items.Count == 1 && (AppUpdateHistorySection.Header as string)?.EndsWith("(1)") == true, "Updates started from RMPCS lists each recorded update with a count");
         ShowAppUpdateHistory([]);
         Check(AppUpdateHistorySection.Header as string == "Updates started from RMPCS" && AppUpdateRows.Items.Count == 0, "The empty list shows no count");
+        Check(AppUpdateRows.Visibility == Visibility.Collapsed && AppUpdateHistoryEmpty.Visibility == Visibility.Visible, "The empty list explains itself instead of showing a blank grid");
+        ShowAppUpdateHistory(entries);
+        Check(AppUpdateRows.Visibility == Visibility.Visible && AppUpdateHistoryEmpty.Visibility == Visibility.Collapsed, "Recorded updates show the grid");
+        ShowAppUpdateHistory([]);
         Check(AppUpdateHistoryFile.StartsWith(AppData.Folder, StringComparison.OrdinalIgnoreCase), "Update history is kept in the protected data folder");
 
         // Settings in Help search
