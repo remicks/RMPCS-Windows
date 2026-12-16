@@ -40,7 +40,15 @@ public partial class MainWindow
         {
             preferences = initial with { UiFont = name }; PutAppearanceControls(); ApplyPreferences(); UpdateLayout();
             Check(FontFamily.Source == FontManager.Family(name).Source && Activity.FontFamily.Source == FontFamily.Source, "Font choice reaches the window and output controls");
-            if (name == "Windows system") continue;
+            if (FontCatalog.IsWindows(name))
+            {
+                string requested=name=="Windows system"?"Segoe UI Variable Text":name;
+                string expected=Fonts.SystemFontFamilies.Any(family=>family.Source.Equals(requested,StringComparison.OrdinalIgnoreCase))?requested:"Segoe UI";
+                Check(FontFamily.Source==expected&&FontFamily.GetTypefaces().Any(
+                    face=>face.TryGetGlyphTypeface(out var glyph)&&glyph.FontUri.IsFile&&glyph.FamilyNames.Values.Contains(expected,StringComparer.OrdinalIgnoreCase)),
+                    "Windows font choice selects the installed native family or Segoe UI fallback: "+name);
+                continue;
+            }
             foreach (var weight in new[] { FontWeights.Normal, FontWeights.SemiBold })
             {
                 var face = new Typeface(FontFamily, FontStyles.Normal, weight, FontStretches.Normal);

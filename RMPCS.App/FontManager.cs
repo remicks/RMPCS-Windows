@@ -7,11 +7,18 @@ namespace RMPCS.App;
 internal static class FontManager
 {
     private static readonly Uri ResourceBase = new("pack://application:,,,/");
+    private static readonly Lazy<HashSet<string>> NativeFamilies = new(() => Fonts.SystemFontFamilies
+        .Where(family=>!string.IsNullOrWhiteSpace(family.Source)).Select(family=>family.Source)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase));
+    internal static bool HasNativeFamily(string name) => NativeFamilies.Value.Contains(name);
     internal static FontFamily Family(string name)
     {
         name=FontCatalog.Normalize(name);
         if(FontCatalog.IsWindows(name))
-            return new FontFamily(name=="Windows system"?"Segoe UI Variable Text, Segoe UI":name=="Segoe UI"?"Segoe UI":name+", Segoe UI");
+        {
+            var requested=name=="Windows system"?"Segoe UI Variable Text":name;
+            return new FontFamily(HasNativeFamily(requested)?requested:"Segoe UI");
+        }
         return new FontFamily(ResourceBase,"./Fonts/#"+name);
     }
     internal static void Apply(AppPreferences preferences)
