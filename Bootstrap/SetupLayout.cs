@@ -20,13 +20,15 @@ namespace RMPCS.Bootstrap
         private readonly SwitchBox desktopChoice=new SwitchBox(), menuChoice=new SwitchBox(), startupChoice=new SwitchBox(), runAfter=new SwitchBox(), sensorChoice=new SwitchBox();
         private string sensorSummary="Temperature sensors: not selected. You can add them later in RMPCS > Monitoring.";
         private readonly List<string> problems=new List<string>();
-        private readonly Button back=new Button();
+        private readonly Button back=new SetupButton();
         private Label versionNote;
         private int page;
         private bool completed, startupWasOn;
         private readonly string existingVersion;
         private static readonly Color Ink=SetupTheme.Text, Muted=SetupTheme.Muted, Accent=SetupTheme.Accent, Surface=SetupTheme.Surface, Canvas=SetupTheme.Window;
-        private const int ContentLeft=262, ContentWidth=528, PageTop=128, PageHeight=376;
+        private const int ShellWidth=760, ShellHeight=600, RailWidth=210, ContentLeft=240, ContentWidth=490, PageTop=121, PageHeight=403;
+        private const int ButtonWidth=110, ButtonHeight=36, ButtonGap=8, FooterTop=542;
+        private readonly bool fixture;
         private static Label TextLabel(string text,int x,int y,int w,int h,float size,Color color)
         { return SetupTheme.MakeLabel(text,x,y,w,h,SetupTheme.Ui(size),color); }
         internal static string BrandVersionText
@@ -59,39 +61,42 @@ namespace RMPCS.Bootstrap
             hint.Height=Math.Max(20,TextRenderer.MeasureText(detail,hint.Font,new Size(hint.Width,int.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix).Height+2);
             page.Controls.Add(hint); return y+29+hint.Height+8;
         }
-        public SetupForm()
+        protected override bool ShowWithoutActivation { get { return fixture; } }
+        public SetupForm(bool fixture=false)
         {
-            Text=(Program.Installer?"RMPCS Setup ":"RMPCS Portable ")+Program.VersionLabel;
+            this.fixture=fixture;
+            Text=(Program.OfflineInstaller?"RMPCS Offline Setup ":Program.Installer?"RMPCS Setup ":"RMPCS Portable ")+Program.VersionLabel;
             AutoScaleDimensions=new SizeF(96,96); AutoScaleMode=AutoScaleMode.Dpi;
-            ClientSize=new Size(820,580); StartPosition=FormStartPosition.CenterScreen;
+            ClientSize=new Size(ShellWidth,ShellHeight); StartPosition=FormStartPosition.CenterScreen;
+            if(fixture){ StartPosition=FormStartPosition.Manual; Location=new Point(-20000,-20000); ShowInTaskbar=false; Opacity=0; }
             FormBorderStyle=FormBorderStyle.FixedDialog; MaximizeBox=false;
             BackColor=Canvas; ForeColor=Ink; Font=SetupTheme.Ui(10);
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             HandleCreated+=delegate {SetupTheme.TitleBar(Handle);};
-            existingVersion=InstalledVersion();
+            existingVersion=fixture?null:InstalledVersion();
 
             // Left brand panel.
             Bitmap brandImage;
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("BrandArtwork")) using(var image=Image.FromStream(stream)) brandImage=new Bitmap(image);
-            var rail=new Panel {Left=0,Top=0,Width=230,Height=580,BackColor=Surface};
-            rail.Controls.Add(SetupTheme.MakeLabel("RUSTY'S PC TOOLKIT",24,30,190,18,SetupTheme.Strong(9),SetupTheme.AccentText));
-            rail.Controls.Add(SetupTheme.MakeLabel("RMPCS",21,46,190,52,SetupTheme.Strong(27),Ink));
-            rail.Controls.Add(TextLabel("Bad Decisions.\nGreat PC maintenance.",24,100,190,36,8.5f,Muted));
-            rail.Controls.Add(new PictureBox {Left=24,Top=152,Width=150,Height=150,SizeMode=PictureBoxSizeMode.Zoom,Image=brandImage,AccessibleName="RMPCS logo",BackColor=Color.Transparent});
-            versionNote=TextLabel(BrandVersionText,24,322,196,64,8.5f,Muted); rail.Controls.Add(versionNote);
-            rail.Controls.Add(TextLabel("A Degenerates Inc. project.",24,540,196,20,8,Muted));
-            Controls.Add(rail);
-            Controls.Add(new Panel {Left=230,Top=0,Width=1,Height=580,BackColor=SetupTheme.SubtleBorder});
+            var rail=new Panel {Left=0,Top=0,Width=RailWidth,Height=ShellHeight,BackColor=Surface};
+            rail.Controls.Add(SetupTheme.MakeLabel("RUSTY'S PC TOOLKIT",22,28,170,18,SetupTheme.Strong(9),SetupTheme.AccentText));
+            rail.Controls.Add(SetupTheme.MakeLabel("RMPCS",20,44,170,47,SetupTheme.Strong(25.5f),Ink));
+            rail.Controls.Add(TextLabel("Bad Decisions.\nGreat PC maintenance.",22,91,170,38,8.5f,Muted));
+            rail.Controls.Add(new PictureBox {Left=22,Top=146,Width=150,Height=150,SizeMode=PictureBoxSizeMode.Zoom,Image=brandImage,AccessibleName="RMPCS logo",BackColor=Color.Transparent});
+            versionNote=TextLabel(BrandVersionText,22,317,170,64,8.5f,Muted); rail.Controls.Add(versionNote);
 
-            heading.SetBounds(ContentLeft-2,26,ContentWidth,46); heading.Font=SetupTheme.Strong(21); heading.ForeColor=Ink; heading.UseMnemonic=false;
-            caption.SetBounds(ContentLeft,74,ContentWidth,44); caption.ForeColor=Muted; caption.Font=SetupTheme.Ui(10.5f); caption.UseMnemonic=false;
+            Controls.Add(rail);
+            Controls.Add(new Panel {Left=RailWidth-1,Top=0,Width=1,Height=ShellHeight,BackColor=SetupTheme.SubtleBorder});
+
+            heading.SetBounds(ContentLeft,26,ContentWidth,39); heading.Font=SetupTheme.Strong(19.5f); heading.ForeColor=Ink; heading.UseMnemonic=false;
+            caption.SetBounds(ContentLeft,71,ContentWidth,42); caption.ForeColor=Muted; caption.Font=SetupTheme.Ui(10.5f); caption.UseMnemonic=false;
             foreach(var panel in new[] {welcomePage,optionsPage,operationPage,finishPage}) {panel.SetBounds(ContentLeft,PageTop,ContentWidth,PageHeight);panel.BackColor=Canvas;Controls.Add(panel);}
             BuildWelcomePage(); BuildOptionsPage(); BuildOperationPage();
             summary.SetBounds(0,0,ContentWidth,PageHeight); summary.ForeColor=Ink; summary.Font=SetupTheme.Ui(10.5f); summary.UseMnemonic=false; finishPage.Controls.Add(summary);
 
-            cancel.SetBounds(ContentLeft,524,100,36);cancel.Text="Cancel";cancel.Click+=delegate {if(msiActive){msiCancel=true;cancel.Enabled=false;status.Text="Cancellation requested. Waiting for Windows Installer to roll back safely.";}else if(busy && !installing){cancellation.Cancel();status.Text="Cancellation requested. Waiting for the current preparation step to finish.";}else if(!busy)Close();};
-            back.SetBounds(574,524,100,36);back.Text="Back";back.Click+=delegate {ShowPage(0);};
-            proceed.SetBounds(680,524,110,36);proceed.Text="Next";proceed.Click+=async delegate {
+            cancel.SetBounds(ContentLeft,FooterTop,86,ButtonHeight);cancel.Text="Cancel";cancel.Click+=delegate {if(msiActive){msiCancel=true;cancel.Enabled=false;status.Text="Cancellation requested. Waiting for Windows Installer to roll back safely.";}else if(busy && !installing){cancellation.Cancel();status.Text="Cancellation requested. Waiting for the current preparation step to finish.";}else if(!busy)Close();};
+            back.SetBounds(ContentLeft+ContentWidth-2*ButtonWidth-ButtonGap,FooterTop,ButtonWidth,ButtonHeight);back.Text="Back";back.Click+=delegate {ShowPage(0);};
+            proceed.SetBounds(ContentLeft+ContentWidth-ButtonWidth,FooterTop,ButtonWidth,ButtonHeight);proceed.Text="Next";proceed.Click+=async delegate {
                 if(completed){if(runAfter.Checked&&runAfter.Enabled){try{Process.Start(new ProcessStartInfo(InstalledExe()){UseShellExecute=true,WorkingDirectory=Path.GetDirectoryName(InstalledExe())});}catch(Exception ex){MessageBox.Show(this,"RMPCS is installed, but could not open.\n\n"+ex.Message,"Open RMPCS");return;}}Close();}
                 else if(Program.Installer && page==0)ShowPage(1);
                 else await ContinueAsync();
@@ -124,14 +129,14 @@ namespace RMPCS.Bootstrap
             optionsPage.Controls.Add(TextLabel("Install folder",0,0,ContentWidth,22,10.5f,Ink));
             var folder=new TextBox {Left=0,Top=26,Width=ContentWidth,ReadOnly=true,Text=Path.GetDirectoryName(InstalledExe()),BackColor=SetupTheme.Raised,ForeColor=Ink,BorderStyle=BorderStyle.FixedSingle,Font=SetupTheme.Ui(10),TabStop=false,AccessibleName="Install folder"};
             optionsPage.Controls.Add(folder);
-            optionsPage.Controls.Add(TextLabel("RMPCS always installs here so Windows protects its files. Your settings are kept when you update.",0,56,ContentWidth,20,9,Muted));
+            optionsPage.Controls.Add(TextLabel("Windows protects the files in this folder. Setup keeps your settings when updating.",0,56,ContentWidth,34,9,Muted));
             int y=94;
-            y=Switch(optionsPage,menuChoice,"Start menu shortcut",null,y,ReadChoice("StartMenu"));
-            y=Switch(optionsPage,desktopChoice,"Desktop shortcut",null,y,ReadChoice("Desktop"));
-            startupWasOn=StartupEntry(false)!=null; bool allUsers=StartupEntry(true)!=null;
+            y=Switch(optionsPage,menuChoice,"Start menu shortcut",null,y,fixture||ReadChoice("StartMenu"));
+            y=Switch(optionsPage,desktopChoice,"Desktop shortcut",null,y,fixture||ReadChoice("Desktop"));
+            startupWasOn=!fixture&&StartupEntry(false)!=null; bool allUsers=!fixture&&StartupEntry(true)!=null;
             y=Switch(optionsPage,startupChoice,"Start RMPCS in the tray when I sign in to Windows",allUsers?StartupAllUsersHint:StartupHint,y,startupWasOn||allUsers);
             startupChoice.Enabled=!allUsers;
-            if(PawnIoReady())y=Switch(optionsPage,sensorChoice,"Check the temperature sensor components",SensorReadyHint,y,false);
+            if(!fixture&&PawnIoReady())y=Switch(optionsPage,sensorChoice,"Check the temperature sensor components",SensorReadyHint,y,false);
             else y=Switch(optionsPage,sensorChoice,"Set up temperature sensors (optional)",SensorHint,y,false);
             Switch(optionsPage,runAfter,"Open RMPCS when setup finishes",null,y,true);
         }
@@ -146,9 +151,9 @@ namespace RMPCS.Bootstrap
         {
             page=next;welcomePage.Visible=next==0;optionsPage.Visible=next==1;operationPage.Visible=next==2;finishPage.Visible=next==3;
             heading.Text=next==0?(Program.Installer?"Install RMPCS "+Program.VersionLabel:"RMPCS "+Program.VersionLabel):next==1?"Where and how":next==2?InstallingHeading:"All set";
-            caption.Text=next==0?"Rusty's PC Toolkit: careful, reviewable Windows maintenance that stays on this PC.":next==1?"Choose shortcuts, startup and the optional temperature sensors.":next==2?"Keep setup open while Windows finishes. This usually takes a minute.":"Here's what setup did.";
+            caption.Text=next==0?(Program.OfflineInstaller?"Rusty's PC Toolkit, with optional sensor components included.":"Rusty's PC Toolkit: careful, reviewable Windows maintenance that stays on this PC."):next==1?"Choose shortcuts, startup and the optional temperature sensors.":next==2?"Keep setup open while Windows finishes. This usually takes a minute.":"Here's what setup did.";
             back.Visible=Program.Installer && next==1 && !busy;
-            proceed.Text=next==3?"Finish":next==2?(busy?"Working...":"Retry"):next==1?"Install":Program.Installer?"Get started":"Open RMPCS";
+            proceed.Text=next==3?"Finish":next==2?(busy?"Working...":"Retry"):next==1?"Install":Program.Installer?"Next":"Open RMPCS";
             cancel.Visible=next!=3;
         }
         internal void PreviewPage(int index)

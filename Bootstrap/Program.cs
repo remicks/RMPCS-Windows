@@ -149,7 +149,7 @@ namespace RMPCS.Bootstrap
                     return 0;
                 }
                 int checkExit=0;
-                using (var form = new SetupForm())
+                using (var form = new SetupForm(preview || progressCheck))
                 {
                     if(progressCheck)form.Shown+=delegate {form.BeginInvoke((Action)(async delegate {
                         try {int count=await form.VerifyProgressUiAsync(args[1]);File.WriteAllText(args[1],count+" setup progress checks passed. No downloads, installation, removal, upgrade or app launch performed.");}
@@ -168,7 +168,7 @@ namespace RMPCS.Bootstrap
                 }
                 return checkExit;
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "RMPCS setup could not continue", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
+            catch (Exception ex) { if(preview||progressCheck)File.WriteAllText(args[1],ex.ToString());else MessageBox.Show(ex.Message, "RMPCS setup could not continue", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
         }
         private static int SelfTests()
         {
@@ -213,7 +213,7 @@ namespace RMPCS.Bootstrap
     internal sealed partial class SetupForm : Form
     {
         private readonly Label status = new Label();
-        private readonly Button proceed = new Button(), cancel = new Button();
+        private readonly Button proceed = new SetupButton(), cancel = new SetupButton();
         private readonly ThemedProgress progress = new ThemedProgress();
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private bool busy, installing, restartRequired;

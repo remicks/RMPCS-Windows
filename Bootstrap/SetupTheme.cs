@@ -86,7 +86,7 @@ namespace RMPCS.Bootstrap
             button.FlatAppearance.BorderColor = primary ? Accent : SubtleBorder;
             button.FlatAppearance.MouseOverBackColor = primary ? ControlPaint.Light(Accent, 0.15f) : SubtleBorder;
             button.BackColor = primary ? Accent : Raised; button.ForeColor = primary ? OnAccent : Text;
-            button.Font = primary ? Strong(10) : Ui(10); button.Cursor = Cursors.Hand; button.UseVisualStyleBackColor = false;
+            button.Font = primary ? Strong(10) : Ui(10); button.TextAlign = ContentAlignment.MiddleCenter; button.Cursor = Cursors.Hand; button.UseVisualStyleBackColor = false;
         }
         // Dark title bar to match a dark window (Windows 10 2004 and later; ignored elsewhere).
         internal static void TitleBar(IntPtr window)
@@ -97,6 +97,22 @@ namespace RMPCS.Bootstrap
         }
         [DllImport("gdi32.dll", ExactSpelling = true)] private static extern IntPtr AddFontMemResourceEx(IntPtr font, uint length, IntPtr reserved, ref uint fonts);
         [DllImport("dwmapi.dll", ExactSpelling = true)] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+    }
+
+    // WinForms' stock flat disabled text can be nearly black against the dark shell.
+    // Keep the native button semantics and only paint the disabled appearance.
+    internal sealed class SetupButton : Button
+    {
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Enabled || SetupTheme.HighContrast) { base.OnPaint(e); return; }
+            var box = ClientRectangle;
+            e.Graphics.Clear(SetupTheme.Raised);
+            using (var border = new Pen(SetupTheme.SubtleBorder))
+                e.Graphics.DrawRectangle(border,0,0,box.Width-1,box.Height-1);
+            TextRenderer.DrawText(e.Graphics,Text,Font,box,SetupTheme.Muted,
+                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+        }
     }
 
     // An on/off switch like the app's SettingSwitch. It stays a CheckBox, so keyboard, Space and
