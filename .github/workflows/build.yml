@@ -54,3 +54,20 @@ jobs:
         run: |
           $version = (Get-Content release-version.txt -Raw).Trim()
           ./Installer/Test-HostedUpgrade.ps1 -Baseline .upgrade-baseline -Candidate "artifacts/v$version/RMPCS-Setup-$version-x64.msi" -Version $version
+  quiet-update:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify strict quiet upgrade on a disposable Windows runner
+        shell: pwsh
+        run: |
+          $version = (Get-Content release-version.txt -Raw).Trim()
+          if ($version -ne '2.0.4') { Write-Host 'Fixture is specific to the 2.0.3 → 2.0.4 capability pair.'; exit 0 }
+          ./Build-Release.ps1
+          ./Installer/Test-HostedQuietUpdate.ps1 -CandidateMsi "artifacts/v$version/RMPCS-Setup-$version-x64.msi" -CandidateSetup "artifacts/v$version/Bootstrap/RMPCS-Setup-$version-x64.exe"

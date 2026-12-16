@@ -52,6 +52,16 @@ static class InstallerAudit
         int Position(Dictionary<string,string[]> rows, string key) => int.Parse(rows[key][2]);
         check(Position(execute,"FindRelatedProducts") < Position(execute,"LaunchConditions") && Position(ui,"FindRelatedProducts") < Position(ui,"LaunchConditions"), "related versions are detected before launch conditions in interactive and silent installs");
         check(Position(execute,"InstallInitialize") < Position(execute,"RemoveExistingProducts") && Position(execute,"RemoveExistingProducts") < Position(execute,"ProcessComponents") && Position(execute,"RemoveExistingProducts") < Position(execute,"CreateShortcuts") && Position(execute,"InstallFiles") < Position(execute,"InstallFinalize"), "major-upgrade removal is inside the rollback transaction before new components are processed");
+        var quietActions=db.Query("SELECT `Action`,`Type`,`Source` FROM `CustomAction`").ToDictionary(r=>r[0]);
+        check(secure.Contains("RMPCSQUIETUPDATE") && quietActions["ClearQuietOldProducts"][1]=="51" &&
+            quietActions["ClearQuietOldProducts"][2]=="OLDPRODUCTS" && execute["ClearQuietOldProducts"][1]=="RMPCSQUIETUPDATE" &&
+            Position(execute,"ClearQuietOldProducts") < Position(execute,"FindRelatedProducts"),"quiet upgrade discards any incoming previous-product hint before authoritative execute-sequence detection");
+        var expectedQuietGuards=new Dictionary<string,string> { ["RequireQuietUpgrade"]=QuietMsiPolicy.RejectUpgrade,
+            ["RequireQuietDesktop"]=QuietMsiPolicy.RejectDesktop,["RequireQuietMenu"]=QuietMsiPolicy.RejectMenu,["RequireQuietAdmin"]=QuietMsiPolicy.RejectAdmin };
+        check(expectedQuietGuards.All(guard=>quietActions[guard.Key][1]=="19" && execute[guard.Key][1]==guard.Value &&
+            Position(execute,"InstallInitialize") < Position(execute,guard.Key) &&
+            Position(execute,guard.Key) < Position(execute,"RemoveExistingProducts") && !ui.ContainsKey(guard.Key)),
+            "quiet identity and persisted option guards run inside the MSI transaction before prior-product removal");
         check(!execute.ContainsKey("DisableRollback") && !execute.ContainsKey("ForceReboot") && !execute.ContainsKey("ScheduleReboot"), "MSI rollback is enabled and no automatic restart action is authored");
         check(ui["MaintenanceDlg"][1] == "Installed AND NOT REMOVE AND NOT REINSTALL AND NOT UPGRADINGPRODUCTCODE" && Position(ui,"MaintenanceDlg") < Position(ui,"CostInitialize"), "same-product repair/remove choices are made before costing");
         check(ui["RemoveDlg"][1] == "Installed AND REMOVE~=\"ALL\" AND NOT UPGRADINGPRODUCTCODE" && db.Query("SELECT `Control_First`,`Control_Default`,`Control_Cancel` FROM `Dialog` WHERE `Dialog`='RemoveDlg'").Single().All(v=>v=="Cancel"), "removal requires an explicit request with Cancel focused, default and Escape action");
@@ -164,6 +174,25 @@ static class InstallerAudit
             void Set(string key, string? value) => MsiNative.Check(MsiSetPropertyW(session, key, value), "Set fixture property " + key);
             bool Eval(string expression) { int result = MsiEvaluateConditionW(session, expression); if (result == 3) throw new InvalidDataException("Invalid MSI condition: " + expression); return result is 1 or 2; }
             void Reset() { foreach (string field in fields) Set(field, null); }
+            var quiet=db.Query("SELECT `Action`,`Condition` FROM `InstallExecuteSequence`").ToDictionary(r=>r[0],r=>r[1]);
+            string identity=quiet["RequireQuietUpgrade"];
+            bool RejectChoices()=>Eval(quiet["RequireQuietDesktop"])||Eval(quiet["RequireQuietMenu"])||Eval(quiet["RequireQuietAdmin"]);
+            Reset(); Set("UILevel","2"); Set("ALLUSERS","1");
+            check(!Eval(identity)&&!RejectChoices(),"quiet guards leave normal setup unchanged");
+            Set("RMPCSQUIETUPDATE","1");
+            check(Eval(identity)&&RejectChoices(),"quiet transaction rejects no previous product and missing choices");
+            Set("OLDPRODUCTS",QuietMsiPolicy.PriorProduct);
+            Set("PREVIOUS_CREATE_DESKTOP","0");Set("PREVIOUS_CREATE_STARTMENU","1");Set("CREATE_DESKTOP","0");Set("CREATE_STARTMENU","1");Set("PREVIOUS_ALWAYS_ADMIN","1");Set("ALWAYS_ADMIN","1");
+            check(!Eval(identity)&&!RejectChoices(),"quiet transaction permits the exact installed identity and its existing options");
+            foreach(string prohibited in new[]{"Installed","REMOVE","REINSTALL","NEWERFOUND"}){
+                Set(prohibited,"1");check(Eval(identity),"quiet transaction rejects "+prohibited);Set(prohibited,null);
+            }
+            Set("CREATE_DESKTOP","1");check(RejectChoices(),"quiet transaction refuses a change to an owned shortcut");
+            Set("OLDPRODUCTS",QuietMsiPolicy.PriorProduct+";{00000000-0000-0000-0000-000000000001}");
+            check(Eval(identity),"quiet transaction refuses additional related products");
+            Set("OLDPRODUCTS","{00000000-0000-0000-0000-000000000001}");
+            check(Eval(identity),"quiet transaction refuses a different previous product");
+            Set("RMPCSQUIETUPDATE",null);
             Reset();
             check(Eval(downgrade) && Eval(ui["WelcomeDlg"]) && !Eval(ui["MaintenanceDlg"]) && !Eval(ui["RemoveDlg"]) && Eval(ui["FinishDlg"]), "native engine routes fresh install to welcome and success-only Finish");
             Set("OLDPRODUCTS", "{00000000-0000-0000-0000-000000000001}");
