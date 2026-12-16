@@ -79,7 +79,7 @@ public partial class MainWindow
             while (saving.StepIndex < SetupGuide.Steps.Count - 1) saving.GoNext();
             saving.GoNext();
             Check(saving.Outcome == SetupOutcome.Completed, "Save and finish completes the wizard");
-            MainTabs.SelectedIndex = 5; ActivityLogSection.IsExpanded = false;
+            ShowPage("Settings"); ActivityLogSection.IsExpanded = false;
             SaveWizardResult(saving.Outcome, saving.Draft, firstRun: false);
             Check(!ActivityLogSection.IsExpanded && Activity.Text.Contains("Setup wizard saved", StringComparison.Ordinal), "saving from Settings logs the result without expanding the log over the page");
             Check(preferences.ThemeMode == "Dark" && preferences.AccentName == "Electric Blue" && !preferences.CloseToTray && preferences.CheckUpdatesOnLaunch, "saved choices are applied to the running app");
