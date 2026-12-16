@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls.Primitives;
 using RMPCS.Core;
 
@@ -130,6 +131,7 @@ public partial class MainWindow
                 }
                 token.ThrowIfCancellationRequested();
                 CleanupEstimateText.Text = CleanupEstimate.Text(bytes, items, unmeasured, areas.Contains(CleanupArea.RecycleBin), skipped);
+                AnnounceCleanupEstimate();
             }
             finally { estimateGate.Release(); }
         }
@@ -139,6 +141,13 @@ public partial class MainWindow
             if (ReferenceEquals(estimateStop, stop)) estimateStop = null;
             stop.Dispose();
         }
+    }
+
+    // The estimate has no fixed accessible name, so screen readers read its text; a polite live region announces it.
+    private void AnnounceCleanupEstimate()
+    {
+        if (UIElementAutomationPeer.CreatePeerForElement(CleanupEstimateText) is AutomationPeer peer)
+            peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     // Updates started from RMPCS

@@ -48,6 +48,25 @@ public partial class MainWindow
         ApplyPlan(plan with { UserTemp = true });
         Check(CleanupEstimateText.Text == "" && estimateStop is null, "Isolated checks never start a cleanup scan");
         ApplyPlan(plan);
+        Check(string.IsNullOrEmpty(System.Windows.Automation.AutomationProperties.GetName(CleanupEstimateText)) &&
+              System.Windows.Automation.AutomationProperties.GetLiveSetting(CleanupEstimateText) == System.Windows.Automation.AutomationLiveSetting.Polite,
+            "Screen readers read the estimate's own text, announced politely, not a fixed name");
+
+        // Start in tray: the legacy (null) setting shows a dash and says what it means.
+        var trayChoice = StartupInTrayChoice.IsChecked; bool installationOpen = InstallationSection.IsExpanded;
+        MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Settings"); InstallationSection.IsExpanded = true;
+        try
+        {
+            StartupInTrayChoice.IsChecked = null; ShowStartInTrayLabel(); UpdateLayout(); StartupInTrayChoice.ApplyTemplate();
+            var dash = StartupInTrayChoice.Template.FindName("Dash", StartupInTrayChoice) as FrameworkElement;
+            var thumb = StartupInTrayChoice.Template.FindName("Thumb", StartupInTrayChoice) as FrameworkElement;
+            Check(dash?.Visibility == Visibility.Visible && thumb?.Visibility == Visibility.Collapsed && StartupInTrayChoice.Content as string == StartInTrayLegacyLabel,
+                "Start in tray shows a dash and names the previous sign-in-only setting");
+            StartupInTrayChoice.IsChecked = false; ShowStartInTrayLabel();
+            Check(dash?.Visibility == Visibility.Collapsed && thumb?.Visibility == Visibility.Visible && StartupInTrayChoice.Content as string == StartInTrayLabel,
+                "Off and On show the thumb and the plain label");
+        }
+        finally { StartupInTrayChoice.IsChecked = trayChoice; ShowStartInTrayLabel(); InstallationSection.IsExpanded = installationOpen; }
 
         // Updates started from RMPCS
         var now = DateTimeOffset.Now;

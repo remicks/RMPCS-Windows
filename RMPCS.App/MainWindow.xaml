@@ -73,7 +73,7 @@
       <CheckBox x:Name="SystemTemp" Content="Clean Windows temporary files (all users)"/>
       <TextBlock Text="Cleanup age (applies to selected file cleanup tasks)" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
       <ComboBox x:Name="Age" SelectedIndex="2"><ComboBoxItem Content="All eligible ages - closest to original batch"/><ComboBoxItem Content="Older than 1 day"/><ComboBoxItem Content="Older than 7 days - recommended"/><ComboBoxItem Content="Older than 30 days"/></ComboBox>
-      <TextBlock x:Name="CleanupEstimateText" Text="" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,4" AutomationProperties.Name="Estimated cleanup space"/>
+      <TextBlock x:Name="CleanupEstimateText" Text="" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,4" AutomationProperties.LiveSetting="Polite"/>
       <Expander Header="Additional cleanup" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,8"><StackPanel>
       <CheckBox x:Name="Thumbnails" Content="Thumbnail cache files"/>
       <CheckBox x:Name="ErrorArchives" Content="Archived Windows error reports"/>
@@ -239,7 +239,7 @@
      <TextBlock Text="Start for" Foreground="{DynamicResource MutedBrush}"/>
      <ComboBox x:Name="WindowsStartupScope" SelectionChanged="StartupScope_Changed" SelectedIndex="0" Margin="0,4,0,8" AutomationProperties.Name="Windows startup scope"><ComboBoxItem Content="This Windows user"/><ComboBoxItem Content="All Windows users (administrator required)"/></ComboBox>
      <CheckBox Style="{StaticResource SettingSwitch}" x:Name="StartupInTrayChoice" Content="Start in tray" Click="StartInTray_Click"/>
-     <TextBlock Text="Applies to both normal launches and Windows sign-in, even if Windows startup is off. A dash keeps your legacy sign-in-only setting until you click." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
+     <TextBlock Text="Applies to both normal launches and Windows sign-in, even if Windows startup is off. A dash keeps your previous sign-in-only setting until you change the switch." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock Text="Windows asks for administrator approval at sign-in. Cancelling leaves RMPCS closed. All-user startup requires the installed edition. Save changes applies it. Automatic maintenance is set up on the Schedules page." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,8"/>
      <TextBlock x:Name="AppStartupStatus" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,16"/>
      <Expander Header="Preview next sign-in (read only)" IsExpanded="True"><TextBlock x:Name="StartupPlanPreview" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,6,0,8"/></Expander>
