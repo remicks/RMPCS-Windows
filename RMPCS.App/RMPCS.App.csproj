@@ -34,6 +34,7 @@
     <Resource Include="../Assets/RMPCS.ico" Link="Assets/RMPCS.ico" />
     <Resource Include="../Assets/RMPCS.png" Link="Assets/RMPCS.png" />
     <Resource Include="../Assets/Fonts/*.ttf" Link="Fonts/%(Filename)%(Extension)" />
+    <Resource Include="../Assets/ThemeWallpapers/*.jpg" Link="ThemeWallpapers/%(Filename)%(Extension)" />
     <Content Include="../Assets/Fonts/OFL-*.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Assets/PresentMon-LICENSE.txt" Link="PresentMon-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

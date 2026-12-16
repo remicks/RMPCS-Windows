@@ -147,6 +147,7 @@ namespace RMPCS.Bootstrap
                 }
             }
             catch(Win32Exception ex){return ex.NativeErrorCode==1223?1223:1603;}
+            catch(InvalidDataException){return 1603;}
             catch(IOException){return 1603;}
             catch(UnauthorizedAccessException){return 1603;}
             catch(InvalidOperationException){return 1603;}

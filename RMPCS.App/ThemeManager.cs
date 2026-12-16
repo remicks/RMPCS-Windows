@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using RMPCS.Core;
 namespace RMPCS.App;
@@ -10,6 +11,7 @@ internal static class ThemeManager
 {
     private static AppPreferences current = new();
     private static bool listening;
+    private static readonly Dictionary<string,ImageSource> Wallpapers=new(StringComparer.Ordinal);
     internal static event Action? Applied;
     public static bool Dark { get; private set; }
     public static void Initialize()
@@ -40,7 +42,7 @@ internal static class ThemeManager
         Set("SelectedTextBrush",palette.Text);Set("SwitchThumbBrush","#FFFFFF");
         Set("TextBrush",palette.Text);Set("MutedBrush",palette.Muted);Set("BorderBrush",palette.Border);
         Set("HoverBrush",palette.Hover);Set("SelectionBrush",palette.Selection);Set("SwitchOffBrush",palette.SwitchOff);
-        Set("AccentBrush",accent);Set("AccentTextBrush",ThemeCatalog.ReadableAccent(accent,surface));Set("OnAccentBrush",ThemeCatalog.OnAccent(accent));
+        Set("AccentBrush",accent);Set("AccentTextBrush",ThemeCatalog.PreviewAccentText(accent,palette,ThemeCatalog.Wallpaper(current.AccentName) is not null,Dark));Set("OnAccentBrush",ThemeCatalog.OnAccent(accent));
         if(highContrast)
         {
             void System(string key,Color color){var brush=new SolidColorBrush(color);brush.Freeze();Application.Current.Resources[key]=brush;}
@@ -51,9 +53,30 @@ internal static class ThemeManager
             foreach(string key in new[]{"AccentBrush","SelectionBrush","HoverBrush"})System(key,SystemColors.HighlightColor);
             System("OnAccentBrush",SystemColors.HighlightTextColor);System("SelectedTextBrush",SystemColors.HighlightTextColor);System("SwitchThumbBrush",SystemColors.WindowColor);
         }
+        Application.Current.Resources["WallpaperBrush"] = highContrast ? Brushes.Transparent : Wallpaper(ThemeCatalog.Wallpaper(current.AccentName),Dark);
         foreach(Window window in Application.Current.Windows) ApplyTitleBar(window);
         Applied?.Invoke();
     }
+    private static Brush Wallpaper(string? resource,bool dark)
+    {
+        // Resource names come from the fixed bundled catalog, never a path from user preferences.
+        if(resource is null)return Brushes.Transparent;
+        try
+        {
+            if(!Wallpapers.TryGetValue(resource,out var source))
+            {
+                var uri=new Uri("pack://application:,,,/ThemeWallpapers/"+resource,UriKind.Absolute);
+                var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;
+                bitmap.DecodePixelWidth=1600;bitmap.UriSource=uri;bitmap.EndInit();bitmap.Freeze();
+                source=bitmap;Wallpapers.Add(resource,source);
+            }
+            var brush=new ImageBrush(source){Stretch=Stretch.UniformToFill,AlignmentX=AlignmentX.Center,AlignmentY=AlignmentY.Center,Opacity=ThemeCatalog.WallpaperOpacity(dark)};brush.Freeze();
+            return brush;
+        }
+        catch(System.IO.IOException){return Brushes.Transparent;}
+        catch(NotSupportedException){return Brushes.Transparent;}
+    }
+
     public static void ApplyTitleBar(Window window)
     {
         try { var handle=new WindowInteropHelper(window).Handle; if(handle==IntPtr.Zero)return;int dark=Dark&&!SystemParameters.HighContrast?1:0;DwmSetWindowAttribute(handle,20,ref dark,sizeof(int)); }catch{ }

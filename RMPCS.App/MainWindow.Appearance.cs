@@ -37,7 +37,15 @@ public partial class MainWindow
         if(AccentChoice.SelectedItem as string=="Custom"&&!ValidCustomControls()){ThemeStatus.Text="Enter a six-digit HEX color or RGB numbers from 0 to 255. The last valid preview is kept.";return;}
         ThemeManager.Apply(AppearancePreview());ThemeStatus.Text="Preview only. Choose Save settings to keep this look. Windows High Contrast overrides custom colors.";
     }
-    private void ThemeChoice_Changed(object sender,SelectionChangedEventArgs e)=>PreviewAppearance();
+    private void ThemeChoice_Changed(object sender,SelectionChangedEventArgs e)
+    {
+        if(!loadingAppearance&&ReferenceEquals(sender,AccentChoice)&&AccentChoice.SelectedItem is string name&&
+            ThemeCatalog.PreferredModeForSelection(name) is string preferred&&ThemeModeChoice is not null)
+        {
+            loadingAppearance=true;ThemeModeChoice.SelectedItem=preferred;loadingAppearance=false;
+        }
+        PreviewAppearance();
+    }
     private void DescribeFont()
     {
         if (FontDescription is null) return;
@@ -57,6 +65,8 @@ public partial class MainWindow
             "Montserrat" => "Clean geometric letterforms with a crisp, modern look. Bundled with RMPCS; no Windows font installation needed.",
             "Space Grotesk" => "Geometric letterforms with distinctive details. Bundled with RMPCS; no Windows font installation needed.",
             "Windows system" => "Uses the Segoe UI family supplied by Windows.",
+            string family when FontCatalog.IsWindows(family) => "Uses the installed Windows family if available; otherwise falls back to Segoe UI.",
+            "Inter" or "Bowlby One" or "Rubik Mono One" or "Bungee" or "Chicle" or "Shrikhand" => "Shared app font, bundled for offline use. Nothing is installed in Windows.",
             "Barlow" or _ => "Slightly rounded, compact letterforms; the RMPCS default. Bundled with RMPCS; no Windows font installation needed."
         };
     }

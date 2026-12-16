@@ -43,6 +43,15 @@ jobs:
       - name: Build packages and run self-checks (nothing is published)
         shell: pwsh
         run: ./Build-Release.ps1
+      - name: Save synthetic Appearance screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rmpcs-appearance-fixture
+          path: |
+            artifacts/v*/RMPCS-Grandaddy-Purple-Dark-Inter.png
+            artifacts/v*/RMPCS-Arctic-Day-Light-Inter.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Check out fixed v1.0.17 upgrade baseline
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

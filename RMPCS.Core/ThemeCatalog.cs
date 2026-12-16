@@ -1,4 +1,5 @@
 using System.Globalization;
+using SuiteAppearance;
 namespace RMPCS.Core;
 
 public sealed record AccentPreset(string Name, string Hex);
@@ -6,14 +7,53 @@ public sealed record ThemePalette(string Window, string Surface, string Raised, 
 public static class ThemeCatalog
 {
     public static readonly string[] Modes = ["System", "Light", "Dark"];
-    public static IReadOnlyList<AccentPreset> Presets { get; } = Array.AsReadOnly(new[] {
-        new AccentPreset("Midnight Purple", "#D58AFF"), new("Electric Blue", "#629BFF"), new("Neon Cyan", "#45DDEB"), new("Emerald Green", "#64E6BA"),
-        new("Crimson Red", "#BE2B4E"), new("Sunset Orange", "#FFB66B"), new("Hot Pink", "#F07DBB"), new("Gold", "#EAC75F"),
-        new("Ocean Slate", "#4EA5C7"), new("Nordic Frost", "#88A9D8"), new("Forest Mist", "#57A68A"),
-        new("Warm Sand", "#B58B50"), new("Rose Quartz", "#C982A2"), new("Graphite", "#8E99A8"),
-        // v0.13.13 minimal palettes: low-saturation neutrals with one restrained accent.
-        new("Mono", "#71717A"), new("Ink & Paper", "#3F6FA8"), new("Sage", "#6E9179"), new("Clay", "#B07560"), new("Lilac Haze", "#8A80C0") });
-    public static ThemePalette Surfaces(string name, bool dark) => (name, dark) switch
+    private static readonly IReadOnlyDictionary<string,SuiteTheme> Shared = SuiteAppearanceCatalog.Themes.ToDictionary(theme=>theme.Name,StringComparer.Ordinal);
+    public static IReadOnlyList<AccentPreset> Presets { get; } = Array.AsReadOnly(SuiteAppearanceCatalog.Themes.Select(theme=>new AccentPreset(theme.Name,theme.Accent)).ToArray());
+    // RMPCS's established presets keep their existing effective appearance (and persisted IDs).
+    // The shared catalog supplies every additional coordinated theme, with the same base tokens.
+    private static readonly HashSet<string> Legacy = new(StringComparer.Ordinal)
+    {
+        "Midnight Purple","Electric Blue","Neon Cyan","Emerald Green","Crimson Red","Sunset Orange","Hot Pink","Gold",
+        "Ocean Slate","Nordic Frost","Forest Mist","Warm Sand","Rose Quartz","Graphite","Mono","Ink & Paper","Sage","Clay","Lilac Haze"
+    };
+    public static double WallpaperOpacity(bool dark) => dark?.12:.08;
+    public static string? Wallpaper(string name) => Shared.TryGetValue(name,out var theme)?theme.Background:null;
+    public static string? PreferredModeForSelection(string name) => name is "Dark" or "AMOLED Black"?"Dark":
+        Shared.TryGetValue(name,out var theme)&&theme.PrefersLight?"Light":null;
+    public static ThemePalette Surfaces(string name,bool dark)
+    {
+        if(Legacy.Contains(name)||!Shared.TryGetValue(name,out var theme))return LegacySurfaces(name,dark);
+        var source=dark?theme.Dark:theme.Light;
+        string[] surfaces=[source.Canvas,source.Panel,source.Input,source.Hover,source.Selection];
+        string[] backgrounds=Wallpaper(name) is null?surfaces:
+            [..surfaces,Blend(source.Canvas,0,WallpaperOpacity(dark)),Blend(source.Canvas,255,WallpaperOpacity(dark))];
+        return new(source.Canvas,source.Panel,source.Input,
+            ReadableAcross(source.Ink,backgrounds),ReadableAcross(source.Muted,backgrounds),
+            ReadableAcross(source.Edge,[source.Panel],3),source.Hover,source.Selection,source.SubtleEdge,
+            Contrast("#FFFFFF",source.SwitchOff)>=3?source.SwitchOff:Blend(source.SwitchOff,0,.55));
+    }
+    private static string Blend(string hex,int channel,double amount)
+    {
+        var (r,g,b)=Components(hex);
+        int Mix(int value)=>(int)Math.Round(value+(channel-value)*amount);
+        return Rgb(Mix(r),Mix(g),Mix(b));
+    }
+    public static string ReadableAcross(string foreground,IReadOnlyList<string> backgrounds,double ratio=4.5)
+    {
+        double Minimum(string value)=>backgrounds.Min(background=>Contrast(value,background));
+        if(Minimum(foreground)>=ratio)return foreground;
+        var endpoint=Minimum("#000000")>=Minimum("#FFFFFF")?0:255;
+        for(int i=1;i<=100;i++)
+        {
+            string adjusted=Blend(foreground,endpoint,i/100d);
+            if(Minimum(adjusted)>=ratio)return adjusted;
+        }
+        return endpoint==0?"#000000":"#FFFFFF";
+    }
+    public static string PreviewAccentText(string accent,ThemePalette palette,bool hasWallpaper,bool dark)
+        => hasWallpaper ? ReadableAcross(accent,[palette.Surface,Blend(palette.Window,0,WallpaperOpacity(dark)),Blend(palette.Window,255,WallpaperOpacity(dark))])
+                        : ReadableAccent(accent,palette.Surface);
+    private static ThemePalette LegacySurfaces(string name, bool dark) => (name, dark) switch
     {
         ("Ocean Slate", true) => new("#101B24", "#15232C", "#20323F", "#F2F9FC", "#A9BBC5", "#647986", "#2C4655", "#294556", "#2D4654", "#405766"),
         ("Ocean Slate", false) => new("#F1F6F8", "#F9FCFD", "#E8F0F4", "#1C2F3B", "#526174", "#718395", "#E1EBF0", "#DFEAF4", "#D3E0E8", "#536B7C"),

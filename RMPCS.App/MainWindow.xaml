@@ -17,6 +17,8 @@
    <Grid><Border x:Name="Header" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8" Padding="11,4" Margin="0,0,0,1"><ContentPresenter x:Name="PART_Header" ContentSource="Header"/></Border><Border x:Name="Bar" Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/></Grid>
    <ItemsPresenter x:Name="Children"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="False"><Setter TargetName="Children" Property="Visibility" Value="Collapsed"/></Trigger><Trigger Property="HasItems" Value="True"><Setter Property="Focusable" Value="False"/><Setter Property="Cursor" Value="Arrow"/><Setter TargetName="Header" Property="Padding" Value="0"/><Setter TargetName="Header" Property="Margin" Value="0"/></Trigger><MultiTrigger><MultiTrigger.Conditions><Condition SourceName="Header" Property="IsMouseOver" Value="True"/><Condition Property="HasItems" Value="False"/></MultiTrigger.Conditions><Setter TargetName="Header" Property="Background" Value="{DynamicResource HoverBrush}"/></MultiTrigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Header" Property="Background" Value="{DynamicResource SelectionBrush}"/><Setter TargetName="Header" Property="TextElement.Foreground" Value="{DynamicResource SelectedTextBrush}"/><Setter TargetName="Header" Property="TextElement.FontWeight" Value="SemiBold"/><Setter TargetName="Bar" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Header" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
  </Window.Resources>
+ <Grid>
+ <Border Background="{DynamicResource WallpaperBrush}" IsHitTestVisible="False" Focusable="False"/>
  <Grid x:Name="RootLayout" Margin="26">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Grid>
@@ -254,6 +256,20 @@
      <TextBlock Text="Aa  •  Rusty's PC Toolkit  •  0123456789" Style="{StaticResource HeadingText}" Margin="0,4,0,8"/>
      <TextBlock x:Name="FontDescription" Text="Bundled fonts work offline without installing anything in Windows." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,14"/>
      <TextBlock Text="Theme palette"/><ComboBox x:Name="AccentChoice" AutomationProperties.Name="Theme palette" SelectionChanged="ThemeChoice_Changed"/>
+     <Border x:Name="AppearanceSample" AutomationProperties.Name="Live appearance preview" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="10" Margin="0,4,0,12" ClipToBounds="True">
+      <Grid Background="{DynamicResource WindowBrush}">
+       <Border Background="{DynamicResource WallpaperBrush}" CornerRadius="9" IsHitTestVisible="False" Focusable="False"/>
+       <StackPanel Margin="12">
+        <TextBlock Text="Live preview" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource SubtleBorderBrush}" Padding="10">
+         <StackPanel><TextBlock Text="Colors, typography, and contrast" FontWeight="SemiBold"/>
+          <TextBlock Text="Aa  •  Rusty's PC Toolkit  •  0123456789" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,8"/>
+          <Border Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left" CornerRadius="6" Padding="8,4"><TextBlock Text="Accent sample" Foreground="{DynamicResource OnAccentBrush}"/></Border>
+         </StackPanel>
+        </Border>
+       </StackPanel>
+      </Grid>
+     </Border>
      <Expander Header="Custom accent color" Margin="0,0,0,10"><StackPanel>
       <TextBlock Text="HEX (#RRGGBB)"/><TextBox x:Name="CustomAccentHex" AutomationProperties.Name="Custom hexadecimal accent" MaxLength="7" TextChanged="CustomHex_Changed" Margin="0,6,0,10"/>
       <TextBlock Text="RGB (0-255)"/><UniformGrid Columns="3" Margin="0,6,0,10"><TextBox x:Name="AccentRed" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Red"/><TextBox x:Name="AccentGreen" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Green"/><TextBox x:Name="AccentBlue" MaxLength="3" TextChanged="CustomRgb_Changed" AutomationProperties.Name="Blue"/></UniformGrid>
@@ -689,5 +705,6 @@
    </Border>
   </Grid>
   <Grid Grid.Row="3" Margin="0,12,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><WrapPanel><Button x:Name="StopButton" Content="Stop after current task" IsEnabled="False" Click="Stop_Click" Margin="0,0,8,6"/></WrapPanel><Grid Grid.Row="1"><Button x:Name="SidebarQuitButton" Content="Quit RMPCS" Style="{StaticResource QuietButton}" Click="Exit_Click" HorizontalAlignment="Left" Padding="10,6" FontSize="12" Visibility="Collapsed"/><TextBlock x:Name="FooterVersion" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}"/></Grid></Grid>
+ </Grid>
  </Grid>
 </Window>
