@@ -71,14 +71,22 @@ namespace RMPCS.Bootstrap
             Func<string,Task> snap=async delegate(string name){
                 await Task.Delay(60);Refresh();
                 string file=prefix+"-"+name+".png";
-                using(var bitmap=new Bitmap(Width,Height)){DrawToBitmap(bitmap,new Rectangle(0,0,Width,Height));bitmap.Save(file,System.Drawing.Imaging.ImageFormat.Png);}
+                using(var bitmap=new Bitmap(Width,Height))
+                {
+                    DrawToBitmap(bitmap,new Rectangle(0,0,Width,Height));
+                    bitmap.Save(file,System.Drawing.Imaging.ImageFormat.Png);
+                    var origin=PointToScreen(Point.Empty)-new Size(Location);
+                    var client=new Rectangle(origin,ClientSize);
+                    if(!new Rectangle(Point.Empty,bitmap.Size).Contains(client))throw new InvalidOperationException("The setup client falls outside its capture.");
+                    using(var crop=bitmap.Clone(client,bitmap.PixelFormat))crop.Save(prefix+"-"+name+"-client.png",System.Drawing.Imaging.ImageFormat.Png);
+                }
                 saved.Add(file);
             };
             bool versionShown=versionNote!=null&&versionNote.Text==BrandVersionText&&BrandVersionText.Contains("Needs administrator rights.");
             check(Text.EndsWith(Program.VersionLabel)&&versionShown&&SetupTheme.BundledFont);
             // Welcome
-            ShowPage(0);check(welcomePage.Visible&&proceed.Text==(Program.Installer?"Get started":"Open RMPCS")&&!back.Visible&&cancel.Visible&&heading.Text.Contains(Program.VersionLabel));
-            check(Fits(welcomePage)&&HeaderFits()&&ButtonsInOrder());
+            ShowPage(0);check(welcomePage.Visible&&proceed.Text==(Program.Installer?"Next":"Open RMPCS")&&!back.Visible&&cancel.Visible&&heading.Text.Contains(Program.VersionLabel));
+            check(Fits(welcomePage)&&HeaderFits()&&ButtonsInOrder()&&Opacity==0&&!ShowInTaskbar&&ShowWithoutActivation);
             await snap("1-welcome");
             // Options
             if(Program.Installer)
@@ -116,7 +124,14 @@ namespace RMPCS.Bootstrap
             busy=installing=true;cancel.Enabled=false;ShowPage(2);
             check(proceed.Text=="Working..."&&Fits(operationPage));
             progress.Style=ProgressBarStyle.Blocks;progress.Value=45;
+            log.Clear();lastLogged=null;
+            operationHeading.Text="Installing package";
+            status.Text="Copying RMPCS files...";
+            Log("Verified the embedded Windows Installer package.");
+            Log("Creating shortcuts after files are copied.");
+            cancel.Enabled=true;proceed.Enabled=false;
             await snap("3-installing");
+            proceed.Enabled=true;
             Close();check(!IsDisposed&&Visible&&operationPage.Visible);
             check(status.Text.Contains("will not be terminated"));
             busy=installing=false;cancel.Enabled=true;
@@ -125,9 +140,9 @@ namespace RMPCS.Bootstrap
             check(operationPage.Visible&&!finishPage.Visible&&progress.Value==0&&!completed&&proceed.Text=="Retry"&&cancel.Visible);
             await snap("3b-retry");
             // All set, with one optional part reported but the install still a success.
-            problems.Clear();problems.Add("Start when you sign in: fixture failure");
+            problems.Clear();
             CompleteSetup(0);check(finishPage.Visible&&!operationPage.Visible&&completed&&proceed.Text=="Finish"&&!cancel.Visible&&!back.Visible);
-            check(summary.Text.Contains("is installed in")&&summary.Text.Contains("fixture failure")&&runAfter.Enabled&&Fits(finishPage));
+            check(summary.Text.Contains("is installed in")&&summary.Text.Contains("Start when you sign in: no")&&runAfter.Enabled&&Fits(finishPage));
             await snap("4-done");
             problems.Clear();
             CompleteSetup(3010);check(finishPage.Visible&&!runAfter.Checked&&!runAfter.Enabled&&summary.Text.Contains("Restart Windows"));
@@ -163,7 +178,7 @@ namespace RMPCS.Bootstrap
             return true;
         }
         private bool ButtonsInOrder()
-        { return cancel.Left<back.Left&&back.Right<=proceed.Left&&proceed.Right<=ClientSize.Width&&cancel.Top==proceed.Top; }
+        { return cancel.Left<back.Left&&back.Right<proceed.Left&&proceed.Right<=ClientSize.Width&&cancel.Top==proceed.Top&&back.Width==proceed.Width&&back.Height==proceed.Height&&back.TextAlign==ContentAlignment.MiddleCenter&&proceed.TextAlign==ContentAlignment.MiddleCenter; }
         private void VerifyInstallerMessages(Action<bool> check)
         {
             int dialogs=0;

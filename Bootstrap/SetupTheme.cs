@@ -80,13 +80,22 @@ namespace RMPCS.Bootstrap
         internal static bool BundledFont { get { return regular != null; } }
         internal static Label MakeLabel(string text, int x, int y, int w, int h, Font font, Color color)
         { return new Label { Text = text, Left = x, Top = y, Width = w, Height = h, ForeColor = color, Font = font, BackColor = Color.Transparent, UseMnemonic = false }; }
-        internal static void StyleButton(Button button, bool primary)
+        internal static void StyleButton(Button button, bool primary, bool quiet=false)
         {
+            var themed=button as SetupButton;
+            if(themed!=null){themed.Primary=primary;themed.Quiet=quiet;}
+            if(SetupTheme.HighContrast){button.FlatStyle=FlatStyle.System;return;}
             button.FlatStyle = FlatStyle.Flat; button.FlatAppearance.BorderSize = 1;
             button.FlatAppearance.BorderColor = primary ? Accent : SubtleBorder;
             button.FlatAppearance.MouseOverBackColor = primary ? ControlPaint.Light(Accent, 0.15f) : SubtleBorder;
             button.BackColor = primary ? Accent : Raised; button.ForeColor = primary ? OnAccent : Text;
-            button.Font = primary ? Strong(10) : Ui(10); button.Cursor = Cursors.Hand; button.UseVisualStyleBackColor = false;
+            button.Font = primary ? Strong(10) : Ui(10); button.TextAlign = ContentAlignment.MiddleCenter; button.Cursor = Cursors.Hand; button.UseVisualStyleBackColor = false;
+        }
+        internal static GraphicsPath Rounded(Rectangle r, int radius)
+        {
+            var path = new GraphicsPath(); int d = Math.Min(radius * 2,Math.Min(r.Width,r.Height));
+            if(d<=0){path.AddRectangle(new Rectangle(r.Location,new Size(1,1)));return path;}
+            path.AddArc(r.Left, r.Top, d, d, 180, 90); path.AddArc(r.Right-d, r.Top, d, d, 270, 90); path.AddArc(r.Right-d, r.Bottom-d, d, d, 0, 90); path.AddArc(r.Left, r.Bottom-d, d, d, 90, 90); path.CloseFigure(); return path;
         }
         // Dark title bar to match a dark window (Windows 10 2004 and later; ignored elsewhere).
         internal static void TitleBar(IntPtr window)
@@ -97,6 +106,57 @@ namespace RMPCS.Bootstrap
         }
         [DllImport("gdi32.dll", ExactSpelling = true)] private static extern IntPtr AddFontMemResourceEx(IntPtr font, uint length, IntPtr reserved, ref uint fonts);
         [DllImport("dwmapi.dll", ExactSpelling = true)] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+    }
+
+    // Visual-only skin: WinForms still owns native Button keyboard, click, dialog result,
+    // accessibility and input behavior. High Contrast uses the standard system control.
+    internal sealed class SetupButton : Button
+    {
+        internal bool Primary, Quiet;
+        private bool hovered, held, keyHeld, isDefault;
+        public override void NotifyDefault(bool value) { base.NotifyDefault(value); isDefault=value; Invalidate(); }
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hovered=true; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hovered=false; Invalidate(); }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if(e.Button==MouseButtons.Left)held=true; Invalidate(); }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); held=false; Invalidate(); }
+        protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); held=false; Invalidate(); }
+        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if(e.KeyCode==Keys.Space)keyHeld=true; Invalidate(); }
+        protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); keyHeld=false; Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); keyHeld=false; Invalidate(); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (SetupTheme.HighContrast) { base.OnPaint(e); return; }
+            var g=e.Graphics;
+            var box=Rectangle.Inflate(ClientRectangle,-1,-1);
+            g.Clear(Parent==null?SetupTheme.Window:Parent.BackColor);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            bool down=Enabled&&((hovered&&held)||keyHeld);
+            Color fill=!Enabled?SetupTheme.Raised:Primary?SetupTheme.Accent:Quiet?SetupTheme.Window:SetupTheme.Raised;
+            if(Enabled&&(hovered||down))fill=down?ControlPaint.Dark(fill,.12f):ControlPaint.Light(fill,.13f);
+            Color foreground=!Enabled?SetupTheme.Muted:Primary?SetupTheme.OnAccent:SetupTheme.Text;
+            using(var path=SetupTheme.Rounded(box,Math.Max(1,(int)(g.DpiX/96*8))))
+            {
+                using(var paint=new SolidBrush(fill))g.FillPath(paint,path);
+                if(!Quiet||isDefault&&Enabled)
+                    using(var pen=new Pen(Primary&&Enabled?SetupTheme.AccentText:SetupTheme.SubtleBorder))g.DrawPath(pen,path);
+            }
+            TextRenderer.DrawText(g,Text,Font,box,foreground,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+            if(Focused&&(ShowFocusCues||!Quiet))
+                ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(box,-5,-5),foreground,fill);
+        }
+    }
+
+    internal sealed class SetupField : Panel
+    {
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if(SetupTheme.HighContrast){base.OnPaintBackground(e);return;}
+            var g=e.Graphics;g.Clear(Parent==null?SetupTheme.Window:Parent.BackColor);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            using(var path=SetupTheme.Rounded(Rectangle.Inflate(ClientRectangle,-1,-1),Math.Max(1,(int)(g.DpiX/96*8))))
+            using(var fill=new SolidBrush(SetupTheme.Raised))
+            using(var line=new Pen(SetupTheme.SubtleBorder)){g.FillPath(fill,path);g.DrawPath(line,path);}
+        }
     }
 
     // An on/off switch like the app's SettingSwitch. It stays a CheckBox, so keyboard, Space and
@@ -116,18 +176,14 @@ namespace RMPCS.Bootstrap
             var track = new Rectangle(1, (Height - 20) / 2, 40, 20);
             Color fill = Checked ? SetupTheme.Accent : SetupTheme.SwitchOff;
             if (!Enabled) fill = Color.FromArgb(120, fill);
-            using (var path = Rounded(track, 10)) using (var brush = new SolidBrush(fill)) g.FillPath(brush, path);
+            using (var path = SetupTheme.Rounded(track, 10)) using (var brush = new SolidBrush(fill)) g.FillPath(brush, path);
             int thumb = 14, x = Checked ? track.Right - thumb - 3 : track.Left + 3;
             using (var brush = new SolidBrush(SetupTheme.HighContrast ? SystemColors.Window : Color.White)) g.FillEllipse(brush, x, track.Top + 3, thumb, thumb);
             var text = new Rectangle(54, 0, Width - 54, Height);
             TextRenderer.DrawText(g, Text, Font, text, Enabled ? ForeColor : SetupTheme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
             if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g, new Rectangle(0, 0, Width, Height), ForeColor, BackColor);
         }
-        private static GraphicsPath Rounded(Rectangle r, int radius)
-        {
-            var path = new GraphicsPath(); int d = radius * 2;
-            path.AddArc(r.Left, r.Top, d, d, 90, 180); path.AddArc(r.Right - d, r.Top, d, d, 270, 180); path.CloseFigure(); return path;
-        }
+
     }
     // A slim progress bar in the accent colour. It stays a ProgressBar (Value, Style, accessibility);
     // only the drawing changes, with a gliding segment for Marquee.
