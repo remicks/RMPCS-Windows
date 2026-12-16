@@ -44,7 +44,7 @@ public partial class App
             {
                 ThemeManager.Initialize();
                 var window = new MainWindow(testMode: true);
-                try { System.IO.File.WriteAllText(unifiedSettingsReport, $"{window.VerifyUnifiedSettingsUi()} never-shown settings UI checks passed."); }
+                try { System.IO.File.WriteAllText(unifiedSettingsReport, $"{window.VerifyUnifiedSettingsUi(unifiedSettingsReport)} never-shown settings UI checks passed."); }
                 finally { window.Close(); }
                 exit = 0;
             }

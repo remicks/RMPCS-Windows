@@ -7,7 +7,7 @@ namespace RMPCS.App;
 
 public partial class MainWindow
 {
-    internal int VerifyUnifiedSettingsUi()
+    internal int VerifyUnifiedSettingsUi(string? fixturePath=null)
     {
         if (!TestMode || IsVisible) throw new InvalidOperationException("Use a hidden instance in test mode.");
         int checks = 0;
@@ -39,6 +39,53 @@ public partial class MainWindow
         UpdatesSection.IsExpanded = false;
         JumpSettings_Click(new Button { Tag = "SettingsUpdates" }, e);
         Check(UpdatesSection.IsExpanded, "category key opens Updates");
+        Check(AccentChoice.Items.Count==54&&FontChoice.Items.Count==26&&AppearanceSample.Child is Grid,
+            "all shared themes and font choices populate the existing Appearance editor and inert preview card");
+        AccentChoice.SelectedItem="AMOLED Black";
+        Check(AppearancePreview().ThemeMode=="Dark"&&preferences==original,"explicit dark preset changes only its draft");
+        AccentChoice.SelectedItem="Arctic Day";
+        Check(AppearancePreview().ThemeMode=="Light"&&preferences==original,"light-preferring preset changes only its draft");
+        FontChoice.SelectedItem="Inter";
+        Check(AppearancePreview().UiFont=="Inter"&&preferences==original&&FontFamily.Source==FontManager.Family("Inter").Source,
+            "bundled font applies immediately to the never-shown app without saving");
+        foreach(string theme in new[]{"Grandaddy Purple","Kush After Dark","Northern Lights Out","Sour Diesel"})
+        foreach(string mode in new[]{"Light","Dark"})
+        {
+            ThemeModeChoice.SelectedItem=mode;AccentChoice.SelectedItem=theme;
+            var wallpaper=Application.Current.Resources["WallpaperBrush"];
+            Check(SystemParameters.HighContrast ? ReferenceEquals(wallpaper,System.Windows.Media.Brushes.Transparent) :
+                wallpaper is System.Windows.Media.ImageBrush image&&image.ImageSource is System.Windows.Media.Imaging.BitmapImage bitmap&&
+                bitmap.UriSource.OriginalString.EndsWith(ThemeCatalog.Wallpaper(theme)!,StringComparison.Ordinal)&&image.Opacity==ThemeCatalog.WallpaperOpacity(mode=="Dark"),
+                "bundled wallpaper, High Contrast and common scrim follow the live preview: "+theme+" "+mode);
+        }
+        if(fixturePath is not null)
+        {
+            void Snapshot(string name,string mode)
+            {
+                ThemeModeChoice.SelectedItem=mode;AccentChoice.SelectedItem=name;FontChoice.SelectedItem="Inter";
+                MainTabs.SelectedIndex=5;
+                AppearanceSection.IsExpanded=true;
+                var root=(FrameworkElement)Content;
+                var size=new Size(1180,760);
+                root.Width=size.Width;root.Height=size.Height;
+                root.Measure(size);root.Arrange(new Rect(size));root.UpdateLayout();
+                double offset=AppearanceSample.TranslatePoint(new Point(),SettingsScroll).Y;
+                SettingsScroll.ScrollToVerticalOffset(Math.Max(0,SettingsScroll.VerticalOffset+offset-168));
+                root.UpdateLayout();
+                var image=new System.Windows.Media.Imaging.RenderTargetBitmap(1180,760,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+                image.Render(root);
+                var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
+                png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+                string file=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(fixturePath))!,
+                    "RMPCS-"+name.Replace(' ','-')+"-"+mode+"-Inter.png");
+                using var output=File.Create(file);png.Save(output);
+            }
+            Snapshot("Grandaddy Purple","Dark");
+            Snapshot("Arctic Day","Light");
+        }
+        DiscardSettings_Click(this,e);
+        Check(AccentChoice.SelectedItem as string==original.AccentName&&FontChoice.SelectedItem as string==original.UiFont&&
+            ThemeModeChoice.SelectedItem as string==original.ThemeMode&&preferences==original,"discard restores prior theme, mode and font");
         SetPreviewAccent(FamilyPalette.Parse("""{"format":"family-palette","version":1,"accent":"#4d7e95"}"""u8.ToArray()));
         Check(AppearancePreview().CustomAccent == "#4D7E95" && preferences == original, "palette import previews and does not save");
         WindowsStartupChoice.IsChecked = !WindowsStartupChoice.IsChecked;

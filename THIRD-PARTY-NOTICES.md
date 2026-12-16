@@ -15,6 +15,10 @@ Since v0.13.13 RMPCS also includes unmodified static Regular and SemiBold faces 
 - Montserrat (OFL-montserrat.txt): https://github.com/JulietaUla/Montserrat/tree/555facfb2a18c72c3c0380f0d9c0f060453a9058
 - Space Grotesk (OFL-spacegrotesk.txt): unmodified static Regular and Bold from DegenHub [pinned family-library copy](https://github.com/remicks/DegenHub/tree/05c1fe9afdb62dd93116cdf59d9dcd9e1ab5adca/src/DegenHub.App/Assets/Fonts).
 
+- Inter (OFL-Inter.txt): the unmodified Regular and Bold static TTF files from the [official Inter 4.1 release](https://github.com/rsms/inter/releases/tag/v4.1).
+- Bowlby One, Rubik Mono One, Bungee, Chicle, and Shrikhand (each with its matching OFL notice): the canonical unmodified suite-library copies from the [SimpLoader VI 4daab223 source](https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223).
+- Shared botanical wallpapers: the canonical four existing SimpLoader VI images; asset provenance is kept with the sources. User file paths are never loaded.
+
 The source bundle includes the original font files and licenses under Assets/Fonts. SOURCES.json records the pinned upstream paths and integrity hashes. The fonts are not sold separately; their designers do not endorse RMPCS. The Windows system font option uses fonts provided by Windows, which are not redistributed by RMPCS.
 
 # Optional sensor components

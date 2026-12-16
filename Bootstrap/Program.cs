@@ -116,6 +116,7 @@ namespace RMPCS.Bootstrap
         [STAThread]
         private static int Main(string[] args)
         {
+            if(QuietUpdate.IsQuietRequest(args))return QuietUpdate.Run(args);
             if (Array.IndexOf(args, "--self-test") >= 0)
             {
                 try
@@ -183,6 +184,7 @@ namespace RMPCS.Bootstrap
                 check(arguments.Contains("CREATE_DESKTOP="+((mask&1)!=0?"1":"0")) && arguments.Contains("CREATE_STARTMENU="+((mask&2)!=0?"1":"0")) && arguments.Contains("ALWAYS_ADMIN=1") && !arguments.Contains("RUN_AFTER"));
                 check(!arguments.Contains("REINSTALL")&&SetupChoices.MsiArguments(@"C:\safe path\RMPCS.msi",(mask&1)!=0,(mask&2)!=0,(mask&4)!=0,true).EndsWith(" REINSTALL=ALL REINSTALLMODE=omus"));
             }
+            QuietUpdate.Test(check);
             check(UpdateRequested(new[]{"--update"})&&!UpdateRequested(new string[0])&&!UpdateRequested(new[]{"--update","x"})&&!UpdateRequested(new[]{"--UPDATE"}));
             bool badPath=false;try{SetupChoices.MsiArguments("bad\"path",true,true,true);}catch(ArgumentException){badPath=true;}check(badPath);
             bool rejected = false; try { BootstrapPolicy.ParseManifest("../bad.exe|" + new string('a', 64)); } catch (InvalidDataException) { rejected = true; } check(rejected);

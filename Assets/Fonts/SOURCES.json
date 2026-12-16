@@ -287,6 +287,71 @@
       "commit": "05c1fe9afdb62dd93116cdf59d9dcd9e1ab5adca",
       "sha256": "564ce565c371c5e5bbf286006565a7c9aa55a9f56e7ca58d56e05d649dd61a72",
       "gitBlob": "cb512b9af44ff61e75e1aad387b7424cdfab36a3"
+    },
+    {
+      "file": "BowlbyOne-Regular.ttf",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "c46a806d7b51fd4987e5f0be449fe40a944cb407e43290ce1cdeed029a8cdc1d"
+    },
+    {
+      "file": "Bungee-Regular.ttf",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f"
+    },
+    {
+      "file": "Chicle-Regular.ttf",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "2c82494b86d3f03821284d60f2209a33218adde0dad7133ce3eb063b4363372b"
+    },
+    {
+      "file": "Inter-Bold.ttf",
+      "source": "https://github.com/rsms/inter/releases/tag/v4.1",
+      "sha256": "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f"
+    },
+    {
+      "file": "Inter-Regular.ttf",
+      "source": "https://github.com/rsms/inter/releases/tag/v4.1",
+      "sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82"
+    },
+    {
+      "file": "OFL-BowlbyOne.txt",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "f3ee3eb20a9d565bee2bbc0d616de382a113327d7506565b2f3d3bee5f489375"
+    },
+    {
+      "file": "OFL-Bungee.txt",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "ff43f39d2143afa2ef0a7009629d25f62de23f0614ecdaea6dd07f6c58c5d2b1"
+    },
+    {
+      "file": "OFL-Chicle.txt",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "f27cbf1055db7b9dd80bce5cd12b462f2d9ed7313d84dd8bfef1ddd2b61bdfc5"
+    },
+    {
+      "file": "OFL-Inter.txt",
+      "source": "https://github.com/rsms/inter/releases/tag/v4.1",
+      "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+    },
+    {
+      "file": "OFL-RubikMonoOne.txt",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "6f75d5aabf18bee599425934465529d65bf8a15a1e4a74cd48e8aa7d02026e40"
+    },
+    {
+      "file": "OFL-Shrikhand.txt",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "325e890b8b26fe0a683c3ba24c506d902bdd7034d9c47bd7fa2bb72b5433b9c9"
+    },
+    {
+      "file": "RubikMonoOne-Regular.ttf",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "b22624b6a36e543e942106edfccd198c50b57b65b924bfe02a6f0a5699429e6b"
+    },
+    {
+      "file": "Shrikhand-Regular.ttf",
+      "source": "https://github.com/remicks/SimpLoaderVI-Windows/tree/4daab223",
+      "sha256": "8ba32f6d6a96fb8dbc92fc1acfbc4d2123d5348063d89b2c3dd784e7afcb81af"
     }
   ],
   "commit": "06bfe0d62a98375cb09c942fa18e68bd32cff057",

@@ -40,7 +40,18 @@ public partial class MainWindow
         {
             preferences = initial with { UiFont = name }; PutAppearanceControls(); ApplyPreferences(); UpdateLayout();
             Check(FontFamily.Source == FontManager.Family(name).Source && Activity.FontFamily.Source == FontFamily.Source, "Font choice reaches the window and output controls");
-            if (name == "Windows system") continue;
+            if (FontCatalog.IsWindows(name))
+            {
+                string requested=name=="Windows system"?"Segoe UI Variable Text":name;
+                var installed=Fonts.SystemFontFamilies.FirstOrDefault(family=>family.Source.Equals(requested,StringComparison.OrdinalIgnoreCase))
+                    ?? Fonts.SystemFontFamilies.First(family=>family.Source.Equals("Segoe UI",StringComparison.OrdinalIgnoreCase));
+                static IEnumerable<Uri> Glyphs(FontFamily family) => family.GetTypefaces()
+                    .Select(face=>face.TryGetGlyphTypeface(out var glyph)&&glyph.FontUri.IsAbsoluteUri&&glyph.FontUri.Scheme!="pack"&&glyph.CharacterToGlyphMap.ContainsKey('A')?glyph.FontUri:null)
+                    .OfType<Uri>();
+                Check(FontFamily.Source.Equals(installed.Source,StringComparison.OrdinalIgnoreCase)&&Glyphs(FontFamily).Intersect(Glyphs(installed)).Any(),
+                    "Windows font uses a native glyph from the installed named family or Segoe UI fallback: "+name+" ("+FontFamily.Source+" / "+installed.Source+")");
+                continue;
+            }
             foreach (var weight in new[] { FontWeights.Normal, FontWeights.SemiBold })
             {
                 var face = new Typeface(FontFamily, FontStyles.Normal, weight, FontStretches.Normal);

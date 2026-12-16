@@ -60,7 +60,7 @@ string product = Guid.NewGuid().ToString("B").ToUpperInvariant();
 foreach (var property in new Dictionary<string,string> {
     ["ProductCode"] = product, ["UpgradeCode"] = upgrade, ["ProductName"] = "RMPCS - Rusty\u0027s PC Toolkit", ["ProductVersion"] = packageVersion, ["ProductLanguage"] = "1033",
     ["Manufacturer"] = "Degenerates Inc.", ["ALLUSERS"] = "1", ["ARPNOMODIFY"] = "1", ["ARPPRODUCTICON"] = "RMPCS.ico", ["ARPCOMMENTS"] = "Rusty's PC maintenance toolkit. Automation is opt-in.",
-    ["SecureCustomProperties"] = "OLDPRODUCTS;NEWERFOUND;CREATE_DESKTOP;CREATE_STARTMENU;ALWAYS_ADMIN", ["MSIRESTARTMANAGERCONTROL"] = "Disable", ["MSIDISABLERMRESTART"] = "1", ["INSTALLLEVEL"] = "1", ["RUN_AFTER"] = "1" }) db.Row("Property", property.Key, property.Value);
+    ["SecureCustomProperties"] = "OLDPRODUCTS;NEWERFOUND;CREATE_DESKTOP;CREATE_STARTMENU;ALWAYS_ADMIN;RMPCSQUIETUPDATE", ["MSIRESTARTMANAGERCONTROL"] = "Disable", ["MSIDISABLERMRESTART"] = "1", ["INSTALLLEVEL"] = "1", ["RUN_AFTER"] = "1" }) db.Row("Property", property.Key, property.Value);
 db.Row("Directory", "TARGETDIR", null, "SourceDir");
 db.Row("Directory", "ProgramFiles64Folder", "TARGETDIR", ".");
 db.Row("Directory", "VENDORFOLDER", "ProgramFiles64Folder", "DEGENE~1|Degenerates Inc");
@@ -135,6 +135,18 @@ db.Row("LaunchCondition", "Installed OR NOT NEWERFOUND", "The same or a newer RM
 string cleanupId = $"F{files.Length - 1:0000}";
 db.Row("CustomAction", "CleanupTasks", 3106, "System64Folder", $"\"[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& ($ExecutionContext.InvokeCommand.NewScriptBlock((Get-Content -Raw -LiteralPath '[#{cleanupId}]'))) -InstallRoot '[INSTALLFOLDER].'\"");
 foreach (var (action, number) in new (string,int)[] { ("FindRelatedProducts",25), ("AppSearch",50), ("LaunchConditions",100), ("ValidateProductID",700), ("CostInitialize",800), ("FileCost",900), ("CostFinalize",1000), ("MigrateFeatureStates",1200), ("InstallValidate",1400), ("InstallInitialize",1500), ("RemoveExistingProducts",1510), ("ProcessComponents",1600), ("UnpublishFeatures",1800), ("RemoveRegistryValues",2600), ("RemoveShortcuts",3200), ("RemoveFiles",3500), ("RemoveFolders",3600), ("CreateFolders",3700), ("InstallFiles",4000), ("WriteRegistryValues",5000), ("CreateShortcuts",4500), ("RegisterUser",6000), ("RegisterProduct",6100), ("PublishFeatures",6300), ("PublishProduct",6400), ("InstallFinalize",6600) }) db.Row("InstallExecuteSequence", action, null, number);
+// Protect quiet callers from the preflight-to-MSI race. MSI serializes the execute sequence, where
+// its own related-product discovery must rediscover this exact installed product. A quiet request
+// cannot launch a wizard, repair the target, take MSI defaults, or proceed as a new installation.
+db.Row("CustomAction", "ClearQuietOldProducts", 51, "OLDPRODUCTS", null);
+db.Row("InstallExecuteSequence", "ClearQuietOldProducts", "RMPCSQUIETUPDATE", 20);
+db.Row("CustomAction", "RequireQuietUpgrade", 19, null, "The exact supported RMPCS machine install was not found. No update was performed.");
+db.Row("InstallExecuteSequence", "RequireQuietUpgrade", QuietMsiPolicy.RejectUpgrade, 1504);
+foreach(var guard in new[] { ("RequireQuietDesktop",QuietMsiPolicy.RejectDesktop,1506), ("RequireQuietMenu",QuietMsiPolicy.RejectMenu,1507), ("RequireQuietAdmin",QuietMsiPolicy.RejectAdmin,1508) })
+{
+    db.Row("CustomAction", guard.Item1, 19, null, "Existing RMPCS installation choices could not be preserved. No update was performed.");
+    db.Row("InstallExecuteSequence", guard.Item1, guard.Item2, guard.Item3);
+}
 db.Row("InstallExecuteSequence", "CleanupTasks", "REMOVE~=\"ALL\" AND NOT UPGRADINGPRODUCTCODE", 3100);
 
 db.Sql("CREATE TABLE `Dialog` (`Dialog` CHAR(72) NOT NULL, `HCentering` SHORT NOT NULL, `VCentering` SHORT NOT NULL, `Width` SHORT NOT NULL, `Height` SHORT NOT NULL, `Attributes` LONG, `Title` CHAR(128) LOCALIZABLE, `Control_First` CHAR(50), `Control_Default` CHAR(50), `Control_Cancel` CHAR(50) PRIMARY KEY `Dialog`)");

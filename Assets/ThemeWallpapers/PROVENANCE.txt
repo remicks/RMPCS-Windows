@@ -1,0 +1,41 @@
+Suite appearance catalog | December 16, 2026
+
+Compile SuiteAppearanceCatalog.cs as an unchanged local source copy (no remote
+dependency, no network or parsing needed at runtime). JSON is the review/test
+form of the equivalent data. Color order encoded by SuitePalette:
+Canvas, Rail, Panel, Input, Ink, Muted, Edge, Hover, Selection, SubtleEdge, SwitchOff.
+Use each framework's existing accessible brush adapters. Maintain a minimum 4.5:1
+text contrast on actual backgrounds including over any photo scrim. Reuse the same
+resolver for live draft preview and committed appearance. Changing controls should
+never save until explicitly accepted; Cancel/Discard restores committed values.
+Honor Windows high contrast, keyboard focus, and original app defaults. For theme
+wallpapers, use only the four bundled JPGs and do not alter personal backgrounds.
+
+Stable labels are the SuiteTheme.Name values. Existing DegenHub "Degenerates Gold"
+is the same preset visibly called "Studio Gold"; continue to accept its saved value
+and existing palettes. Existing LootDrop Gold (#DAA53B) must continue to resolve to
+the "LootDrop Gold" choice; the newly available cross-suite Gold (#EAC75F) needs a
+different saved key in LootDrop to disambiguate. No arbitrary change or rewrite of
+saved theme, font, theme mode or custom palette when opening the updated app.
+Keep the 13 standalone optional VI backdrops local; they are not shared themes.
+SimpLoaderVI need not adopt the suite logo or any Degenerates Inc. branding.
+
+Bundled fonts: existing 14 source families plus Inter and five display choices.
+baseline-fonts is reference material; adapters may already embed identical bytes
+under different paths. fonts contains seven additional actual typeface files
+(canonical Inter regular/bold and five display fonts) and six OFL notices, all
+unmodified. The six Windows choices point to installed families with a conservative
+fallback, not redistributable Windows font files. Existing heading selectors may
+remain separate; share all listed families in the regular font selector and retain
+legacy UI choices or defaults. All filenames/install resource paths are controlled
+by each project's existing packaging conventions.
+
+Theme color sources: remicks/DegenHub src/DegenHub.Core/AppearanceCatalog.cs from
+the 1.0.4 line; remicks/SimpLoaderVI-Windows src/SimpLoaderVI/Services/ThemeCatalog.cs
+and four linked botanical backdrops, background asset bytes at 4daab223; remicks/
+LootDrop-Windows Services/ThemeCatalog.cs base accents. The light/dark original
+DegenHub and SimpLoader palette values are mapped by semantic role. Backgrounds were
+generated for the user and already shipped in SimpLoaderVI. Baseline font bytes /
+notices from remicks/DegenHub f431f4ee, additional display fonts+OFL from SimpLoaderVI
+4daab223, Inter static TTF files and original license from Rasmus Andersson's official
+Inter 4.1 release: https://github.com/rsms/inter/releases/tag/v4.1. All retain OFL 1.1.

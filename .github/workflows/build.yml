@@ -43,6 +43,15 @@ jobs:
       - name: Build packages and run self-checks (nothing is published)
         shell: pwsh
         run: ./Build-Release.ps1
+      - name: Save synthetic Appearance screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rmpcs-appearance-fixture
+          path: |
+            artifacts/v*/RMPCS-Grandaddy-Purple-Dark-Inter.png
+            artifacts/v*/RMPCS-Arctic-Day-Light-Inter.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Check out fixed v1.0.17 upgrade baseline
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -54,3 +63,30 @@ jobs:
         run: |
           $version = (Get-Content release-version.txt -Raw).Trim()
           ./Installer/Test-HostedUpgrade.ps1 -Baseline .upgrade-baseline -Candidate "artifacts/v$version/RMPCS-Setup-$version-x64.msi" -Version $version
+  quiet-update:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify strict quiet upgrade on a disposable Windows runner
+        shell: pwsh
+        run: |
+          $version = (Get-Content release-version.txt -Raw).Trim()
+          if ($version -ne '2.0.4') { Write-Host 'Fixture is specific to the 2.0.3 → 2.0.4 capability pair.'; exit 0 }
+          $assets = "artifacts/quiet-v$version"
+          $app = "$assets/App"
+          dotnet publish RMPCS.App/RMPCS.App.csproj -c Release -r win-x64 --self-contained true -o $app
+          if ($LASTEXITCODE) { throw 'Quiet fixture app failed to build.' }
+          Get-ChildItem -LiteralPath $app -File | Where-Object { $_.Extension -ne '.pdb' -and $_.Name -ne 'RMPCS.files.txt' } | Sort-Object Name | ForEach-Object {
+            (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+$_.Name
+          } | Set-Content -LiteralPath "$app/RMPCS.files.txt" -Encoding ascii
+          $msi = "$assets/RMPCS-Setup-$version-x64.msi"
+          dotnet run --project RMPCS.Packaging/RMPCS.Packaging.csproj -c Release -- $app Installer/TaskCleanup.ps1 $msi
+          if ($LASTEXITCODE) { throw 'Quiet fixture MSI failed to build.' }
+          ./Bootstrap/Build.ps1 -AppPath $app -MsiPath $msi -OutputPath "$assets/Bootstrap" -ExpectedVersion $version
+          ./Installer/Test-HostedQuietUpdate.ps1 -CandidateMsi $msi -CandidateSetup "$assets/Bootstrap/RMPCS-Setup-$version-x64.exe"

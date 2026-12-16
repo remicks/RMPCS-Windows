@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>RMPCS</AssemblyName>
-    <Version>2.0.3</Version><Product>RMPCS</Product><Description>Rusty's PC maintenance toolkit</Description>
+    <Version>2.0.4</Version><Product>RMPCS</Product><Description>Rusty's PC maintenance toolkit</Description>
     <ApplicationIcon>../Assets/RMPCS.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupLauncherOutput>$(MSBuildProjectDirectory)\obj\$(Configuration)\startup\RMPCS.Startup.exe</StartupLauncherOutput>
@@ -34,6 +34,7 @@
     <Resource Include="../Assets/RMPCS.ico" Link="Assets/RMPCS.ico" />
     <Resource Include="../Assets/RMPCS.png" Link="Assets/RMPCS.png" />
     <Resource Include="../Assets/Fonts/*.ttf" Link="Fonts/%(Filename)%(Extension)" />
+    <Resource Include="../Assets/ThemeWallpapers/*.jpg" Link="ThemeWallpapers/%(Filename)%(Extension)" />
     <Content Include="../Assets/Fonts/OFL-*.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="../Assets/PresentMon-LICENSE.txt" Link="PresentMon-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
