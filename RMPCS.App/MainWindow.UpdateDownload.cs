@@ -58,33 +58,41 @@ public partial class MainWindow
         return new FileStream(gate, FileMode.Open, FileAccess.Read, FileShare.None);
     }
 
-    private static void PruneOlderVerifiedSetups(string managedCache, string current)
+    // Retention for the protected setup cache. Keeps the running version's setup, any newer one (an update that hasn't
+    // finished can reuse it) and the newest older one (to go back). Removes other older setups and partial downloads
+    // left by an interrupted download. Call only while holding the update gate, so no download is in progress.
+    internal static void PruneVerifiedSetups(string managedCache, string runningVersion)
     {
-        const string prefix = "RMPCS-Setup-", suffix = "-x64.exe";
+        const string prefix = "RMPCS-Setup-", suffix = "-x64.exe", partialSuffix = ".partial";
+        if (!ReleaseVersion.TryParse("v" + runningVersion, out var running)) return;
         try
         {
             // Restrict to this updater's protected cache and exact canonical installer names.
-            var others = new List<(string Path, ReleaseVersion Version)>();
+            var older = new List<(string Path, ReleaseVersion Version)>();
             foreach (string path in Directory.EnumerateFiles(managedCache, "*", SearchOption.TopDirectoryOnly))
             {
                 string name = Path.GetFileName(path);
-                if (path.Equals(current, StringComparison.OrdinalIgnoreCase) || !name.StartsWith(prefix, StringComparison.Ordinal) ||
-                    !name.EndsWith(suffix, StringComparison.Ordinal) || name.Length <= prefix.Length + suffix.Length) continue;
+                if (!name.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                if (name.EndsWith(partialSuffix, StringComparison.Ordinal)) { DeleteCachedFile(path); continue; }
+                if (!name.EndsWith(suffix, StringComparison.Ordinal) || name.Length <= prefix.Length + suffix.Length) continue;
                 string tag = "v" + name[prefix.Length..^suffix.Length];
                 if (!ReleaseVersion.TryParse(tag, out var version) || UpdatePackage.SetupName(tag) != name) continue;
-                others.Add((path, version));
+                if (version.CompareTo(running) < 0) older.Add((path, version));
             }
-            foreach (var candidate in others.OrderByDescending(x => x.Version).ThenBy(x => x.Path, StringComparer.Ordinal).Skip(1))
-            {
-                try
-                {
-                    SensorComponents.AssertProtected(candidate.Path);
-                    using (var opened = new FileStream(candidate.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                        DiagnosticArchive.ValidateDestination(opened, candidate.Path);
-                    File.Delete(candidate.Path); // Protected namespace, exclusively gated; preserve files still in use.
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
-            }
+            foreach (var candidate in older.OrderByDescending(x => x.Version).ThenBy(x => x.Path, StringComparer.Ordinal).Skip(1))
+                DeleteCachedFile(candidate.Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+    }
+
+    private static void DeleteCachedFile(string path)
+    {
+        try
+        {
+            SensorComponents.AssertProtected(path);
+            using (var opened = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                DiagnosticArchive.ValidateDestination(opened, path);
+            File.Delete(path); // Protected namespace, exclusively gated; preserve files still in use.
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
     }
@@ -99,23 +107,26 @@ public partial class MainWindow
     // Shown once after an update hand-off: "Updated from X to Y", or that the update didn't finish.
     internal void ReportFinishedUpdate()
     {
-        if (TestMode || UpdateHandoff.Finish(UpdateNotePath, AppVersion, DateTime.UtcNow, out bool completed) is not string message) return;
-        UpdateStatus.Text = Status.Text = message; Log(message);
-        if (!completed) return;
-        // Only a completed hand-off triggers retention; failed or interrupted setup preserves the cache.
+        if (TestMode) return;
+        if (UpdateHandoff.Finish(UpdateNotePath, AppVersion, DateTime.UtcNow, out bool completed) is string message)
+        {
+            UpdateStatus.Text = Status.Text = message; Log(message);
+            if (!completed) return; // A failed or interrupted setup preserves the cache, so Install update can reuse it.
+        }
+        TidyVerifiedSetups();
+    }
+
+    // Runs at each start, not only after an in-app update, so setups don't pile up after manual updates.
+    private static void TidyVerifiedSetups()
+    {
         try
         {
             string cache = Path.Combine(UpdatesRoot, "verified-setups");
             if (!Directory.Exists(cache)) return;
             SensorComponents.AssertProtected(UpdatesRoot);
             SensorComponents.AssertProtected(cache);
-            using var gate = LockUpdateFolder(UpdatesRoot);
-            string current = Path.Combine(cache, UpdatePackage.SetupName("v" + AppVersion));
-            if (!File.Exists(current)) return;
-            SensorComponents.AssertProtected(current);
-            using var held = new FileStream(current, FileMode.Open, FileAccess.Read, FileShare.Read);
-            DiagnosticArchive.ValidateDestination(held, current);
-            PruneOlderVerifiedSetups(cache, current);
+            using var gate = LockUpdateFolder(UpdatesRoot); // fails while another RMPCS is downloading; tidy next time
+            PruneVerifiedSetups(cache, AppVersion);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException) { }
     }
