@@ -16,32 +16,37 @@ public partial class MainWindow
     private static readonly TimeSpan WingetReportLifetime = TimeSpan.FromMinutes(30);
     internal bool appActionStarted; // set only when a real launch happened; checked by isolated UI checks
 
-    private bool TryUninstall(InstalledApp app)
+    private AppActionOutcome TryUninstall(InstalledApp app)
     {
-        if (TestMode) { AppsActionStatus.Text = "Isolated check: uninstallers are not started."; return false; }
+        if (TestMode) { AppsActionStatus.Text = "Isolated check: uninstallers are not started."; return AppActionOutcome.Skipped; }
         UninstallEntry? entry;
         try { entry = UninstallCommand.IsPackaged(app) ? new("", "", false, false) : AppActionLauncher.ReadEntry(app); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { AppsActionStatus.Text = "The app's uninstall registration could not be read: " + ex.Message; return false; }
-        if (entry is null) { AppsActionStatus.Text = $"{app.Name} is no longer registered. Read installed apps again to refresh the list."; return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { AppsActionStatus.Text = "The app's uninstall registration could not be read: " + ex.Message; return AppActionOutcome.Skipped; }
+        if (entry is null) { AppsActionStatus.Text = $"{app.Name} is no longer registered. Read installed apps again to refresh the list."; return AppActionOutcome.Skipped; }
         var (plan, problem) = UninstallCommand.Plan(app, entry, AppActionLauncher.System32, File.Exists);
         if (plan is null)
         {
             AppsActionStatus.Text = problem!;
-            if (!UninstallCommand.IsRmpcs(app) && Confirm(problem + "\n\nOpen Windows Settings > Apps > Installed apps instead? You can uninstall it there.")) return LaunchAppAction(new(UninstallCommand.SettingsPage, "", AppActionLauncher.System32), "Opened Windows Installed apps settings.");
-            return false;
+            if (!UninstallCommand.IsRmpcs(app) && Confirm(problem + "\n\nOpen Windows Settings > Apps > Installed apps instead? You can uninstall it there.") &&
+                LaunchAppAction(new(UninstallCommand.SettingsPage, "", AppActionLauncher.System32), "Opened Windows Installed apps settings. No uninstaller started.", startsExternalAction: false))
+            {
+                AppsActionStatus.Text = $"Opened Windows Settings for {app.Name}. RMPCS did not start an uninstaller.";
+                return AppActionOutcome.OpenedSettings;
+            }
+            return AppActionOutcome.Skipped;
         }
         if (!Confirm($"Start the uninstaller for {app.Name}?\n\nCommand:\n{plan.Display}\n\n" +
             "It runs as your normal Windows account, not as administrator. The app's own uninstaller opens, and if it needs administrator rights Windows asks you in its own prompt. " +
-            "RMPCS doesn't choose options in it, run it silently or remove anything itself.\n\nClose the app and save your work first.", "Start uninstaller", true)) return false;
-        if (!LaunchAppAction(plan, $"Started the uninstaller for {app.Name} as the signed-in user: {plan.Display}")) return false;
+            "RMPCS doesn't choose options in it, run it silently or remove anything itself.\n\nClose the app and save your work first.", "Start uninstaller", true)) return AppActionOutcome.Skipped;
+        if (!LaunchAppAction(plan, $"Started the uninstaller for {app.Name} as the signed-in user: {plan.Display}")) return AppActionOutcome.Skipped;
         AppsActionStatus.Text = $"The uninstaller for {app.Name} was started. Finish it in its own window. RMPCS will notice when {app.Name} leaves the installed-apps list.";
         _ = WatchUninstall(app);
-        return true;
+        return AppActionOutcome.Started;
     }
 
-    private bool LaunchAppAction(LaunchPlan plan, string log)
+    private bool LaunchAppAction(LaunchPlan plan, string log, bool startsExternalAction = true)
     {
-        try { AppActionLauncher.Start(plan); appActionStarted = true; Log(log); return true; }
+        try { AppActionLauncher.Start(plan); if (startsExternalAction) appActionStarted = true; Log(log); return true; }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
         { AppsActionStatus.Text = ThirdPartyActionStatus.Text = "Nothing was started. " + ex.Message; Log("App action not started: " + ex.Message); return false; }
     }

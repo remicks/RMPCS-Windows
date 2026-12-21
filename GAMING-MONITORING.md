@@ -39,3 +39,15 @@ Statistics retain at most 30 recent attempts. RTT is the most recent successful 
 ## Development validation limits
 
 Core fixtures exercise parser rejection, calculation definitions, stale/partial data, history bounds, address validation and preferences. Synthetic UI checks exercise controls, graph/widget integration and the prohibition on real capture/network work in test mode. This environment cannot resolve github.com for native downloads, so real PresentMon execution, ETW cleanup under a game, anti-cheat behavior and GPU/display-latency coverage require Windows VM/game validation. No real game capture or public latency probing was performed during development.
+
+### Reproduce an overlay overhead comparison
+
+This is a manual test, not a performance claim. Keep one external frame-time measurement tool running the same way in all three cases; otherwise hiding RMPCS's overlay also stops its own frame capture and the control has no comparable data. Use a supported read-only tool and distinct capture sessions. If the platform refuses concurrent capture, stop the run rather than changing the measurement method or trying to bypass the restriction.
+
+Use the same locally launched game, executable/process, route, resolution, settings, output display mode, FPS limit, drivers, warmed caches, and background activity. Keep RMPCS and its monitoring settings otherwise unchanged. Compare: **overlay hidden**, **overlay visible with RMPCS frame capture stopped**, and **overlay visible with RMPCS frame capture active**. Warm each configuration before recording, measure the same segment, repeat at least three times, and rotate the scenario order between repeats. If capture or any scenario changes the active process or settings, discard that set. Retain local CSVs with one process and one frame-time column in milliseconds; don't upload them or mix engine/capture modes or different units.
+
+For each set, manually export the same frame-time metric to three CSVs (exclude warm-up and non-frame rows), then run:
+```text
+python Tools/overlay-overhead.py hidden.csv overlay.csv overlay-capture.csv --column FrameTime --hitch-ms 25
+```
+The script reads only the three named files. Compare repeat-to-repeat variation first, then p95/p99 frame time and hitch rates along with FPS. Report capture failures and scene variance instead of inferring an improvement from a single run. No live game measurements were taken for this change.

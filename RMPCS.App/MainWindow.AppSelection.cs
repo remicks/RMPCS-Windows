@@ -33,20 +33,33 @@ public partial class MainWindow
     }
     private readonly HashSet<string> pickedApps = new(StringComparer.Ordinal), pickedUpdates = new(StringComparer.Ordinal);
     private InstalledApp[]? updateScope;
+    private bool batchingAppSelection;
+#if DEVELOPMENT_CHECKS
+    private int bulkSelectionRefreshCount;
+#endif
+    private void SelectVisibleRows(Action apply)
+    {
+        batchingAppSelection = true;
+        try { apply(); }
+        finally { batchingAppSelection = false; RefreshAppActions(); }
+    }
     private InstalledApp? FocusedApp => (AppsList.SelectedItem as AppPickRow)?.App;
     private InstalledApp[] CheckedApps => installedApps.Where(a => pickedApps.Contains(a.Identity)).ToArray();
-    private void AppPicked(AppPickRow row) { if(row.Picked)pickedApps.Add(row.App.Identity);else pickedApps.Remove(row.App.Identity);RefreshAppActions(); }
-    private void UpdatePicked(UpdatePickRow row) { if(row.Picked)pickedUpdates.Add(row.Id);else pickedUpdates.Remove(row.Id);RefreshAppActions(); }
-    private void AppsSelectVisible_Click(object sender,RoutedEventArgs e) { foreach(var row in AppsList.Items.OfType<AppPickRow>())row.Picked=true; }
+    private void AppPicked(AppPickRow row) { if(row.Picked)pickedApps.Add(row.App.Identity);else pickedApps.Remove(row.App.Identity);if(!batchingAppSelection)RefreshAppActions(); }
+    private void UpdatePicked(UpdatePickRow row) { if(row.Picked)pickedUpdates.Add(row.Id);else pickedUpdates.Remove(row.Id);if(!batchingAppSelection)RefreshAppActions(); }
+    private void AppsSelectVisible_Click(object sender,RoutedEventArgs e) => SelectVisibleRows(() => { foreach(var row in AppsList.Items.OfType<AppPickRow>())row.Picked=true; });
     private void AppsClearSelection_Click(object sender,RoutedEventArgs e) { pickedApps.Clear();FilterApps(); }
-    private void UpdatesSelectVisible_Click(object sender,RoutedEventArgs e) { foreach(var row in ThirdPartyList.Items.OfType<UpdatePickRow>())row.Picked=true; }
+    private void UpdatesSelectVisible_Click(object sender,RoutedEventArgs e) => SelectVisibleRows(() => { foreach(var row in ThirdPartyList.Items.OfType<UpdatePickRow>())row.Picked=true; });
     private void UpdatesClearSelection_Click(object sender,RoutedEventArgs e) { pickedUpdates.Clear();RefreshUpdateRows(); }
     private void AppsSections_Changed(object sender,SelectionChangedEventArgs e)
     { if(ReferenceEquals(e.Source,AppsSections) && AppsUninstallButton is not null){RefreshAppActions();UpdateActivityPageSummary();} }
     private void RefreshAppActions()
     {
         if(AppsUninstallButton is null || AppsSelectionStatus is null || AppsCheckSelectedButton is null || ThirdPartyUpdateButton is null || AppsSections is null || AppActionNextButton is null)return;
-        int apps=CheckedApps.Length, updates=wingetUpdates.Count(u=>pickedUpdates.Contains(u.Id));
+#if DEVELOPMENT_CHECKS
+        if (TestMode) bulkSelectionRefreshCount++;
+#endif
+        int apps=installedApps.Count(a=>pickedApps.Contains(a.Identity)), updates=wingetUpdates.Count(u=>pickedUpdates.Contains(u.Id));
         bool queue=activeAppAction is not null||appActionQueue.Count>0;
         AppsSelectionStatus.Text=$"{apps} checked · {AppsList.Items.Count} shown · {installedApps.Count} total";
         AppsReadButton.IsEnabled=appInventoryRead is null&&!busy;
@@ -64,7 +77,10 @@ public partial class MainWindow
         ThirdPartyButton.Visibility=ThirdPartyUpdateButton.Visibility=AppsSections.SelectedIndex==2&&!queue?Visibility.Visible:Visibility.Collapsed;
         AppActionNextButton.Visibility=AppActionCancelButton.Visibility=queue?Visibility.Visible:Visibility.Collapsed;
         AppActionNextButton.IsEnabled=!busy;AppActionNextButton.Content=activeAppAction is null?"Next app":"Finished / next app";
-        AppQueueStatus.Text=activeAppAction is null?(appActionQueue.Count>0?$"{appActionQueue.Count} app(s) waiting for review.":"Each app needs your confirmation."):$"Finish or close {activeAppAction.Name}'s window, then choose Finished / next app. {appActionQueue.Count} app(s) waiting.";
+        AppQueueStatus.Text=activeAppAction is null?(appActionQueue.Count>0?$"{appActionQueue.Count} app(s) waiting for review.":"Each app needs your confirmation.") :
+            activeAppActionOutcome == AppActionOutcome.OpenedSettings
+                ? $"Windows Settings opened for {activeAppAction.Name}; no uninstaller started. Review or close Settings, then choose Finished / next app. {appActionQueue.Count} app(s) waiting."
+                : $"Finish or close {activeAppAction.Name}'s window, then choose Finished / next app. {appActionQueue.Count} app(s) waiting.";
     }
     private void RefreshUpdateRows()
     {

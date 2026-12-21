@@ -16,6 +16,19 @@ public partial class MainWindow
     private readonly CancellationTokenSource windowLifetime = new();
     private ReleaseOffer? updateOffer;
     private bool checkingUpdates;
+    private CancellationTokenSource? cancelableUpdate;
+    private void SetUpdateCancellation(CancellationTokenSource? operation)
+    {
+        cancelableUpdate = operation;
+        CancelUpdateButton.Visibility = operation is null ? Visibility.Collapsed : Visibility.Visible;
+        CancelUpdateButton.IsEnabled = operation is not null;
+    }
+    private void CancelUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (cancelableUpdate is not { } operation) return;
+        CancelUpdateButton.IsEnabled = false;
+        operation.Cancel();
+    }
     private readonly UpdateOfferScope releaseOfferScope = new();
     private long updateOfferStamp;
     internal static string AppVersion => Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
@@ -40,7 +53,7 @@ public partial class MainWindow
             else if (e.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control && MainTabs.SelectedIndex == Array.IndexOf(AppPreferences.Pages, "Settings")) { SettingsSearchBox.Focus(); SettingsSearchBox.SelectAll(); e.Handled = true; }
             else if (e.Key == System.Windows.Input.Key.OemComma && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control) { ShowPage("Settings"); e.Handled = true; }
         };
-        if (warning is not null) Log(warning);
+        if (warning is not null) { PreferencesStatus.Text = warning; Log(warning); }
     }
     private void PutPreferenceControls()
     {
@@ -95,11 +108,11 @@ public partial class MainWindow
         }).Normalize();
         try
         {
-            if (!TestMode) SettingsStore.Save(next);
+            bool repaired = !TestMode && SettingsStore.Save(next, repairCorrupt: true);
             preferences = next; startInTrayEdited = false; ApplyPreferences();
             RefreshStartupPlanPreview();
             trayDraft = next.TrayMenu; RefreshTrayLists(); TrayMenuStatus.Text = "Tray menu saved.";
-            PreferencesStatus.Text = "Settings saved, including the sidebar and tray menu." + SaveWindowsStartup() + " Startup page and automatic update checks apply at the next launch.";
+            PreferencesStatus.Text = (repaired ? "Corrupt preferences were backed up and replaced. Settings saved." : "Settings saved, including the sidebar and tray menu.") + SaveWindowsStartup() + " Startup page and automatic update checks apply at the next launch.";
         }
         catch { PreferencesStatus.Text = "Preferences could not be saved. Your previous preferences remain active."; }
     }
@@ -108,8 +121,8 @@ public partial class MainWindow
         if (busy || !Confirm("Reset interface, tray and update preferences to defaults?\n\nThis does not change startup/schedules, installed shortcuts, administrator preference, startup-entry backups or saved logs.", "Reset preferences")) return;
         try
         {
-            var defaults = new AppPreferences(); if (!TestMode) SettingsStore.Save(defaults);
-            ResetOverlaySession(); preferences = defaults; startInTrayEdited = false; PutPreferenceControls(); ApplyPreferences(); RefreshStartupPlanPreview(); PreferencesStatus.Text = "Interface preferences reset. Overlay and automatic update checks are off.";
+            var defaults = new AppPreferences(); bool repaired = !TestMode && SettingsStore.Save(defaults, repairCorrupt: true);
+            ResetOverlaySession(); preferences = defaults; startInTrayEdited = false; PutPreferenceControls(); ApplyPreferences(); RefreshStartupPlanPreview(); PreferencesStatus.Text = (repaired ? "Corrupt preferences were backed up. " : "") + "Interface preferences reset. Overlay and automatic update checks are off.";
         }
         catch { PreferencesStatus.Text = "Preferences could not be reset."; }
     }
@@ -146,12 +159,15 @@ public partial class MainWindow
         RefreshUpdateChannel();
         long stamp = releaseOfferScope.Stamp;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = false; OpenUpdateButton.IsEnabled = false;
-        updateOffer = null; ResetUpdateDownload(null, false); UpdateNotes.Text = ""; UpdateStatus.Text = "Checking official GitHub releases...";
+        updateOffer = null; ResetUpdateDownload(null, false); UpdateNotes.Text = ""; UpdateStatus.Text = "Checking official GitHub release metadata…";
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token);
+        SetUpdateCancellation(operation);
         try
         {
             using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false };
             using var client = new HttpClient(handler);
-            var result = await new UpdateChecker(client).CheckAsync(AppVersion, includePreview, windowLifetime.Token);
+            var result = await new UpdateChecker(client).CheckAsync(AppVersion, includePreview, operation.Token);
+            operation.Token.ThrowIfCancellationRequested();
             if (!releaseOfferScope.Accepts(stamp, result.Latest)) return;
             RecordSuccessfulUpdateCheck(includePreview, DateTimeOffset.Now);
             updateOfferStamp = stamp;
@@ -161,10 +177,10 @@ public partial class MainWindow
             if (result.Newer) Log("A newer RMPCS release is available. Open Settings > Updates to review its notes and install it.");
             if (result.Newer && automatic && result.Latest is { } found) NotifyUpdateFound(found.Tag);
         }
-        catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested && releaseOfferScope.Accepts(stamp)) UpdateStatus.Text = "GitHub check timed out. Try again or open Releases."; }
+        catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested && releaseOfferScope.Accepts(stamp)) UpdateStatus.Text = operation.IsCancellationRequested ? "Update check canceled. Choose Check for updates to retry." : "GitHub metadata check timed out. Try again or open Releases."; }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or System.IO.InvalidDataException or System.IO.IOException)
         { if (releaseOfferScope.Accepts(stamp)) UpdateStatus.Text = "Update checking could not complete. Check your connection or open the official Releases page. No update status was confirmed."; }
-        finally { checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer && !busy; }
+        finally { SetUpdateCancellation(null); checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer && !busy; }
     }
     // v1.0.7: automatic checks announce a newer release in the tray; clicking the notice opens GitHub updates.
     internal string? UpdateNoticeText(string tag) => tray is { Available: true } ? UpdateNotice.Text(tag) : null;
