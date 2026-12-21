@@ -18,6 +18,16 @@ if (args.Length == 1 && args[0] == "--github-smoke")
     return;
 }
 
+if (args.Length == 1 && args[0] == "--audit-picks")
+{
+    await AuditPicksChecks.RunAsync((ok, name) =>
+    {
+        if (!ok) throw new Exception("FAIL: " + name);
+        Console.WriteLine("PASS: " + name);
+    });
+    return;
+}
+
 // Isolated fixture only. Never scans or cleans the machine's real temp roots.
 var fixture = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "RMPCS-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(fixture);
@@ -105,6 +115,7 @@ try
     File.SetAttributes(pf, File.GetAttributes(pf) | FileAttributes.ReadOnly);
     Check(advanced.Clean(advancedScan).Deleted == 0 && File.Exists(pf), "read-only files are preserved");
     File.SetAttributes(pf, FileAttributes.Normal);
+    await AuditPicksChecks.RunAsync(Check);
     await WorkflowChecks.RunAsync(Check);
     await Version03Checks.RunAsync(Check);
     await Version06Checks.RunAsync(Check);

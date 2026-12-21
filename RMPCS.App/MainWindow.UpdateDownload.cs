@@ -140,24 +140,38 @@ public partial class MainWindow
             (InstalledCopy ? "" : "\n\nThis copy isn't the installed one, so setup installs RMPCS to Program Files.") + "\n\nYour settings and shortcut choices are kept.", "Install update")) return;
         if (busy || checkingUpdates || !OfferIsCurrent(offer, stamp)) return;
         checkingUpdates = true; CheckUpdatesButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
-        string? partial = null; bool closing = false;
+        string? partial = null; bool closing = false, readingMetadata = true, wroteHandoff = false;
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token);
+        SetUpdateCancellation(operation);
         try
         {
             var (setup, sums, signature) = UpdatePackage.Select(offer);
             using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false };
             using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(windowLifetime.Token); deadline.CancelAfter(TimeSpan.FromMinutes(10));
             var downloader = new UpdateDownloader(client, "RMPCS/" + AppVersion);
-            DownloadStatus.Text = "Downloading the release's signed checksum list…";
-            byte[] sumBytes = await downloader.FetchBytesAsync(sums.Url, UpdatePackage.MaximumSumsBytes, deadline.Token);
-            EnsureUpdateCanProceed(offer, stamp);
-            string sigText = Encoding.ASCII.GetString(await downloader.FetchBytesAsync(signature.Url, UpdateSignature.MaximumBytes, deadline.Token));
+            byte[] sumBytes; string sigText;
+            using (var metadata = CancellationTokenSource.CreateLinkedTokenSource(operation.Token))
+            {
+                metadata.CancelAfter(TimeSpan.FromSeconds(20));
+                DownloadStatus.Text = "Fetching the release checksum list…";
+                sumBytes = await downloader.FetchBytesAsync(sums.Url, UpdatePackage.MaximumSumsBytes, metadata.Token);
+                EnsureUpdateCanProceed(offer, stamp);
+                DownloadStatus.Text = "Fetching the release signature…";
+                sigText = Encoding.ASCII.GetString(await downloader.FetchBytesAsync(signature.Url, UpdateSignature.MaximumBytes, metadata.Token));
+                metadata.Token.ThrowIfCancellationRequested();
+            }
+            DownloadStatus.Text = "Verifying the signed release metadata…";
             if (!UpdateSignature.Verify(offer.Tag, sumBytes, sigText))
                 throw new InvalidDataException("The release's checksum list isn't signed with the RMPCS release key, so nothing was downloaded or run. Report this on GitHub.");
             Log("Release signature verified for " + offer.Tag + ".");
             var list = UpdatePackage.ParseSums(Encoding.UTF8.GetString(sumBytes));
             if (!list.TryGetValue(setup.Name, out var expected)) throw new InvalidDataException("The release's checksum list does not include " + setup.Name + ".");
             EnsureUpdateCanProceed(offer, stamp);
+            operation.Token.ThrowIfCancellationRequested();
+            readingMetadata = false;
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(operation.Token);
+            deadline.CancelAfter(TimeSpan.FromMinutes(10));
+            DownloadStatus.Text = "Preparing to verify or download the installer…";
             string root = UpdatesRoot;
             SensorComponents.PrepareProtectedFolder(root);
             using var gate = LockUpdateFolder(root);
@@ -199,8 +213,10 @@ public partial class MainWindow
                 // Still hold the exact verified file. Awaited I/O may have allowed another operation or channel change.
                 EnsureUpdateCanProceed(offer, stamp);
                 deadline.Token.ThrowIfCancellationRequested();
+                // No await or cancel UI after this handoff boundary.
+                SetUpdateCancellation(null);
                 DownloadStatus.Text = "Verified. Starting setup and closing RMPCS.";
-                try { AppData.Ensure(); UpdateHandoff.Write(UpdateNotePath, AppVersion, offer.Tag.TrimStart('v'), DateTime.UtcNow); }
+                try { AppData.Ensure(); UpdateHandoff.Write(UpdateNotePath, AppVersion, offer.Tag.TrimStart('v'), DateTime.UtcNow); wroteHandoff = true; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log("Update note not saved (the update still runs): " + ex.Message); }
                 using var process = Process.Start(new ProcessStartInfo(final, UpdateHandoff.SetupArgument) { UseShellExecute = true, WorkingDirectory = root })
                     ?? throw new IOException("Setup did not start.");
@@ -209,16 +225,23 @@ public partial class MainWindow
             Log("Started verified setup " + setup.Name + " to update RMPCS; closing.");
             closing = true; skipExitConfirmation = true; RequestExit(); // the install confirmation already covered closing RMPCS
         }
-        catch (OperationCanceledException) { if (!windowLifetime.IsCancellationRequested && OfferIsCurrent(offer, stamp)) DownloadStatus.Text = "The download took too long and was stopped. Nothing was installed. Try again or use Open matching release."; }
+        catch (OperationCanceledException)
+        {
+            if (!windowLifetime.IsCancellationRequested && OfferIsCurrent(offer, stamp))
+                DownloadStatus.Text = operation.IsCancellationRequested ? "Update canceled before setup. Nothing was installed. Choose Install update to retry."
+                    : readingMetadata ? "Signed release metadata timed out. Nothing was installed. Try again or open the matching release."
+                    : "Installer download or verification timed out. Nothing was installed. Try again or open the matching release.";
+        }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { if (OfferIsCurrent(offer, stamp)) DownloadStatus.Text = "Setup was cancelled at the Windows permission prompt. Nothing was installed."; }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or Win32Exception)
         { if (OfferIsCurrent(offer, stamp)) DownloadStatus.Text = "Update not installed: " + ex.Message + " You can still use Open matching release."; }
         finally
         {
+            SetUpdateCancellation(null);
             if (partial is not null) try { File.Delete(partial); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             if (!closing)
             {
-                try { File.Delete(UpdateNotePath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                if (wroteHandoff) try { File.Delete(UpdateNotePath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                 checkingUpdates = false; CheckUpdatesButton.IsEnabled = true; InstallUpdateButton.IsEnabled = updateNewer && !busy;
             }
         }

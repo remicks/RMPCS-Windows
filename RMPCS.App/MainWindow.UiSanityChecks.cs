@@ -44,7 +44,14 @@ public partial class MainWindow
             toggle.Toggle();Check(CheckedApps.Length==1,"rendered checkbox toggles selection through its two-way binding");toggle.Toggle();Check(CheckedApps.Length==2,"rendered checkbox can restore a checked app");
             AppsFilter.Text="Beta";Check(AppsList.Items.Count==1&&CheckedApps.Length==2,"filtering preserves hidden checked identities");
             AppsFilter.Text="";Check(AppsList.Items.OfType<AppPickRow>().Count(r=>r.Picked)==2,"checked states return when search is cleared");
+            installedApps=Enumerable.Range(0,1_200).Select(i=>new InstalledApp("Bulk fixture "+i,"1.0","Fixture publisher","This user","Desktop / 64-bit registry",@"C:\Fixture",100,"bulk-"+i)).ToArray();
+            pickedApps.Clear();FilterApps();
+            int refreshBefore = bulkSelectionRefreshCount;
+            AppsSelectVisible_Click(this,new());
+            Check(CheckedApps.Length==1_200&&bulkSelectionRefreshCount-refreshBefore==1,"select visible on 1,200 apps tallies once");
             AppsUninstall_Click(this,new());Check(!appActionStarted&&uninstallWatch is null&&AppsActionStatus.Text.Contains("not started"),"test mode never starts a checked uninstaller");
+            installedApps=Enumerable.Range(0,35).Select(i=>new InstalledApp(i==0?"Alpha":i==1?"Beta":"Fixture app "+i,"1.0","Fixture publisher","This user","Desktop / 64-bit registry",@"C:\Fixture",100,"fixture-"+i)).ToArray();
+            pickedApps.Clear();FilterApps();
             ShowWingetUpdates("Name     Id              Version  Available Source\n---------------------------------------------------\nAlpha    Fixture.Alpha   1.0      2.0       winget\nBeta     Fixture.Beta    1.0      2.0       winget\n");
             AppsSections.SelectedIndex=2;((UpdatePickRow)ThirdPartyList.Items[0]).Picked=true;((UpdatePickRow)ThirdPartyList.Items[1]).Picked=true;
             Check(pickedUpdates.Count==2&&ThirdPartyUpdateButton.IsEnabled,"multiple exact-ID update rows can be checked");
@@ -53,6 +60,17 @@ public partial class MainWindow
             AllUpdates_Click(this,new());Check(ThirdPartyList.Items.Count==2,"full update report remains reachable");
             activeAppAction=new("Fixture current",App:installedApps[0]);appActionQueue.Enqueue(new("Fixture next",App:installedApps[1]));RefreshAppActions();
             Check(!AppsUninstallButton.IsEnabled&&!ThirdPartyUpdateButton.IsEnabled,"an active external app blocks another action batch");
+            activeAppActionOutcome=AppActionOutcome.OpenedSettings;RefreshAppActions();
+            Check(AppQueueStatus.Text.Contains("no uninstaller started")&&!AppQueueStatus.Text.Contains("uninstaller or installer"),"opening Settings is shown distinctly from launching an app");
+            using (var cancelUpdateFixture = new CancellationTokenSource())
+            {
+                SetUpdateCancellation(cancelUpdateFixture);
+                Check(CancelUpdateButton.Visibility==Visibility.Visible&&CancelUpdateButton.IsEnabled,"update cancel is offered while work can be stopped");
+                CancelUpdate_Click(this,new());
+                Check(cancelUpdateFixture.IsCancellationRequested&&!CancelUpdateButton.IsEnabled,"cancel signals current work exactly before setup");
+                SetUpdateCancellation(null);
+                Check(CancelUpdateButton.Visibility==Visibility.Collapsed,"no Cancel UI at or after setup handoff");
+            }
             AppActionNext_Click(this,new());Check(activeAppAction is not null&&appActionQueue.Count==1&&!appActionStarted,"test mode cannot advance or launch a queue");
             AppActionCancel_Click(this,new());Check(appActionQueue.Count==0&&activeAppAction is not null,"stopping the queue preserves the active external app state");activeAppAction=null;RefreshAppActions();
             foreach(var size in new[]{(1320d,820d),(960d,620d)})

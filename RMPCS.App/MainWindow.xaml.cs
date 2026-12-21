@@ -125,7 +125,7 @@ public partial class MainWindow : Window
     {
         busy = value;RefreshStartupEditMode();
         RefreshTrayLook();
-        TaskPanel.IsEnabled = PreviewButton.IsEnabled = HistoryPanel.IsEnabled = !value;
+        TaskPanel.IsEnabled = PreviewButton.IsEnabled = PreviewMaintenanceButton.IsEnabled = HistoryPanel.IsEnabled = !value;
         HealthPanel.IsEnabled = StartupAppsPanel.IsEnabled = !value;
         SettingsPanel.IsEnabled = SettingsSaveFooter.IsEnabled = OverlaySaveFooter.IsEnabled = OverlayPanel.IsEnabled = !value;
         CareToolsLayout.IsEnabled=FileCleanupPanel.IsEnabled=ComponentCleanupPanel.IsEnabled=DriverPanel.IsEnabled=LeftoverPanel.IsEnabled=!value;
@@ -174,6 +174,14 @@ public partial class MainWindow : Window
     private void SelectCare_Click(object sender, RoutedEventArgs e) => ApplyPlan(MaintenancePlan.Care);
     private void SelectBatch_Click(object sender, RoutedEventArgs e) { ApplyPlan(MaintenancePlan.FullBatch); AdvancedOptions.IsExpanded = true; Status.Text = "Full batch selected. Review advanced tasks and reboot before running."; }
     private void Care_Click(object sender, RoutedEventArgs e) { if(busy)return;ApplyPlan(MaintenancePlan.Care);CareToolTabs.SelectedIndex=0;ShowPage("Maintenance");Status.Text="Review the selected tasks, then choose Run selected tasks. Nothing has run yet."; }
+    private void PreviewMaintenance_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy) return;
+        var plan = SelectedPlan();
+        if (plan.IsEmpty) { Status.Text = "Select at least one task to preview."; return; }
+        Dialogs.Show(this, MaintenancePreview.Describe(plan, preferences.ShowTechnicalNames, admin, preferences.RestoreBeforeRepair),
+            "Preview selected maintenance", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
     private async void Run_Click(object sender, RoutedEventArgs e) => await StartPlanAsync(SelectedPlan());
     private async Task StartPlanAsync(MaintenancePlan plan)
     {

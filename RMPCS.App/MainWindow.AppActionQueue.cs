@@ -6,6 +6,8 @@ public partial class MainWindow
     private sealed record AppActionChoice(string Name, InstalledApp? App = null, WingetUpdate? Update = null);
     private readonly Queue<AppActionChoice> appActionQueue = new();
     private AppActionChoice? activeAppAction;
+    private enum AppActionOutcome { Skipped, Started, OpenedSettings }
+    private AppActionOutcome activeAppActionOutcome;
     private void AppsUninstall_Click(object sender, RoutedEventArgs e)
     {
         if(busy||activeAppAction is not null||appActionQueue.Count>0)return;
@@ -27,7 +29,13 @@ public partial class MainWindow
     private void AppActionNext_Click(object sender,RoutedEventArgs e)
     {
         if(busy||TestMode)return;
-        if(activeAppAction is not null && !Confirm($"Have you finished or closed every uninstaller, installer and console window for {activeAppAction.Name}?\n\nRMPCS can't see these separate windows. Choose Cancel if any are still working. The next app won't start until you confirm.","Start next app"))return;
+        if (activeAppAction is { } active)
+        {
+            string question = activeAppActionOutcome == AppActionOutcome.OpenedSettings
+                ? $"Have you finished reviewing Windows Settings for {active.Name}?\n\nRMPCS did not start an uninstaller. If you started one yourself, wait until it finishes before continuing."
+                : $"Have you finished or closed every uninstaller, installer and console window for {active.Name}?\n\nRMPCS can't see these separate windows. Choose Cancel if any are still working.";
+            if (!Confirm(question, "Start next app")) return;
+        }
         uninstallWatch?.Cancel();activeAppAction=null;StartNextAppAction();
     }
     private void StartNextAppAction()
@@ -35,15 +43,23 @@ public partial class MainWindow
         if(TestMode||busy||activeAppAction is not null)return;
         if(appActionQueue.TryDequeue(out var item))
         {
-            bool started=item.App is { } app?TryUninstall(app):item.Update is { } update&&TryUpdate(update);
-            if(started)activeAppAction=item;
+            activeAppActionOutcome = item.App is { } app ? TryUninstall(app)
+                : item.Update is { } update && TryUpdate(update) ? AppActionOutcome.Started : AppActionOutcome.Skipped;
+            if (activeAppActionOutcome != AppActionOutcome.Skipped) activeAppAction = item;
+            else
+            {
+                var status = item.App is not null ? AppsActionStatus : ThirdPartyActionStatus;
+                status.Text += " This app was skipped; no installer or uninstaller started.";
+            }
         }
         RefreshAppActions();
     }
     private void AppActionCancel_Click(object sender,RoutedEventArgs e)
     {
         appActionQueue.Clear();
-        AppsActionStatus.Text=ThirdPartyActionStatus.Text="Waiting apps were removed from the queue. Any open uninstaller or installer keeps running in its own window.";
+        AppsActionStatus.Text = ThirdPartyActionStatus.Text = activeAppAction is not null && activeAppActionOutcome == AppActionOutcome.OpenedSettings
+            ? "Waiting apps were removed from the queue. Windows Settings remains open; RMPCS did not start an uninstaller."
+            : "Waiting apps were removed from the queue. Any open uninstaller or installer keeps running in its own window.";
         RefreshAppActions();
     }
 }

@@ -7,24 +7,49 @@ internal static class SettingsStore
 {
     private const string UserKey = @"Software\DegeneratesInc\RMPCS\Preferences";
     internal const string InstallKey = @"SOFTWARE\DegeneratesInc\RMPCS\InstallOptions";
+    private const string PreferenceValue = "PreferencesJson";
+    private const string UndoValue = "InterfaceUndo";
+    private const string CorruptWarning = "Saved preferences are corrupt. Defaults are displayed; Save changes keeps a backup before replacing them.";
+
+    private static object? ReadRaw(RegistryKey? key) => key?.GetValue(PreferenceValue, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+
     public static AppPreferences Load(out string? warning)
     {
         warning = null;
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(UserKey);
-            return key?.GetValue("PreferencesJson") is string json ? AppPreferences.Parse(json) : new();
+            var saved = StoredPreferences.Read(ReadRaw(key));
+            if (saved.State == PreferencesState.Corrupt) warning = CorruptWarning;
+            return saved.Preferences;
         }
-        catch { warning = "Saved preferences could not be read; interface defaults are in use. Save in Settings to replace them."; return new(); }
+        catch { warning = "Saved preferences storage could not be accessed. Defaults are displayed; settings will not be overwritten without a successful read."; return new(); }
     }
-    public static void Save(AppPreferences preferences)
+
+    // Only intentional Settings Save/Reset may repair corrupt preferences.
+    // Background or feature-specific saves cannot overwrite an unreadable record.
+    public static bool Save(AppPreferences preferences, bool repairCorrupt = false)
     {
         using var key = Registry.CurrentUser.CreateSubKey(UserKey, true);
-        AppPreferences before; try { before = key.GetValue("PreferencesJson") is string json ? AppPreferences.Parse(json) : new(); } catch { before = new(); }
+        var raw = ReadRaw(key);
+        var saved = StoredPreferences.Read(raw);
         var after = preferences.Normalize();
-        if (before == after) return;
-        key.SetValue("InterfaceUndo", new PreferenceUndo(before, after).ToJson(), RegistryValueKind.String);
-        key.SetValue("PreferencesJson", after.ToJson(), RegistryValueKind.String);
+        if (!saved.NeedsWrite(after)) return false;
+
+        if (saved.State == PreferencesState.Corrupt)
+        {
+            if (!repairCorrupt) throw new InvalidOperationException(CorruptWarning);
+            var kind = key.GetValueKind(PreferenceValue);
+            key.SetValue($"PreferencesCorruptBackup.{DateTime.UtcNow:yyyyMMddHHmmss}.{Guid.NewGuid():N}", raw!, kind);
+            // There is no valid previous interface state to undo to. Never carry a stale undo across a repair.
+            key.DeleteValue(UndoValue, false);
+        }
+        else
+        {
+            key.SetValue(UndoValue, new PreferenceUndo(saved.Preferences, after).ToJson(), RegistryValueKind.String);
+        }
+        key.SetValue(PreferenceValue, after.ToJson(), RegistryValueKind.String);
+        return saved.State == PreferencesState.Corrupt;
     }
     // Automatic-care pause and window placement are session state, stored beside the preferences
     // (not inside them) so toggling them never replaces the one-step interface undo record.

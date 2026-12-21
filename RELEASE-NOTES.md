@@ -1,5 +1,9 @@
-RMPCS v2.0.4
+RMPCS v2.0.5
 
-- Compatible launchers can request a quiet update of the exact verified RMPCS 2.0.3 machine installation. Windows still asks for administrator approval. Setup will not install a new copy, repair an existing 2.0.4 copy, replace unsupported copies, change startup or shortcut choices, open RMPCS, or restart the PC.
-- Appearance now offers the shared 53 themes and 26 font choices. Colors, fonts, and the four optional bundled wallpapers preview immediately without saving. RMPCS keeps its default appearance; High Contrast hides wallpapers.
-- The interactive installer and RMPCS's existing updater are unchanged.
+- An explicit Settings save or reset can replace corrupt preferences after keeping the original registry value as a backup. Ordinary reads and incidental saves do not overwrite corrupt settings.
+- Selecting all visible installed apps or WinGet updates now refreshes the selection summary once rather than after every row.
+- Update checks and downloads can be canceled before setup starts. Signed metadata has a separate 20-second deadline; release signatures and installer verification are still required.
+- The app action queue distinguishes starting an uninstaller from opening Windows Settings or skipping an app. The next app still requires review.
+- Preview selected maintenance explains tasks, prerequisites and skips without running work or scanning the PC.
+- Added a repeatable overlay overhead measurement protocol and an offline frame-time comparison helper. No game FPS gain is claimed.
+- This release does not grant a new quiet-update compatibility pair. Use ordinary Setup; the audited 2.0.3 → 2.0.4 capability stays pinned to that pair.
