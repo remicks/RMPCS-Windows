@@ -36,6 +36,7 @@ internal static class Version03Checks
     }
     private sealed class RecordingOperations : IMaintenanceOperations
     {
+        public string? RepairBlockReason() => null; // Explicit inert fixture clearance.
         public List<CleanupArea> Calls { get; } = [];
         public Task<CleanupResult> CleanAsync(CleanupArea area, int days) { Calls.Add(area); return Task.FromResult(new CleanupResult(0, 0, 0)); }
         public Task<int> RunAsync(SystemCommand command) => throw new Exception("Unexpected system command.");

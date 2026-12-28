@@ -8,6 +8,7 @@ public sealed record TemperaturePreferences
 {
     public bool Enabled { get; init; }
     public bool Onboard { get; init; }
+    public bool ShareTemperatures { get; init; }
     public string SelectionJson { get; init; } = "[]";
     public MetricViewPreferences Views { get; init; } = new();
     public TemperatureSource[] Selected() => TemperaturePolicy.Selections(SelectionJson);

@@ -12,6 +12,29 @@ public partial class MainWindow
         int checks = 0;
         void Check(bool value, string label) { if (!value) throw new InvalidDataException(label); checks++; }
         var initial = preferences;
+        // Construct inert ACLs in memory; never touch real ProgramData or a live feed.
+        var reader=new System.Security.Principal.SecurityIdentifier("S-1-5-21-1-2-3-1001");
+        var otherReader=new System.Security.Principal.SecurityIdentifier("S-1-5-21-1-2-3-1002");
+        var admins=new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid,null);
+        var acl=TemperatureFeedFile.SecurityFor(reader);
+        Check(TemperatureFeedFile.ExactFileAcl(acl,reader) && !TemperatureFeedFile.ExactFileAcl(acl,otherReader),
+            "temperature file ACL is exact, protected and bound to the selected reader SID");
+        acl.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(otherReader,System.Security.AccessControl.FileSystemRights.Read, System.Security.AccessControl.AccessControlType.Allow));
+        Check(!TemperatureFeedFile.ExactFileAcl(acl,reader),"temperature feed rejects an additional cross-account reader");
+        acl=TemperatureFeedFile.SecurityFor(reader);
+        acl.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(reader,System.Security.AccessControl.FileSystemRights.Write,System.Security.AccessControl.AccessControlType.Allow));
+        Check(!TemperatureFeedFile.ExactFileAcl(acl,reader),"temperature feed rejects an ordinary reader with write rights");
+        var anchor=new System.Security.AccessControl.DirectorySecurity();anchor.SetOwner(admins);
+        anchor.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(reader,System.Security.AccessControl.FileSystemRights.CreateDirectories,System.Security.AccessControl.AccessControlType.Allow));
+        Check(TemperatureFeedFile.ProtectedAnchorAcl(anchor),"ProgramData-like ancestor permits unrelated directory creation, not child replacement");
+        anchor.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(reader,System.Security.AccessControl.FileSystemRights.Delete,System.Security.AccessControl.AccessControlType.Allow));
+        Check(!TemperatureFeedFile.ProtectedAnchorAcl(anchor)&&TemperatureFeedFile.ProtectedAnchorAcl(anchor,true),"untrusted self-delete on movable ancestor is rejected; volume root itself cannot be renamed");
+        anchor.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(reader,System.Security.AccessControl.FileSystemRights.DeleteSubdirectoriesAndFiles,System.Security.AccessControl.AccessControlType.Allow));
+        Check(!TemperatureFeedFile.ProtectedAnchorAcl(anchor,true),"untrusted delete-child permission even on volume root rejects publication");
+        var nullDacl=new System.Security.AccessControl.RawSecurityDescriptor(System.Security.AccessControl.ControlFlags.DiscretionaryAclPresent,admins,null,null,null);
+        var nullBytes=new byte[nullDacl.BinaryLength];nullDacl.GetBinaryForm(nullBytes,0);
+        var openAnchor=new System.Security.AccessControl.DirectorySecurity();openAnchor.SetSecurityDescriptorBinaryForm(nullBytes);
+        Check(!TemperatureFeedFile.ProtectedAnchorAcl(openAnchor),"null/absent DACL is not a protected temperature feed ancestor");
         await VerifyOverlayLayoutUiAsync(output+".layout.txt");
         await VerifyGamingUiAsync(output+".gaming.txt");
         await VerifyNavigationLayoutUiAsync(output+".navigation.txt");
@@ -132,7 +155,9 @@ public partial class MainWindow
                     overlay.Configure(new() { Temperatures = temps }); int restarts = overlay.SensorRestartsForChecks;
                     overlay.Configure(new() { Temperatures = temps, OpacityPercent = 60, TextSize = 18, TransparentBackground = true, Width = 340, Font = "Sora", Position = "Bottom left", CpuView = new() { Graph = true } });
                     overlay.Configure(new() { Temperatures = temps with { Views = new() { Numbers = true, Bar = true } }, Locked = true, Topmost = false });
-                    Check(overlay.SensorRestartsForChecks == restarts, "appearance, layout and display-style changes keep temperature sensors open (no driver re-probe)");
+                    overlay.Configure(new() { Temperatures = temps with { ShareTemperatures = true } });
+                    overlay.Configure(new() { Temperatures = temps });
+                    Check(overlay.SensorRestartsForChecks == restarts, "appearance, layout, sharing opt-in and display-style changes keep temperature sensors open (no driver re-probe)");
                     overlay.Configure(new() { Temperatures = temps with { Onboard = true } });
                     overlay.Configure(new() { Temperatures = temps with { SelectionJson = "[]" } });
                     overlay.Configure(new() { Temperatures = temps with { Enabled = false } });

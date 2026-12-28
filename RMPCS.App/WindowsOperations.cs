@@ -50,6 +50,8 @@ internal sealed class WindowsOperations(Action<string> log) : IMaintenanceOperat
         _ => throw new ArgumentOutOfRangeException(nameof(command))
     };
 
+    public string? RepairBlockReason() => SystemHistoryReader.RepairBlocked();
+
     public Task<(int ExitCode, string Output)> RunWithOutputAsync(SystemCommand command)
     {
         var (executable, args) = CommandLine(command);

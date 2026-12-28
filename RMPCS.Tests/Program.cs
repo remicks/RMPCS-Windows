@@ -28,6 +28,21 @@ if (args.Length == 1 && args[0] == "--audit-picks")
     return;
 }
 
+if (args.Length == 1 && args[0] == "--servicing-admission")
+{
+    int count=0;
+    void AdmissionCheck(bool ok,string name){if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);count++;}
+    await ServicingAdmissionChecks.RunAsync(AdmissionCheck);
+    ScheduledAdmissionChecks.Run(AdmissionCheck);
+    Console.WriteLine($"Servicing and scheduled admission: {count} checks passed.");return;
+}
+
+if (args.Length == 1 && args[0] == "--temperature-feed")
+{
+    int count=0;
+    TemperatureFeedChecks.Run((ok,name)=>{ if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);count++; });
+    Console.WriteLine($"Temperature feed: {count} checks passed.");return;
+}
 // Isolated fixture only. Never scans or cleans the machine's real temp roots.
 var fixture = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "RMPCS-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(fixture);
@@ -116,6 +131,8 @@ try
     Check(advanced.Clean(advancedScan).Deleted == 0 && File.Exists(pf), "read-only files are preserved");
     File.SetAttributes(pf, FileAttributes.Normal);
     await AuditPicksChecks.RunAsync(Check);
+    await ServicingAdmissionChecks.RunAsync(Check);
+    ScheduledAdmissionChecks.Run(Check);
     await WorkflowChecks.RunAsync(Check);
     await Version03Checks.RunAsync(Check);
     await Version06Checks.RunAsync(Check);
@@ -129,6 +146,7 @@ try
     OverlayLayoutChecks.Run(Check);
     MetricViewChecks.Run(Check);
     TemperatureWidgetChecks.Run(Check);
+    TemperatureFeedChecks.Run(Check);
     FriendlyNamesChecks.Run(Check);
     OutputLinesChecks.Run(Check);
     SetupWizardChecks.Run(Check);

@@ -58,18 +58,30 @@ public partial class MainWindow
         if (lease is null) { ComponentStatus.Text = "Another RMPCS maintenance operation is active. Try again when it finishes."; return; }
         SetBusy(true); ShowSidebarResults(); stopRequested = false;
         var results = new List<string>();
+        // The user may spend time reviewing the confirmation, and Windows can
+        // schedule servicing while earlier steps run. Recheck before each mutation.
+        static void RequireClear()
+        {
+            if (SystemHistoryReader.RepairBlocked() is string blocked) throw new InvalidOperationException(blocked);
+        }
         try
         {
+            RequireClear();
             if (choice.ComponentStore && !stopRequested)
             {
                 ComponentStatus.Text = "Cleaning up the component store. This can take 10 minutes or more.";
                 var (exit, _) = await WindowsOperations.RunFixedAsync("DISM.exe", ComponentCleanup.CleanupArguments, "Component store cleanup", Log);
                 results.Add(exit switch { 0 => "Component store: cleaned up.", 3010 => "Component store: cleaned up; Windows asks for a restart.", _ => $"Component store: DISM ended with code {exit} (see the activity log)." });
+                if (exit != 0 && (choice.DeliveryCache || choice.UpdateDownloads))
+                    throw new InvalidOperationException(exit == 3010
+                        ? "DISM requests a restart. Remaining cleanup items did not run."
+                        : "DISM did not report success. Remaining cleanup items did not run.");
             }
             if (choice.DeliveryCache && !stopRequested)
             {
                 ComponentStatus.Text = "Clearing the Delivery Optimization cache.";
                 long? before = await DeliveryCacheBytes();
+                RequireClear();
                 var (exit, _) = await WindowsOperations.RunFixedAsync("WindowsPowerShell\\v1.0\\powershell.exe", [.. PowerShellArguments, ComponentCleanup.DeliveryCacheDeleteScript], "Delivery Optimization cache", Log);
                 long? after = exit == 0 ? await DeliveryCacheBytes() : null;
                 results.Add(exit != 0 ? $"Delivery Optimization cache: Windows reported code {exit} (see the activity log)."
@@ -79,7 +91,13 @@ public partial class MainWindow
             {
                 ComponentStatus.Text = "Removing old Windows Update downloads.";
                 var cleaner = UpdateDownloadCleaner();
-                var result = await Task.Run(() => cleaner.Clean(cleaner.Scan(DateTime.UtcNow)));
+                var result = await Task.Run(() =>
+                {
+                    RequireClear();
+                    var preview = cleaner.Scan(DateTime.UtcNow);
+                    RequireClear();
+                    return cleaner.Clean(preview);
+                });
                 Log($"Old update downloads: deleted {result.Deleted:N0} files, {result.Bytes:N0} bytes, skipped {result.Skipped:N0}.");
                 results.Add($"Old update downloads: removed {result.Deleted:N0} files ({DiskUsage.Size(result.Bytes)})" + (result.Skipped > 0 ? $"; skipped {result.Skipped:N0} locked or protected." : "."));
             }

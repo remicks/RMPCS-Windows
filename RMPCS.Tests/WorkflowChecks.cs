@@ -53,6 +53,7 @@ internal static class WorkflowChecks
     }
     private sealed class FakeOperations : IMaintenanceOperations
     {
+        public string? RepairBlockReason() => null; // Explicit inert fixture clearance.
         public List<string> Events { get; } = [];
         public int ImageExit { get; init; }
         public bool ThrowRelease { get; init; }

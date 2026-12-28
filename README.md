@@ -117,7 +117,7 @@ RMPCS 1.0 is the first stable release. Releases are now published as stable (mar
 
 ## Component cleanup, broken shortcuts and empty folders v0.15.2
 
-**Clean up & repair > Windows component cleanup** checks reclaimable space read-only (DISM /AnalyzeComponentStore, the Delivery Optimization cache size and old update downloads), then cleans only what you select: DISM /StartComponentCleanup without /ResetBase (installed updates stay removable), Windows' Delete-DeliveryOptimizationCache, and Windows Update downloads older than 10 days. It is refused while Windows is waiting for a restart or servicing is busy, and never runs from presets, schedules or the tray.
+**Clean up & repair > Windows component cleanup** checks reclaimable space read-only (DISM /AnalyzeComponentStore, the Delivery Optimization cache size and old update downloads), then cleans only what you select: DISM /StartComponentCleanup without /ResetBase (installed updates stay removable), Windows' Delete-DeliveryOptimizationCache, and Windows Update downloads older than 10 days. It is refused while Windows is waiting for a restart, servicing is busy or those signals cannot be verified. The check is repeated before each selected cleanup operation. It never runs from presets, schedules or the tray.
 
 **Disk cleanup > Broken shortcuts** lists Start menu and desktop shortcuts whose target is missing from a connected local drive; network, unplugged-drive, Store app and Windows Installer shortcuts are left alone. **Empty folders** lists folders that hold nothing and have not changed for 7 days in Desktop, Downloads, Pictures, Music and Videos (choose Documents or another personal folder explicitly). Nothing is preselected; each selected item is checked again and then moved to the Recycle Bin.
 ## Check my PC summary v0.15.1
@@ -162,7 +162,7 @@ The normal and offline Setup EXEs now use a single dark RMPCS wizard for require
 
 Overlay scale captions and the routine status footer are hidden; metric explanations are available on hover. **Pin to desktop** in overlay Settings or the right-click menu keeps the overlay/widgets behind ordinary application windows and disables Always on top. Position locks and click-through remain separate controls.
 
-Temperature discovery now shows its low-level-read permission, component setup and status above the sensor list. Turning on Display selected temperature sensors alone does not authorize low-level reads. Enable the separate permission, choose Discover, select sources and Apply. Discovery verifies all pinned libraries, permits a 30-second initial scan, clears a stale category filter and shows specific errors/empty states. Sensor hardware availability still requires a live elevated check.
+Temperature discovery now shows its low-level-read permission, component setup and status above the sensor list. Turning on Display selected temperature sensors alone does not authorize low-level reads. Enable the separate permission, choose Discover, select sources and Apply. Discovery verifies all pinned libraries, permits a 30-second initial scan, clears a stale category filter and shows specific errors/empty states. Sensor hardware availability still requires a live elevated check. Separately, **Share CPU / GPU temperatures with local apps** opts in to a bounded fixed-schema snapshot readable by this Windows account, administrators and SYSTEM only. Exactly one visible sensor per category is required; it uses existing displayed readings, expires after 15 seconds and never triggers more polling. Settings backup/restore does not transfer this disclosure choice.
 
 ## Resizable navigation and window actions v0.14.13
 
@@ -181,7 +181,7 @@ Frame capture uses an optional pinned PresentMon 2.6.0 console download and a ga
 
 - **Navigation:** grouped like RustyLlama, with small capital group headers, an icon for every page and an accent bar on the current page. Keyboard use, Back (Alt+Left) and the sidebar page picker are unchanged.
 - **Tray status icon:** a blue badge while a task runs, red when a run needs review (cleared when you open RMPCS) and grey while automatic care is paused. The tooltip names the state.
-- **Pause automatic care:** in the tray menu and at the bottom of the navigation. While paused, scheduled maintenance is skipped and logged as "No maintenance started"; manual tools keep working. If the setting cannot be read, scheduled runs skip rather than run.
+- **Pause automatic care:** in the tray menu and at the bottom of the navigation. While paused, scheduled maintenance is skipped and logged as "No maintenance started"; manual tools keep working. If the setting cannot be read, scheduled runs skip rather than run. The pause and authorized start window are checked again after the workload checks and read-only baseline snapshot. A short shared admission lock orders the pause change against a new run; a pause never stops work already admitted.
 - **Window options** (Settings > Window, notifications & defaults): show RMPCS on the taskbar (on; when off, minimizing goes to the tray), ask before exiting (off) and remember window size and position (on; placed back on a visible monitor, not used in sidebar mode).
 
 RustyLlama's Restore previous version is not included: RMPCS updates through Windows Installer, which blocks downgrades by design.
@@ -198,7 +198,7 @@ Versioning: future updates increment only the third number (0.14.10 -> 0.14.11) 
 
 ## System overlay page, restart and crash insight, disk breakdown and file check v0.14.9
 
-- **Restart & Windows Update status** (Troubleshooting): pending restarts, queued servicing and the last Windows Update installation. RMPCS also warns before DISM or SFC when a restart is pending.
+- **Restart & Windows Update status** (Troubleshooting): pending restarts, queued servicing and the last Windows Update installation. RMPCS blocks DISM/SFC for a pending servicing restart, busy servicing, or unknown servicing/update signals, and rechecks before each repair.
 - **Crash details** (Troubleshooting): blue screens with stop codes, unexpected shutdowns, crashing or frozen apps with the module involved, and crash dump files. Names and codes only.
 - **Disk space breakdown** (Disk cleanup): largest folders, file types and files under a folder or drive. Read only; links are not followed.
 - **Installed files** (Settings > Installation & automation): compare RMPCS's files with the SHA-256 list shipped in each release, and repair the installed edition through Windows Installer.

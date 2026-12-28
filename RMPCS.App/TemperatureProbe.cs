@@ -103,24 +103,29 @@ internal sealed class TemperaturePoller
     private int generation;
     private bool busy;
     private long lastAttempt;
-    private Dictionary<string,(double? Value,long At)> values = new(StringComparer.Ordinal);
-    internal void Reset() { generation++; values = new(StringComparer.Ordinal); lastAttempt = 0; TemperatureProbe.CloseOnboard(); }
+    private Dictionary<string,(double? Value,long At,long UnixMs,TemperatureSource ObservedSource)> values = new(StringComparer.Ordinal);
+    private readonly TemperatureFeedPublisher feed = new(TemperatureFeedFile.Write);
+    internal void InvalidateFeed() => feed.Invalidate(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),Environment.TickCount64);
+    internal void Reset() { InvalidateFeed(); generation++; values = new(StringComparer.Ordinal); lastAttempt = 0; TemperatureProbe.CloseOnboard(); }
     internal IReadOnlyDictionary<string,double?> Snapshot(TemperaturePreferences options)
     {
-        if (!options.Enabled || !options.Views.Any()) return new Dictionary<string,double?>();
+        if (!options.Enabled || !options.Views.Any()) { InvalidateFeed(); return new Dictionary<string,double?>(); }
         if (!busy && (lastAttempt == 0 || System.Diagnostics.Stopwatch.GetElapsedTime(lastAttempt).TotalSeconds >= 5)) { lastAttempt = System.Diagnostics.Stopwatch.GetTimestamp(); _ = Refresh(options, generation); }
-        return values.Where(v => System.Diagnostics.Stopwatch.GetElapsedTime(v.Value.At).TotalSeconds <= 15).ToDictionary(v => v.Key,v => v.Value.Value,StringComparer.Ordinal);
+        var fresh = values.Where(v => System.Diagnostics.Stopwatch.GetElapsedTime(v.Value.At).TotalSeconds <= 15).ToArray();
+        if(options.ShareTemperatures)feed.Observe(options,fresh.ToDictionary(v=>v.Key,v=>new CachedTemperature(v.Value.Value,v.Value.UnixMs,v.Value.ObservedSource),StringComparer.Ordinal),DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),Environment.TickCount64);
+        else InvalidateFeed();
+        return fresh.ToDictionary(v => v.Key,v => v.Value.Value,StringComparer.Ordinal);
     }
     private async Task Refresh(TemperaturePreferences options, int ticket)
     {
-        busy = true; var fresh = new Dictionary<string,(double? Value,long At)>(StringComparer.Ordinal); var selected = options.Selected();
+        busy = true; var fresh = new Dictionary<string,(double? Value,long At,long UnixMs,TemperatureSource ObservedSource)>(StringComparer.Ordinal); var selected = options.Selected();
         try
         {
             foreach (string provider in selected.Select(s => s.Provider).Distinct())
             {
                 if(ticket != generation) break;
-                long started=System.Diagnostics.Stopwatch.GetTimestamp();
-                try { foreach (var row in await TemperatureProbe.QueryAsync(provider, options.Onboard, selected.Where(s => s.Provider == provider).Select(s => s.Key).ToHashSet(StringComparer.Ordinal))) if (selected.Any(s => s.Key == row.Source.Key && s.Category == row.Source.Category)) fresh[row.Source.Key] = (row.Celsius,started); }
+                long started=System.Diagnostics.Stopwatch.GetTimestamp();long sampleUnix=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                try { foreach (var row in await TemperatureProbe.QueryAsync(provider, options.Onboard, selected.Where(s => s.Provider == provider).Select(s => s.Key).ToHashSet(StringComparer.Ordinal))) if (selected.Any(s => s.Key == row.Source.Key && s.Category == row.Source.Category)) fresh[row.Source.Key] = (row.Celsius,started,sampleUnix,row.Source); }
                 catch (Exception ex) when (ex is COMException or InvalidOperationException or TimeoutException or System.IO.IOException or System.Security.SecurityException or System.Reflection.TargetInvocationException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or UnauthorizedAccessException or DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or TypeLoadException or MemberAccessException or NotSupportedException or System.ComponentModel.Win32Exception) { }
             }
             if (ticket == generation) values = fresh;

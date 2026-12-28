@@ -192,7 +192,8 @@ public partial class MainWindow : Window
         if (plan.WindowsLogs) notice += "\nWindows Logs cleanup removes troubleshooting history.";
         if (plan.ErrorArchives || plan.CrashDumps) notice += "\nSelected diagnostic reports/dumps will be permanently removed and may be needed to investigate crashes.";
         if (plan.RecycleBin) notice += "\nALL items currently in this Windows identity's Recycle Bins will be permanently removed, regardless of age.";
-        if ((plan.RepairImage || plan.ScanFiles) && RepairRestartWarning() is string restartFirst) notice += "\n" + restartFirst;
+        if ((plan.RepairImage || plan.ScanFiles) && SystemHistoryReader.RepairBlocked() is string restartFirst)
+        { Status.Text = restartFirst + " No maintenance started."; return; }
         if (plan.ResetSearch) notice += "\nSearch results may be incomplete during the background rebuild.";
         if (plan.RenewDhcp) notice += "\nDHCP release disconnects network/VPN/remote sessions; reconnection is not guaranteed.";
         if (plan.Restart) notice += "\nSAVE ALL WORK. Windows may force applications to close at the end of the restart countdown.";
@@ -203,6 +204,8 @@ public partial class MainWindow : Window
         {
             using var lease = RunLease.Acquire();
             if (lease is null) { Status.Text = "Another maintenance session is running. Try again later."; return; }
+            if ((plan.RepairImage || plan.ScanFiles) && SystemHistoryReader.RepairBlocked() is string blockedAfterReview)
+            { Status.Text = blockedAfterReview + " No maintenance started."; Log(Status.Text); return; }
             using var session = new SessionLog("Manual run");
             void Output(string text) { session.Write(text); Log(text); }
             Output(plan.Describe(preferences.ShowTechnicalNames));
@@ -215,6 +218,8 @@ public partial class MainWindow : Window
             }
             Status.Text = "Care is running. Activity details shows the full output.";
             var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(windowLifetime.Token);
+            if ((plan.RepairImage || plan.ScanFiles) && SystemHistoryReader.RepairBlocked() is string blockedBeforeStart)
+            { Status.Text = blockedBeforeStart + " No selected maintenance task started."; Output(Status.Text); return; }
             var clock = Stopwatch.StartNew();
             var result = await MaintenanceRunner.RunAsync(plan, new WindowsOperations(Output), Output, () => stopRequested);
             clock.Stop();

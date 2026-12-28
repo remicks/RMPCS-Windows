@@ -27,9 +27,7 @@ public static partial class ComponentCleanup
     public const string DeliveryCacheSizeScript = "(DeliveryOptimization\\Get-DeliveryOptimizationPerfSnap -WarningAction SilentlyContinue).CacheSizeBytes";
     public const string DeliveryCacheDeleteScript = "DeliveryOptimization\\Delete-DeliveryOptimizationCache -Force";
 
-    public static string? Blocked(RestartStatus status) =>
-        status.RepairBlockingRestart ? "Windows is waiting for a restart to finish installing updates or system changes. Restart first, then run component cleanup." :
-        status.ServicingBusy ? "Windows servicing work is queued or in progress. Wait for it to finish (a restart may be needed) before component cleanup." : null;
+    public static string? Blocked(RestartStatus status) => ServicingAdmission.Blocked(status);
 
     // DISM prints English labels on English Windows; other languages fall back to showing the raw output in the activity log.
     public static ComponentStoreReport Parse(string output)

@@ -55,6 +55,7 @@ internal static class Version101Checks
 
     private sealed class RepairFake : IMaintenanceOperations
     {
+        public string? RepairBlockReason() => null; // Explicit inert fixture clearance.
         public Task<CleanupResult> CleanAsync(CleanupArea area, int minimumAgeDays) => throw new InvalidOperationException();
         public Task<int> RunAsync(SystemCommand command) => Task.FromResult(0);
         public Task<(int ExitCode, string Output)> RunWithOutputAsync(SystemCommand command) => Task.FromResult((0, command == SystemCommand.RepairImage ? "No component store corruption detected." : "Windows Resource Protection did not find any integrity violations."));

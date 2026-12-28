@@ -1,3 +1,10 @@
+RMPCS v2.0.7
+
+- Added an optional local CPU/GPU overlay temperature feed from existing displayed selections only. No new sensor polling, provider or network traffic. Ambiguous/unavailable or expired readings remain unavailable. Sharing is off by default, tied to the local Windows account, and never enabled from an imported settings backup.
+- Windows component cleanup and DISM/SFC repairs now refuse to start when servicing or Windows Update status is unknown, busy, or waiting for a restart. The checks are repeated immediately before relevant operations. SFC no longer follows a DISM result that requires a restart.
+- Scheduled care rechecks pause and the authorized start window after workload checks and the read-only baseline snapshot. The pause setting and final run admission share a short lock, so a successful pause prevents a later scheduled admission without interrupting work already started.
+- Quiet upgrade compatibility is unchanged; use ordinary Setup.
+
 RMPCS v2.0.5
 
 - An explicit Settings save or reset can replace corrupt preferences after keeping the original registry value as a backup. Ordinary reads and incidental saves do not overwrite corrupt settings.
