@@ -41,13 +41,6 @@ public partial class MainWindow
         catch (OperationCanceledException) { }
         finally { readingRestart = false; RestartStatusButton.IsEnabled = true; }
     }
-    // Warning added before DISM/SFC confirmations and scheduled repair logs. Registry only, so it is instant.
-    internal static string? RepairRestartWarning()
-    {
-        try { return SystemHistoryReader.ReadRestart(false).RepairBlockingRestart ? "Windows is waiting for a restart to finish installing updates or system changes. Restart first, or DISM/SFC may fail or report misleading results." : null; }
-        catch { return null; }
-    }
-
     private void UsageFolder_Click(object sender, RoutedEventArgs e)
     {
         if (busy || TestMode || usageScan is not null) return;

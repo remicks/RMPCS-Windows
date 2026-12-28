@@ -4,7 +4,8 @@ namespace RMPCS.Core;
 
 // #6 pending restart and Windows Update status, from standard read-only locations.
 public sealed record RestartStatus(bool ServicingRestart, bool UpdateRestart, bool FileRenames, bool ServicingBusy, TimeSpan Uptime,
-    DateTime? LastUpdateInstalled = null, string? LastUpdateTitle = null, int? LastUpdateResult = null, string? HistoryError = null)
+    DateTime? LastUpdateInstalled = null, string? LastUpdateTitle = null, int? LastUpdateResult = null, string? HistoryError = null,
+    bool ServicingStateKnown = true, bool FileRenameStateKnown = true)
 {
     // File renames alone are common (installers, drivers) and are not treated as a Windows servicing restart.
     public bool RepairBlockingRestart => ServicingRestart || UpdateRestart;
@@ -17,8 +18,12 @@ public static class RestartReport
     {
         var text = new StringBuilder();
         text.AppendLine(s.RepairBlockingRestart ? "Restart needed: Windows is waiting for a restart to finish installing updates or system changes." :
+            !s.ServicingStateKnown ? "Windows servicing or update restart status could not be verified." :
+            s.ServicingBusy ? "Windows servicing work is queued or in progress." :
             s.FileRenames ? "No Windows update restart is pending. Some files are queued to be replaced at the next restart (common after installing apps or drivers)." :
+            !s.FileRenameStateKnown ? "No Windows update restart is pending; queued file replacement status could not be read." :
             "No restart is pending.");
+        if (!s.ServicingStateKnown) text.AppendLine("Some Windows servicing or Windows Update signals are unavailable. Repair and component cleanup are blocked until they can be checked.");
         if (s.ServicingRestart) text.AppendLine("  • Windows servicing (component store) has a restart pending.");
         if (s.UpdateRestart) text.AppendLine("  • Windows Update reports a restart is required.");
         if (s.FileRenames && s.RepairBlockingRestart) text.AppendLine("  • Files are also queued to be replaced at the next restart.");

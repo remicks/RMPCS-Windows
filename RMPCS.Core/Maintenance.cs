@@ -52,6 +52,9 @@ public interface IMaintenanceOperations
 {
     Task<CleanupResult> CleanAsync(CleanupArea area, int minimumAgeDays);
     Task<int> RunAsync(SystemCommand command);
+    // The real Windows operations implementation reads the latest servicing
+    // status before each repair. In-memory fixture operations may return clear.
+    string? RepairBlockReason();
     // Repairs use the captured output to explain their result; operations without output report only the exit code.
     async Task<(int ExitCode, string Output)> RunWithOutputAsync(SystemCommand command) => (await RunAsync(command), "");
     Task ResetSearchAsync();
@@ -74,6 +77,15 @@ public static class MaintenanceRunner
         var cleanup = new List<CleanupOutcome>(); var notes = new List<string>();
         async Task<int> Repair(SystemCommand command, Func<int, string, string> explain)
         {
+            string? blocked;
+            try { blocked = operations.RepairBlockReason(); }
+            catch (Exception) { blocked = ServicingAdmission.Unavailable; }
+            if (blocked is not null)
+            {
+                string skippedRepair = $"{command} skipped: {blocked}";
+                notes.Add(skippedRepair); log(skippedRepair);
+                return -1;
+            }
             int exit; string output = "";
             try { (exit, output) = await operations.RunWithOutputAsync(command); }
             catch (Exception ex) { log($"{command} failed: {ex.Message}"); exit = -1; }
@@ -99,16 +111,22 @@ public static class MaintenanceRunner
             catch (Exception ex) { cleanup.Add(new(area, 0, 0, 0, false)); failed++; log($"{area} failed: {ex.Message}"); }
         }
         if (plan.FlushDns && !Stop()) if (await Command(SystemCommand.FlushDns) != 0) failed++;
-        bool imageReady = true;
+        bool imageReady = true, imageRestartNeeded = false;
         if (plan.RepairImage && !Stop())
         {
             int exit = await Repair(SystemCommand.RepairImage, RepairOutcome.Dism);
-            imageReady = exit is 0 or 3010;
-            if (!imageReady) failed++;
+            imageReady = exit == 0;
+            imageRestartNeeded = exit == 3010;
+            if (!imageReady && !imageRestartNeeded) failed++;
         }
         if (plan.ScanFiles && !Stop())
         {
-            if (!imageReady) { failed++; log("SFC skipped because DISM failed."); }
+            if (!imageReady)
+            {
+                failed++;
+                string note = imageRestartNeeded ? "SFC skipped because DISM requires a restart." : "SFC skipped because DISM failed or was blocked.";
+                notes.Add(note); log(note);
+            }
             else if (await Repair(SystemCommand.ScanSystemFiles, RepairOutcome.Sfc) != 0) failed++;
         }
         if (plan.ResetSearch && !Stop())

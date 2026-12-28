@@ -67,6 +67,7 @@ internal partial class MonitoringOverlay : Window, IDisposable
         // Reopening hardware sensors re-probes CPU/GPU/motherboard through the driver and can stutter the
         // whole PC, so only a change of temperature sources (not appearance or layout) restarts them.
         if(widgetKey is null && SensorSourcesChanged(before.Temperatures, options.Temperatures)){temperaturePoller.Reset();SensorRestartsForChecks++;}
+        else if(widgetKey is null && before.Temperatures.ShareTemperatures && !options.Temperatures.ShareTemperatures)temperaturePoller.InvalidateFeed();
         ClearReadings();
         timer.Interval = TimeSpan.FromSeconds(options.IntervalSeconds);
         ApplyVisuals(); QueuePosition();
@@ -152,6 +153,9 @@ internal partial class MonitoringOverlay : Window, IDisposable
     }
     private void ClearReadings(string text = "")
     {
+        // When counters are unavailable or the displayed readings are cleared,
+        // do not continue exporting the previous display snapshot.
+        if(widgetKey is null && !testMode)temperaturePoller.InvalidateFeed();
         foreach (var display in Displays) display.Clear();
         SampleStatus.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
         SampleStatus.Text = options.HasVisibleMetrics() ? text : "Sampling paused · no visible metric views";

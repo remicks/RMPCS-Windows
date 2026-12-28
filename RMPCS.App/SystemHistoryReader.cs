@@ -13,13 +13,27 @@ internal static class SystemHistoryReader
     private const string Servicing = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\";
     internal static RestartStatus ReadRestart(bool includeHistory)
     {
-        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-        bool Exists(string key) { try { using var k = machine.OpenSubKey(key); return k is not null; } catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { return false; } }
-        bool renames = false;
-        try { using var manager = machine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager"); renames = manager?.GetValue("PendingFileRenameOperations") is string[] { Length: > 0 } ops && ops.Any(o => o.Length > 0); }
+        RegistryKey? machine = null;
+        var signals = new ServicingSignals(null, null, null, null);
+        bool? renames = null;
+        try
+        {
+            machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            bool? Exists(string key) => ServicingAdmission.Observe(() => { using var k = machine.OpenSubKey(key); return k is not null; });
+            signals = new(Exists(Servicing + "RebootPending"), Exists(Servicing + "RebootInProgress"),
+                Exists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"), Exists(Servicing + "PackagesPending"));
+            renames = ServicingAdmission.Observe(() =>
+            {
+                using var manager = machine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
+                var value = manager?.GetValue("PendingFileRenameOperations");
+                if (value is null) return false;
+                if (value is not string[] ops) throw new IOException("Queued file replacement status has an unexpected type.");
+                return ops.Any(o => o.Length > 0);
+            });
+        }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
-        var status = new RestartStatus(Exists(Servicing + "RebootPending") || Exists(Servicing + "RebootInProgress"), Exists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"),
-            renames, Exists(Servicing + "PackagesPending"), TimeSpan.FromMilliseconds(Environment.TickCount64));
+        finally { machine?.Dispose(); }
+        var status = signals.Status(renames, TimeSpan.FromMilliseconds(Environment.TickCount64));
         if (!includeHistory) return status;
         object? session = null, searcher = null, history = null;
         try
@@ -48,6 +62,8 @@ internal static class SystemHistoryReader
         { return status with { HistoryError = ex.Message }; }
         finally { TemperatureProbe.Release(history); TemperatureProbe.Release(searcher); TemperatureProbe.Release(session); }
     }
+
+    internal static string? RepairBlocked() => ServicingAdmission.Check(() => ReadRestart(false));
 
     internal static string ReadCrashes(int days)
     {

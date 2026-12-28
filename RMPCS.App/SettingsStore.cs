@@ -61,6 +61,8 @@ internal static class SettingsStore
     }
     public static void SetCarePaused(bool paused)
     {
+        using var admission = CareAdmissionLease.TryAcquire(CareAdmissionLease.Name, 250)
+            ?? throw new InvalidOperationException("Automatic care is being admitted. Try this switch again.");
         using var key = Registry.CurrentUser.CreateSubKey(UserKey, true);
         key.SetValue("AutomaticCarePaused", paused ? 1 : 0, RegistryValueKind.DWord);
     }

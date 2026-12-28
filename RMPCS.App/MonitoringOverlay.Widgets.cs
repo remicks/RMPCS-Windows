@@ -66,6 +66,7 @@ internal partial class MonitoringOverlay
         activeSession=widgets.Any(w=>w.IsVisible);GamingActivity();SyncSampling();
         if(!activeSession){generation++;previous=null;ClearReadings();}
         if(!widgets.Any(w=>w.IsVisible && w.widgetKey!.StartsWith("Temp:",StringComparison.Ordinal)))temperaturePoller.Reset();
+        else if(sender is MonitoringOverlay child && child.widgetKey!.StartsWith("Temp:",StringComparison.Ordinal))temperaturePoller.InvalidateFeed();
         SessionVisibilityChanged?.Invoke();
     }
     private void SyncSampling()

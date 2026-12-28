@@ -10,6 +10,8 @@ public static class SettingsBackup
     public static string Export(AppPreferences preferences,string version,bool includeCustomCommands=false)
     {
         var clean=preferences.Normalize();if(!includeCustomCommands)clean=WithoutCustom(clean);
+        // The local feed is an account-local disclosure choice, not a portable preference.
+        clean=clean with{Overlay=clean.Overlay with{Temperatures=clean.Overlay.Temperatures with{ShareTemperatures=false}}};
         string json=clean.ToJson();var document=new SettingsBackupDocument("RMPCS.Settings",1,version,DateTimeOffset.UtcNow,json,Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))));
         string output=JsonSerializer.Serialize(document,JsonDepth.Indented);if(Encoding.UTF8.GetByteCount(output)>MaximumBytes)throw new InvalidDataException("Settings backup exceeds the supported size.");return output;
     }
@@ -21,8 +23,8 @@ public static class SettingsBackup
         catch(JsonException ex){throw new InvalidDataException("This is not a supported settings backup.",ex);}
         if(data.Format!="RMPCS.Settings"||data.Schema!=1||data.PreferencesJson is null||data.PreferencesJson.Length>65536||data.Sha256 is null||data.Sha256!=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(data.PreferencesJson))))throw new InvalidDataException("Backup format, version or integrity check failed. Existing settings were not changed.");
         AppPreferences prefs;try{prefs=AppPreferences.Parse(data.PreferencesJson);}catch(JsonException ex){throw new InvalidDataException("Backup preferences are invalid.",ex);}
-        // Restoring data never implicitly starts network checks, low-level reads, shortcuts or shell reservations.
-        prefs=prefs with{CheckUpdatesOnLaunch=false,SidebarEnabled=false,SidebarReserveSpace=false,Overlay=prefs.Overlay with{Enabled=false,Hotkey=false,Gaming=prefs.Overlay.Gaming with{Enabled=false},Temperatures=prefs.Overlay.Temperatures with{Enabled=false,Onboard=false}}};
+        // Restoring data never implicitly starts network checks, low-level reads, local sharing, shortcuts or shell reservations.
+        prefs=prefs with{CheckUpdatesOnLaunch=false,SidebarEnabled=false,SidebarReserveSpace=false,Overlay=prefs.Overlay with{Enabled=false,Hotkey=false,Gaming=prefs.Overlay.Gaming with{Enabled=false},Temperatures=prefs.Overlay.Temperatures with{Enabled=false,Onboard=false,ShareTemperatures=false}}};
         prefs=prefs with{TrayMenu=prefs.TrayMenu with{ConfirmPower=true}};
         return (includeCustomCommands?prefs:WithoutCustom(prefs)).Normalize();
     }

@@ -81,6 +81,7 @@ internal static class Version07Checks
     }
     private sealed class Counters : IMaintenanceOperations
     {
+        public string? RepairBlockReason() => null; // Explicit inert fixture clearance.
         public bool Fail {get;init;}
         public Task<CleanupResult> CleanAsync(CleanupArea area,int days) => Fail ? throw new IOException("fixture") : Task.FromResult(area==CleanupArea.RecycleBin?new CleanupResult(2,200,0):new CleanupResult(1,100,0));
         public Task<int> RunAsync(SystemCommand command)=>Task.FromResult(0);

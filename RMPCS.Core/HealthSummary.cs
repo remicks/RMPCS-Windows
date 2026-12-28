@@ -30,6 +30,8 @@ public static class HealthSummary
     {
         if (status is null) { yield return new("Restart and updates", HealthLevel.Info, "Restart and Windows Update status could not be read" + Reason(error) + ".", RestartWhere); yield break; }
         if (status.RepairBlockingRestart) yield return new("Restart", HealthLevel.Watch, "Windows is waiting for a restart to finish installing updates or system changes.", RestartWhere);
+        else if (status.ServicingBusy) yield return new("Restart", HealthLevel.Watch, "Windows servicing is queued or in progress.", RestartWhere);
+        else if (!status.ServicingStateKnown) yield return new("Restart", HealthLevel.Info, "Windows servicing or restart status could not be verified.", RestartWhere);
         else yield return new("Restart", HealthLevel.Good, "No Windows restart is pending.");
         if (status.LastUpdateInstalled is DateTime when)
         {

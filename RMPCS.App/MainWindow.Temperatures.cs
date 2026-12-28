@@ -19,7 +19,7 @@ public partial class MainWindow
         loadingSensors=true;
         try
         {
-            var options=preferences.Overlay.Temperatures;TemperatureEnabledChoice.IsChecked=options.Enabled;TemperatureOnboardChoice.IsChecked=options.Onboard;
+            var options=preferences.Overlay.Temperatures;TemperatureEnabledChoice.IsChecked=options.Enabled;TemperatureOnboardChoice.IsChecked=options.Onboard;TemperatureShareChoice.IsChecked=options.ShareTemperatures;
             selectedSensors.Clear();foreach(var source in options.Selected()){selectedSensors[source.Key]=source;sensorCatalog[source.Key]=source;}
         }
         finally{loadingSensors=false;}
@@ -55,7 +55,7 @@ public partial class MainWindow
         }
         else TemperatureStatus.Text=$"{selectedSensors.Count}/8 temperature sources selected. Save overlay settings to save.";
     }
-    private TemperaturePreferences TemperatureChoices(MetricViewPreferences views)=>new TemperaturePreferences{Enabled=TemperatureEnabledChoice.IsChecked==true,Onboard=TemperatureOnboardChoice.IsChecked==true,Views=views,SelectionJson=JsonSerializer.Serialize(selectedSensors.Values.Select(s=>s with{Name=TemperaturePolicy.Clean(s.Name,48)}))}.Normalize();
+    private TemperaturePreferences TemperatureChoices(MetricViewPreferences views)=>new TemperaturePreferences{Enabled=TemperatureEnabledChoice.IsChecked==true,Onboard=TemperatureOnboardChoice.IsChecked==true,ShareTemperatures=TemperatureShareChoice.IsChecked==true,Views=views,SelectionJson=JsonSerializer.Serialize(selectedSensors.Values.Select(s=>s with{Name=TemperaturePolicy.Clean(s.Name,48)}))}.Normalize();
     private async void TemperatureDiscover_Click(object sender,RoutedEventArgs e)
     {
         if(busy||TestMode)return;

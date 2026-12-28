@@ -18,6 +18,9 @@ public partial class MainWindow
     private const int OverlayHotkeyId = 0x524D;
     private void InitializeOverlay()
     {
+        // One opportunistic cleanup of an expired prior process snapshot.
+        // Never create a feed or schedule polling in an opted-out session.
+        if(!TestMode)TemperatureFeedFile.RemoveExpiredPrevious();
         OverlayIntervalChoice.ItemsSource = new[] { 1, 2, 5 };
         OverlayTextChoice.ItemsSource = new[] { 12, 14, 16, 18 };
         OverlayWidthChoice.ItemsSource = new[] { 220, 280, 340,640,960,1280 };
@@ -120,6 +123,7 @@ public partial class MainWindow
     private void ApplyOverlayPreferences(bool startup = false)
     {
         if (!overlayReady || TestMode) return;
+        if(!preferences.Overlay.Temperatures.ShareTemperatures)TemperatureFeedFile.RemoveExpiredPrevious();
         if (startup ? preferences.Overlay.Enabled : monitoringOverlay?.SessionVisible == true) ShowOverlay(preferences.Overlay);
         else SetOverlayHotkey(preferences.Overlay.Hotkey && overlayHotkeyRegistered);
     }

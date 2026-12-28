@@ -84,24 +84,43 @@ public partial class App : Application
                 if (!TaskSchedulerService.IsInstalled) throw new InvalidOperationException("Scheduled care only runs from the protected installed copy.");
                 if (!ScheduleLaunch.TryParse(e.Args, out var launch)) throw new InvalidOperationException("Invalid scheduled launch arguments.");
                 using var log = new SessionLog(e.Args[0]);
-                // A deliberate pause sends no tray notice: the user asked for quiet. Unknown pause state skips, like other unknown start signals.
-                bool? carePaused = SettingsStore.CarePaused();
-                if (carePaused != false)
+                void Defer(ScheduledAdmissionDecision decision)
                 {
-                    log.Write(carePaused is null ? CarePause.UnreadableMessage : CarePause.SkippedMessage);
-                    Shutdown(log.Error is null ? 0 : 1); return;
+                    log.Write(decision.Reason ?? "Skipped: admission could not be verified. No maintenance started.");
+                    // A deliberate pause (or unreadable pause preference) is quiet.
+                    if (!decision.Quiet) CompletionRelay.Send(log.Error is null ? CompletionNotice.Deferred : CompletionNotice.NeedsReview);
                 }
-                if (!await ScheduledStartGuard.MayStartAsync(launch, log.Write)) { CompletionRelay.Send(log.Error is null ? CompletionNotice.Deferred : CompletionNotice.NeedsReview); Shutdown(log.Error is null ? 0 : 1); return; }
+                var preflight = await ScheduledStartGuard.MayStartAsync(launch, log.Write);
+                if (!preflight.Allowed) { Defer(preflight); Shutdown(log.Error is null ? 0 : 1); return; }
                 using var lease = RunLease.Acquire();
                 if (lease is null) { log.Write("Skipped: another maintenance session is active."); CompletionRelay.Send(CompletionNotice.Skipped); exit = 0; }
                 else
                 {
                     var plan = launch.Repair ? MaintenancePlan.Care : MaintenancePlan.Light;
-                    log.Write(plan.Describe());
-                    if ((plan.RepairImage || plan.ScanFiles) && RMPCS.App.MainWindow.RepairRestartWarning() is string restartFirst) log.Write("Warning: " + restartFirst);
+                    var timing = ScheduledAdmission.CheckTiming(launch, SettingsStore.CarePaused, () => DateTime.Now);
+                    if (!timing.Allowed) { Defer(timing); Shutdown(log.Error is null ? 0 : 1); return; }
+                    if (launch.Repair && SystemHistoryReader.RepairBlocked() is string earlyBlock)
+                    { Defer(ScheduledAdmissionDecision.Defer("Skipped: " + earlyBlock + " No maintenance started.")); Shutdown(log.Error is null ? 0 : 1); return; }
                     var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(CancellationToken.None);
-                    var clock = System.Diagnostics.Stopwatch.StartNew();
-                    var result = await MaintenanceRunner.RunAsync(plan, new WindowsOperations(log.Write), log.Write);
+                    log.Write("Selected maintenance plan (not started):\n" + plan.Describe());
+                    var clock = new System.Diagnostics.Stopwatch();
+                    Task<MaintenanceResult> admittedRun;
+                    // The snapshot may take time. Recheck pause, window and servicing
+                    // AFTER it, then start the first operation under the same short
+                    // admission lease used by the pause writer. No await under this lease.
+                    using (var admission = CareAdmissionLease.TryAcquire(CareAdmissionLease.Name))
+                    {
+                        if (admission is null)
+                        {
+                            Defer(ScheduledAdmissionDecision.Defer("Skipped: automatic-care admission is busy. No maintenance started."));
+                            Shutdown(log.Error is null ? 0 : 1); return;
+                        }
+                        var final = ScheduledAdmission.Check(launch, SettingsStore.CarePaused, () => DateTime.Now, SystemHistoryReader.RepairBlocked);
+                        if (!final.Allowed) { Defer(final); Shutdown(log.Error is null ? 0 : 1); return; }
+                        clock.Start();
+                        admittedRun = MaintenanceRunner.RunAsync(plan, new WindowsOperations(log.Write), log.Write);
+                    }
+                    var result = await admittedRun;
                     clock.Stop();
                     log.Write(RunSummary.Format(result, clock.Elapsed, before, DriveSpaceSnapshot.Capture()) + RunComparison.Format(conditionsBefore, await RunConditionsSnapshot.CaptureAsync(CancellationToken.None)));
                     log.Write($"Completed: {result.Failed} failed tasks; {result.SkippedEntries} file entries skipped. Review repair command output.");
