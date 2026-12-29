@@ -34,7 +34,15 @@ if (args.Length == 1 && args[0] == "--servicing-admission")
     void AdmissionCheck(bool ok,string name){if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);count++;}
     await ServicingAdmissionChecks.RunAsync(AdmissionCheck);
     ScheduledAdmissionChecks.Run(AdmissionCheck);
+    await ScheduledWorkloadAdmissionChecks.RunAsync(AdmissionCheck);
     Console.WriteLine($"Servicing and scheduled admission: {count} checks passed.");return;
+}
+
+if (args.Length == 1 && args[0] == "--scheduled-workload")
+{
+    int count=0;
+    await ScheduledWorkloadAdmissionChecks.RunAsync((ok,name)=>{ if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);count++; });
+    Console.WriteLine($"Scheduled workload admission: {count} checks passed.");return;
 }
 
 if (args.Length == 1 && args[0] == "--temperature-feed")
@@ -133,6 +141,7 @@ try
     await AuditPicksChecks.RunAsync(Check);
     await ServicingAdmissionChecks.RunAsync(Check);
     ScheduledAdmissionChecks.Run(Check);
+    await ScheduledWorkloadAdmissionChecks.RunAsync(Check);
     await WorkflowChecks.RunAsync(Check);
     await Version03Checks.RunAsync(Check);
     await Version06Checks.RunAsync(Check);

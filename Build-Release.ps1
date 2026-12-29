@@ -58,6 +58,7 @@ Check-Exe $checkExe @('--file-tools-ui-check',('"'+(Join-Path $release 'file-too
 Check-Exe $checkExe @('--drive-ui-check',('"'+(Join-Path $release 'drive-ui-check.txt')+'"'))
 Check-Exe $checkExe @('--drive-read-check',('"'+(Join-Path $release 'drive-read-check.txt')+'"'))
 Check-Exe $checkExe @('--monitor-ui-check',('"'+(Join-Path $release 'monitor-ui-check.txt')+'"'))
+Check-Exe $checkExe @('--overlay-startup-ui-check',('"'+(Join-Path $release 'overlay-startup-ui-check.txt')+'"'))
 Check-Exe $checkExe @('--monitor-read-check',('"'+(Join-Path $release 'monitor-read-check.txt')+'"'))
 if($DesktopChecks) {
     Check-Exe $checkExe @('--smoke-test')
