@@ -1,3 +1,9 @@
+RMPCS v2.0.9
+
+- Fixed startup of the saved system overlay when RMPCS starts hidden in the tray. Restoring the main window will not duplicate the overlay or undo a user's explicit hide. Failed hidden-window initialization remains retryable on main window load.
+- Scheduled care now rechecks workload freshness, selected idle/AC conditions and the original deferral deadline before dispatch. Existing schedule definitions and user settings are preserved. Re-save a legacy schedule to record the app-level idle/AC recheck flags. New calls remain fail-closed on stale or unavailable evidence.
+- Existing settings, opt-in temperature sharing, feed protections, and quiet-upgrade compatibility remain unchanged; use ordinary Setup.
+
 RMPCS v2.0.7
 
 - Added an optional local CPU/GPU overlay temperature feed from existing displayed selections only. No new sensor polling, provider or network traffic. Ambiguous/unavailable or expired readings remain unavailable. Sharing is off by default, tied to the local Windows account, and never enabled from an imported settings backup.

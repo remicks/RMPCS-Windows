@@ -90,7 +90,9 @@ public partial class App : Application
                     // A deliberate pause (or unreadable pause preference) is quiet.
                     if (!decision.Quiet) CompletionRelay.Send(log.Error is null ? CompletionNotice.Deferred : CompletionNotice.NeedsReview);
                 }
-                var preflight = await ScheduledStartGuard.MayStartAsync(launch, log.Write);
+                var deferralClock = System.Diagnostics.Stopwatch.StartNew();
+                TimeSpan Elapsed() => deferralClock.Elapsed;
+                var preflight = await ScheduledStartGuard.MayStartAsync(launch, log.Write, Elapsed);
                 if (!preflight.Allowed) { Defer(preflight); Shutdown(log.Error is null ? 0 : 1); return; }
                 using var lease = RunLease.Acquire();
                 if (lease is null) { log.Write("Skipped: another maintenance session is active."); CompletionRelay.Send(CompletionNotice.Skipped); exit = 0; }
@@ -103,10 +105,19 @@ public partial class App : Application
                     { Defer(ScheduledAdmissionDecision.Defer("Skipped: " + earlyBlock + " No maintenance started.")); Shutdown(log.Error is null ? 0 : 1); return; }
                     var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(CancellationToken.None);
                     log.Write("Selected maintenance plan (not started):\n" + plan.Describe());
+                    // Do not reuse the initial quiet sample: the condition
+                    // snapshot may have taken twenty seconds. Repeat the same
+                    // bounded probe with the original monotonic wait budget.
+                    var fresh = await ScheduledStartGuard.CaptureAsync(launch, Elapsed);
+                    timing = ScheduledAdmission.CheckTiming(launch, SettingsStore.CarePaused, () => DateTime.Now);
+                    if (!timing.Allowed) { Defer(timing); Shutdown(log.Error is null ? 0 : 1); return; }
+                    if (!fresh.Decision.Allowed) { Defer(fresh.Decision); Shutdown(log.Error is null ? 0 : 1); return; }
+                    var ready = ScheduledWorkloadAdmission.CheckEvidence(launch, fresh.Evidence, Elapsed);
+                    if (!ready.Allowed) { Defer(ready); Shutdown(log.Error is null ? 0 : 1); return; }
                     var clock = new System.Diagnostics.Stopwatch();
                     Task<MaintenanceResult> admittedRun;
-                    // The snapshot may take time. Recheck pause, window and servicing
-                    // AFTER it, then start the first operation under the same short
+                    // Recheck pause, window, servicing, selected idle/AC and
+                    // recent workload evidence; dispatch under the same short
                     // admission lease used by the pause writer. No await under this lease.
                     using (var admission = CareAdmissionLease.TryAcquire(CareAdmissionLease.Name))
                     {
@@ -115,7 +126,8 @@ public partial class App : Application
                             Defer(ScheduledAdmissionDecision.Defer("Skipped: automatic-care admission is busy. No maintenance started."));
                             Shutdown(log.Error is null ? 0 : 1); return;
                         }
-                        var final = ScheduledAdmission.Check(launch, SettingsStore.CarePaused, () => DateTime.Now, SystemHistoryReader.RepairBlocked);
+                        var final = ScheduledAdmission.CheckFinal(launch, SettingsStore.CarePaused, () => DateTime.Now,
+                            SystemHistoryReader.RepairBlocked, Elapsed, fresh.Evidence, WorkloadProbe.ReadStartConditions);
                         if (!final.Allowed) { Defer(final); Shutdown(log.Error is null ? 0 : 1); return; }
                         clock.Start();
                         admittedRun = MaintenanceRunner.RunAsync(plan, new WindowsOperations(log.Write), log.Write);
@@ -176,6 +188,7 @@ public partial class App : Application
         if (DesktopPolicy.StartHidden(e.Args, window.StartInTrayPreference) && tray?.Available == true && !test)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            window.StartOverlayForApplicationLaunch(hidden: true);
             window.CheckAdministrator(false);
             window.BeginAutomaticUpdateCheck();
             return;

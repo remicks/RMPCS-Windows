@@ -50,6 +50,36 @@ public static class ScheduledAdmission
         }
         return CheckTiming(options, readPause, now);
     }
+
+    // The caller has already taken a new, bounded workload sample AFTER the
+    // potentially slow run-conditions snapshot. Under the short admission
+    // lease, verify timing/servicing, cheap input/power conditions and the
+    // age of the evidence immediately before dispatch. No waiting for work
+    // to become idle and no asynchronous workload probe under this lease.
+    public static ScheduledAdmissionDecision CheckFinal(ScheduleLaunch options, Func<bool?> readPause,
+        Func<DateTime> now, Func<string?> repairBlocked, Func<TimeSpan> elapsed,
+        ScheduledWorkloadEvidence? evidence, Func<WorkloadStartConditions> readStartConditions)
+    {
+        var admission = Check(options, readPause, now, repairBlocked);
+        if (!admission.Allowed) return admission;
+        if (options.RequireIdle || options.RequireAc)
+        {
+            TimeSpan start;
+            try { start = elapsed(); }
+            catch (Exception) { return ScheduledWorkloadAdmission.ClockUnavailable; }
+            WorkloadStartConditions conditions;
+            try { conditions = readStartConditions(); }
+            catch (Exception) { conditions = default; }
+            admission = CheckTiming(options, readPause, now);
+            if (!admission.Allowed) return admission;
+            if (WorkloadRules.StartConditionsReason(conditions, options.RequireIdle, options.RequireAc) is string reason)
+                return ScheduledWorkloadAdmission.Changed(reason);
+            admission = ScheduledWorkloadAdmission.CheckAge(start, elapsed);
+            if (!admission.Allowed) return admission;
+        }
+        return ScheduledWorkloadAdmission.CheckEvidence(options, evidence, elapsed);
+    }
+
 }
 
 // A separate short-lived lock, never the long maintenance lease: the tray

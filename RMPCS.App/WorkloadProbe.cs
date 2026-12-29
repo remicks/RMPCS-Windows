@@ -16,10 +16,18 @@ internal static class WorkloadProbe
         long? traffic1 = Traffic(); if (traffic0 is long a && traffic1 is long b && b >= a && clock.Elapsed.TotalSeconds > 0) traffic = (b - a) / 1048576d / clock.Elapsed.TotalSeconds;
         bool? screen = SHQueryUserNotificationState(out int state) == 0 ? state is 2 or 3 or 4 or 6 or 7 ? true : state is 1 or 5 ? false : null : null;
         bool? capture = await Task.Run(CaptureActive);
+        var conditions = ReadStartConditions();
+        return new(cpu, GlobalMemoryStatusEx(ref memory) ? memory.Load : null, traffic, screen, capture, conditions.AcPower, conditions.IdleFor);
+    }
+
+    // Cheap, synchronous input/power recheck for the final short admission
+    // lease. Do not enumerate adapters, query audio sessions or wait here.
+    internal static WorkloadStartConditions ReadStartConditions()
+    {
         var input = new LastInput { Size = (uint)Marshal.SizeOf<LastInput>() };
         TimeSpan? idle = GetLastInputInfo(ref input) ? TimeSpan.FromMilliseconds(unchecked(GetTickCount() - input.Tick)) : null;
         bool? ac = GetSystemPowerStatus(out var power) ? power.Ac == 1 ? true : power.Ac == 0 ? false : null : null;
-        return new(cpu, GlobalMemoryStatusEx(ref memory) ? memory.Load : null, traffic, screen, capture, ac, idle);
+        return new(ac, idle);
     }
     private static long? Traffic()
     {

@@ -39,12 +39,55 @@ public partial class MainWindow
             overlayShortcutSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
             overlayShortcutSource?.AddHook(OverlayShortcut);
         };
-        Loaded += (_, _) => { if (overlayReady) return; overlayReady = true; ApplyOverlayPreferences(true); };
+        Loaded += (_, _) => StartOverlayForApplicationLaunch(hidden: false);
         Closed += (_, _) =>
         {
             SetOverlayHotkey(false); overlayShortcutSource?.RemoveHook(OverlayShortcut);
             monitoringOverlay?.Dispose(); monitoringOverlay = null;
         };
+    }
+    // Hidden tray startup never raises Loaded. Initialize once in either launch route;
+    // restoring the main window must not recreate or unhide a user-hidden overlay.
+    internal void StartOverlayForApplicationLaunch(bool hidden)
+    {
+        if (overlayReady) return;
+        if (hidden && preferences.Overlay.Enabled)
+        {
+            // Create the main HWND without displaying it. SourceInitialized installs the
+            // hotkey channel; SidebarDock itself will not reserve space while hidden.
+            try
+            {
+#if DEVELOPMENT_CHECKS
+                if (SyntheticOverlayForChecks && syntheticStartupHandleFailure)
+                    throw new InvalidOperationException("Synthetic HWND creation failure.");
+#endif
+                _ = new WindowInteropHelper(this).EnsureHandle();
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException)
+            {
+                OverlayStatus.Text = "Overlay startup window unavailable. Opening the main window will retry.";
+                return;
+            }
+        }
+        // SourceInitialized may itself cause a re-entrant Loaded. A successful
+        // launch is latched only after the HWND is ready; failure can retry then.
+        if (overlayReady) return;
+        overlayReady = true;
+        ApplyOverlayPreferences(true);
+    }
+#if DEVELOPMENT_CHECKS
+    private bool syntheticStartupOverlay, syntheticStartupHandleFailure;
+#endif
+    private bool SyntheticOverlayForChecks
+    {
+        get
+        {
+#if DEVELOPMENT_CHECKS
+            return TestMode && syntheticStartupOverlay;
+#else
+            return false;
+#endif
+        }
     }
     private void RefreshOverlayDisplays(string key)
     {
@@ -122,8 +165,8 @@ public partial class MainWindow
     }
     private void ApplyOverlayPreferences(bool startup = false)
     {
-        if (!overlayReady || TestMode) return;
-        if(!preferences.Overlay.Temperatures.ShareTemperatures)TemperatureFeedFile.RemoveExpiredPrevious();
+        if (!overlayReady || (TestMode && !SyntheticOverlayForChecks)) return;
+        if(!TestMode && !preferences.Overlay.Temperatures.ShareTemperatures)TemperatureFeedFile.RemoveExpiredPrevious();
         if (startup ? preferences.Overlay.Enabled : monitoringOverlay?.SessionVisible == true) ShowOverlay(preferences.Overlay);
         else SetOverlayHotkey(preferences.Overlay.Hotkey && overlayHotkeyRegistered);
     }
@@ -136,12 +179,12 @@ public partial class MainWindow
     }
     private void ShowOverlay(OverlayPreferences options)
     {
-        if (TestMode) return;
+        if (TestMode && !SyntheticOverlayForChecks) return;
         try
         {
             if (monitoringOverlay is null)
             {
-                monitoringOverlay = new MonitoringOverlay(this, false);
+                monitoringOverlay = new MonitoringOverlay(this, TestMode);
                 monitoringOverlay.Issue += message => OverlayStatus.Text = message;
                 monitoringOverlay.ChangeRequested += ApplyOverlayFromMenu;
                 monitoringOverlay.GeometryChangeRequested += ApplyOverlayGeometry;
@@ -150,7 +193,7 @@ public partial class MainWindow
             }
             monitoringOverlay.Configure(options); monitoringOverlay.ShowSession();
             if (monitoringOverlay.Error is string error) { monitoringOverlay.HideSession(); OverlayStatus.Text = error; return; }
-            SetOverlayHotkey(options.Hotkey);
+            if (!TestMode) SetOverlayHotkey(options.Hotkey);
             OverlayStatus.Text = "Overlay visible; gaming capture and ICMP probes start separately on request. No monitoring history is saved. " +
                 (options.Hotkey ? overlayHotkeyRegistered ? "Ctrl+Alt+O toggles visibility." : "Shortcut unavailable; use Settings or the tray." : "Shortcut off; use Settings or the tray.");
         }
@@ -195,9 +238,17 @@ public partial class MainWindow
     }
     internal void ToggleOverlayFromTray()
     {
-        if (TestMode) return;
-        if (monitoringOverlay?.SessionVisible == true) { monitoringOverlay.HideSession(); OverlayStatus.Text = "Overlay/widgets hidden; sampling stopped. Use Settings, tray or shortcut to show them again."; }
-        else ShowOverlay(preferences.Overlay);
+        if (TestMode && !SyntheticOverlayForChecks) return;
+        if (monitoringOverlay?.SessionVisible == true)
+        {
+            overlayReady = true;
+            monitoringOverlay.HideSession(); OverlayStatus.Text = "Overlay/widgets hidden; sampling stopped. Use Settings, tray or shortcut to show them again.";
+        }
+        else
+        {
+            ShowOverlay(preferences.Overlay);
+            if (monitoringOverlay?.SessionVisible == true) overlayReady = true;
+        }
     }
     private void OverlayToggle_Click(object sender, RoutedEventArgs e)
     {

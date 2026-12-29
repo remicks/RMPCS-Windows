@@ -30,12 +30,27 @@ internal sealed class UiCheckModes
 
 public partial class App
 {
-    private static readonly string[] EarlyCheckModes = ["--unified-settings-ui-check", "--offline-redist-check", "--sensor-package-check", "--monitor-read-check", "--drive-read-check", "--diagnostic-read-check", "--backup-acl-check", "--read-only-check"];
+    private static readonly string[] EarlyCheckModes = ["--overlay-startup-ui-check", "--unified-settings-ui-check", "--offline-redist-check", "--sensor-package-check", "--monitor-read-check", "--drive-read-check", "--diagnostic-read-check", "--backup-acl-check", "--read-only-check"];
     internal static bool IsDevelopmentCheck(string[] args) => args.Length > 0 && (EarlyCheckModes.Contains(args[0]) || UiCheckModes.Parse(args).Any);
 
     // Read-only checks that finish without opening the main window. Returns true when one ran.
     private async Task<bool> RunEarlyCheckAsync(StartupEventArgs e)
     {
+        if (e.Args is ["--overlay-startup-ui-check", string overlayStartupReport])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            int exit = 1;
+            try
+            {
+                ThemeManager.Initialize();
+                var findings = await RMPCS.App.MainWindow.VerifyOverlayStartupUiAsync();
+                System.IO.File.WriteAllText(overlayStartupReport, findings);
+                exit = 0;
+            }
+            catch (Exception ex) { System.IO.File.WriteAllText(overlayStartupReport, "Overlay startup checks failed: " + ex.Message); }
+            Shutdown(exit);
+            return true;
+        }
         if (e.Args is ["--unified-settings-ui-check", string unifiedSettingsReport])
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
