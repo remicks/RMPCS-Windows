@@ -43,6 +43,15 @@ For **v2.0.9 use ordinary Setup**; do not infer a new quiet-update compatibility
 | **Schedules & history** | Optional scheduled care, reviewable results, pause control and local activity |
 | **Appearance** | App-suite themes, custom accents, fonts, sidebar and tray behavior |
 
+
+## Appearance in practice
+
+Actual Appearance settings, cropped from synthetic v2.0.9 UI test renders. The crop focuses on the settings pane, not live device readings.
+
+| Grandaddy Purple · Dark | Arctic Day · Light |
+| --- | --- |
+| ![Dark appearance fixture](docs/media/RMPCS-Grandaddy-Purple-Dark-Inter.png) | ![Light appearance fixture](docs/media/RMPCS-Arctic-Day-Light-Inter.png) |
+
 ## What's new in v2.0.9
 
 - Saved overlay starts when RMPCS launches hidden to the tray. Restoring the main window does not create duplicates or undo an explicit hide.
