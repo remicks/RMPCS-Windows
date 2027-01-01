@@ -34,8 +34,9 @@ internal static class ReviewFixChecks
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null && cleanupPath is null; dir = dir.Parent)
             if (File.Exists(Path.Combine(dir.FullName, "Installer", "TaskCleanup.ps1"))) cleanupPath = Path.Combine(dir.FullName, "Installer", "TaskCleanup.ps1");
         string cleanup = cleanupPath is null ? "" : File.ReadAllText(cleanupPath);
-        int updates = cleanup.IndexOf("'RMPCS-Updates'", StringComparison.Ordinal), busy = cleanup.IndexOf("if ($busy) { throw $busy }", StringComparison.Ordinal);
-        check(updates > busy && busy > 0 && cleanup.Contains("ReparsePoint") && cleanup.Contains("'verified-setups'") && cleanup.Contains("-cmatch '^RMPCS-Setup-") && !cleanup.Contains("Remove-Item"),
-            "uninstall removes only RMPCS's saved update setups, after the busy checks, without following links");
+        check(cleanup.Contains("if (-not $Committed) { return }") && cleanup.Contains("if ($Committed -and -not $busy)") &&
+            !cleanup.Contains("[IO.File]::Delete") && !cleanup.Contains("Remove-Item"),
+            "uninstall preflight cannot remove integrations and neither phase sweeps an unverified cache");
+
     }
 }

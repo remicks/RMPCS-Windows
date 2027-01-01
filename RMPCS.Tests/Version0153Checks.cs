@@ -73,9 +73,16 @@ internal static class Version0153Checks
             var recycled = new List<string>();
             string changed = scan.Entries.Single(x => x.Path.StartsWith(roaming)).Id, install = scan.Entries.Single(x => x.Path.StartsWith(programs)).Id, key = scan.Entries.First(x => !x.Removable).Id;
             File.WriteAllText(Path.Combine(roaming, "Fixture Co", "Fixture App", "new.txt"), "changed");
-            var result = scan.Remove([changed, install, key, "unknown"], p => { recycled.Add(p); return true; }, CancellationToken.None);
-            check(result is { Recycled: 1, Skipped: 3 } && recycled.SequenceEqual([Path.Combine(programs, "Fixture App")]), "changed folders, registry keys and unknown ids are skipped at removal");
-            check(scan.Remove([install], p => { recycled.Add(p); return true; }, CancellationToken.None) is { Recycled: 0, Skipped: 1 }, "an entry can only be removed once per scan");
+            // Name-based folder review cannot prove ownership. Even an unchanged reported install folder must never be recycled.
+            string[] retained = [Path.Combine(programs, "Fixture App", "bin", "a.dll"), Path.Combine(roaming, "Fixture Co", "Fixture App", "settings.ini"), Path.Combine(roaming, "Fixture Co", "Fixture App", "new.txt")];
+            byte[][] original = retained.Select(File.ReadAllBytes).ToArray();
+            bool Preserved() => retained.Select((p, i) => File.Exists(p) && File.ReadAllBytes(p).SequenceEqual(original[i])).All(x => x);
+            bool Recycle(string p) { recycled.Add(p); return true; }
+            var result = scan.Remove([changed, install, key, "unknown"], Recycle, CancellationToken.None);
+            check(result is { Recycled: 0, Skipped: 4, Cancelled: false } && recycled.Count == 0 && Preserved(), "changed and unchanged folders, registry keys and unknown ids all refuse recycling and preserve exact bytes");
+            check(scan.Remove([install, install], Recycle, CancellationToken.None) is { Recycled: 0, Skipped: 1, Cancelled: false } && recycled.Count == 0 && Preserved(), "repeat/duplicate selection remains fail-closed with exact bytes retained");
+            using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
+            check(scan.Remove([changed, install, key, "unknown"], Recycle, cancellation.Token) is { Recycled: 0, Skipped: 4, Cancelled: true } && recycled.Count == 0 && Preserved(), "cancelled leftover review also refuses every recycler and preserves exact bytes");
         }
         finally { try { Directory.Delete(temp, true); } catch (IOException) { } }
     }

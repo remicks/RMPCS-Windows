@@ -8,7 +8,7 @@ public static class RunSummary
     {
         var text = new StringBuilder("RUN SUMMARY\n");
         text.AppendLine($"Duration: {elapsed.TotalSeconds:N1} seconds. Failed tasks: {result.Failed}. Skipped file entries: {result.SkippedEntries}.");
-        text.AppendLine(result.RestartScheduled ? "Restart countdown active. Save work or cancel the pending restart." : result.Stopped ? "Queue stopped after the active task." : "Queue finished. Read repair output for findings; completion does not prove a repair succeeded.");
+        text.AppendLine(result.RestartScheduled ? "Restart countdown active. Save work or cancel the pending restart." : result.Stopped ? "Queue stopped before all planned operations finished." : "Queue finished. Read repair output for findings; completion does not prove a repair succeeded.");
         long files = 0, bytes = 0, binItems = 0, binBytes = 0;
         bool invalid = false;
         foreach (var item in result.Cleanup.Where(x => x.Complete))

@@ -71,7 +71,7 @@ public partial class MainWindow
         AppsUninstallButton.Content=$"Uninstall checked ({apps})";ThirdPartyUpdateButton.Content=$"Update checked ({updates})";
         AppsUninstallButton.Visibility=AppsCheckSelectedButton.Visibility=AppsSections.SelectedIndex==0&&!queue?Visibility.Visible:Visibility.Collapsed;
         LeftoverRemoveButton.Visibility=AppsSections.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;
-        LeftoverRemoveButton.IsEnabled=!busy;
+        LeftoverRemoveButton.IsEnabled=!busy; // Opens a read-only safety notice; no shell removal.
         AppsActionStatus.Visibility=AppsSections.SelectedIndex>=2||AppsActionStatus.Text.Length==0?Visibility.Collapsed:Visibility.Visible;
         ThirdPartyActionStatus.Visibility=AppsSections.SelectedIndex is 2 or 4?Visibility.Visible:Visibility.Collapsed;
         ThirdPartyButton.Visibility=ThirdPartyUpdateButton.Visibility=AppsSections.SelectedIndex==2&&!queue?Visibility.Visible:Visibility.Collapsed;

@@ -32,12 +32,16 @@ public partial class MainWindow
         MainTabs.SelectedIndex = Array.IndexOf(AppPreferences.Pages, "Apps"); UpdateLayout();
         RevealToolTab(LeftoverScanButton);UpdateLayout();
         Check(LeftoverScanButton.IsVisible && !LeftoverScanButton.IsEnabled && leftoverApp is null, "The leftover review waits until an app is uninstalled from RMPCS");
-        string leftoverText = LeftoverStatus.Text; LeftoverScan_Click(this, new()); LeftoverRemove_Click(this, new());
-        Check(!busy && leftoverScan is null && LeftoverStatus.Text == leftoverText, "Isolated UI mode never scans or recycles leftovers");
+        string leftoverText = LeftoverStatus.Text; LeftoverScan_Click(this, new());
+        Check(!busy && fileWorkCancel is null && leftoverScan is null && LeftoverRows.Items.Count == 0 && LeftoverStatus.Text == leftoverText, "Isolated UI mode never scans leftovers");
+        LeftoverRemove_Click(this, new());
+        Check(!busy && fileWorkCancel is null && leftoverScan is null && LeftoverRows.Items.Count == 0 && LeftoverStatus.Text == "Review only. Automatic folder removal is paused until exact native file identity can be verified; no files were moved." && Equals(LeftoverRemoveButton.Content, "Removal safety"), "Isolated leftover removal changes only the read-only safety notice");
         LeftoverRows.ItemsSource = new[] { new LeftoverRow(new("f", @"C:\Program Files\Fixture", "Folder", "Program Files", 2048, 3, true, "Named after the app")), new LeftoverRow(new("k", @"HKEY_CURRENT_USER\Software\Fixture", "Registry key", "Registry (you)", 0, 0, false, "Review only")) };
         UpdateLayout();
         var rows = LeftoverRows.Items.OfType<LeftoverRow>().ToArray();
         Check(rows.All(r => !r.Selected) && rows[0].Removable && !rows[1].Removable && rows[1].Size.Length == 0, "Leftover rows start unselected and registry keys can't be selected");
+        rows[0].Selected = true; var priorRows = LeftoverRows.ItemsSource; LeftoverRemove_Click(this, new());
+        Check(!busy && fileWorkCancel is null && leftoverScan is null && ReferenceEquals(LeftoverRows.ItemsSource, priorRows) && rows[0].Selected && LeftoverStatus.Text.StartsWith("Review only.", StringComparison.Ordinal), "Selected leftover row remains intact; removal safety never starts file work");
         Check(LeftoverRoots().Length >= 5 && LeftoverRoots().All(r => Path.IsPathFullyQualified(r.Root)), "Leftover review covers Program Files, ProgramData and AppData");
         LeftoverRows.ItemsSource = null;
         SetBusy(true); Check(!LeftoverPanel.IsEnabled, "Leftover actions are disabled while another operation runs"); SetBusy(false);

@@ -73,7 +73,8 @@ public static class MaintenanceRunner
     {
         plan.Validate();
         int failed = 0, skipped = 0;
-        bool restart = false;
+        bool restart = false, boundaryStopped = false;
+        void Refused(string reason) { boundaryStopped = true; log("Maintenance stopped at a safety boundary: " + reason); }
         var cleanup = new List<CleanupOutcome>(); var notes = new List<string>();
         async Task<int> Repair(SystemCommand command, Func<int, string, string> explain)
         {
@@ -88,14 +89,16 @@ public static class MaintenanceRunner
             }
             int exit; string output = "";
             try { (exit, output) = await operations.RunWithOutputAsync(command); }
+            catch (MaintenanceBoundaryRefusedException ex) { Refused(ex.Message); return 0; }
             catch (Exception ex) { log($"{command} failed: {ex.Message}"); exit = -1; }
             string note = explain(exit, output); notes.Add(note); log("What this means: " + note);
             return exit;
         }
-        bool Stop() => shouldStop?.Invoke() == true;
+        bool Stop() => boundaryStopped || shouldStop?.Invoke() == true;
         async Task<int> Command(SystemCommand command)
         {
             try { return await operations.RunAsync(command); }
+            catch (MaintenanceBoundaryRefusedException ex) { Refused(ex.Message); return 0; }
             catch (Exception ex) { log($"{command} failed: {ex.Message}"); return -1; }
         }
         foreach (var area in plan.CleanupAreas())
@@ -106,6 +109,7 @@ public static class MaintenanceRunner
                 var result = await operations.CleanAsync(area, plan.MinimumAgeDays);
                 cleanup.Add(new(area, result.Deleted, result.Bytes, result.Skipped, true));
                 skipped += result.Skipped;
+                if (result.StopReason is string reason) Refused(reason);
                 log($"{area}: {(area == CleanupArea.RecycleBin ? "estimated bin decrease" : "deleted entries / logical file size")} {result.Deleted:N0} entries, {result.Bytes:N0} bytes, skipped {result.Skipped:N0} entries.");
             }
             catch (Exception ex) { cleanup.Add(new(area, 0, 0, 0, false)); failed++; log($"{area} failed: {ex.Message}"); }

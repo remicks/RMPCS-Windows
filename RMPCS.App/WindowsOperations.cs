@@ -5,7 +5,7 @@ using RMPCS.Core;
 
 namespace RMPCS.App;
 
-internal sealed class WindowsOperations(Action<string> log) : IMaintenanceOperations
+internal sealed class WindowsOperations(Action<string> log, ScheduledMutationGuard? scheduled = null) : IMaintenanceOperations
 {
     public static TempCleaner Cleaner(CleanupArea area, int days)
     {
@@ -33,7 +33,7 @@ internal sealed class WindowsOperations(Action<string> log) : IMaintenanceOperat
         if (area == CleanupArea.RecycleBin) { log("Emptying this user's Recycle Bins; reported space is a before/after estimate."); return CleanupPreviewService.EmptyBin(); }
         log("Scanning " + area);
         var cleaner = Cleaner(area, minimumAgeDays);
-        return cleaner.Clean(cleaner.Scan(DateTime.UtcNow));
+        return cleaner.Clean(cleaner.Scan(DateTime.UtcNow), scheduled is null ? null : () => scheduled.Enter());
     });
 
     public static (string Executable, string[] Arguments) CommandLine(SystemCommand command) => command switch
@@ -55,18 +55,18 @@ internal sealed class WindowsOperations(Action<string> log) : IMaintenanceOperat
     public Task<(int ExitCode, string Output)> RunWithOutputAsync(SystemCommand command)
     {
         var (executable, args) = CommandLine(command);
-        return RunFixedAsync(executable, args, command.ToString(), log);
+        return RunFixedAsync(executable, args, command.ToString(), log, scheduled is null ? null : () => scheduled.Enter(command is SystemCommand.RepairImage or SystemCommand.ScanSystemFiles));
     }
 
     public async Task<int> RunAsync(SystemCommand command)
     {
         var (executable, args) = CommandLine(command);
-        return (await RunFixedAsync(executable, args, command.ToString(), log)).ExitCode;
+        return (await RunWithOutputAsync(command)).ExitCode;
     }
 
     // Runs one of RMPCS's fixed System32 commands (never a user- or registry-supplied command line), streaming
     // its output to the activity log. The captured output (bounded) is returned for parsing.
-    public static async Task<(int ExitCode, string Output)> RunFixedAsync(string executable, IReadOnlyList<string> args, string label, Action<string> log)
+    public static async Task<(int ExitCode, string Output)> RunFixedAsync(string executable, IReadOnlyList<string> args, string label, Action<string> log, Func<IDisposable>? beforeStart = null)
     {
         log(label + ": " + executable + " " + string.Join(' ', args));
         var system = Environment.GetFolderPath(Environment.SpecialFolder.System);
@@ -76,7 +76,7 @@ internal sealed class WindowsOperations(Action<string> log) : IMaintenanceOperat
         // Do not import user PowerShell modules or read a user profile in an administrator process.
         start.Environment["PSModulePath"] = Path.Combine(system, @"WindowsPowerShell\v1.0\Modules");
         using var process = new Process { StartInfo = start };
-        process.Start();
+        using (beforeStart?.Invoke()) process.Start();
         var captured = new System.Text.StringBuilder();
         async Task Pump(StreamReader reader)
         {

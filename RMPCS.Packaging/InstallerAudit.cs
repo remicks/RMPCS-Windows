@@ -120,7 +120,13 @@ static class InstallerAudit
             ("wrong-start-menu-group", "UPDATE `Directory` SET `DefaultDir`='RMPCS' WHERE `Directory`='MENUFOLDER'"),
             ("destructive-shared-menu-cleanup", "UPDATE `RemoveFile` SET `DirProperty`='MENUFOLDER' WHERE `FileKey`='InstallDirectory'"),
             ("unsafe-upgrade-removal", "UPDATE `InstallExecuteSequence` SET `Sequence`=1499 WHERE `Action`='RemoveExistingProducts'"),
-            ("repair-removes-app", "UPDATE `InstallUISequence` SET `Condition`='Installed AND NOT REINSTALL' WHERE `Action`='RemoveDlg'")
+            ("repair-removes-app", "UPDATE `InstallUISequence` SET `Condition`='Installed AND NOT REINSTALL' WHERE `Action`='RemoveDlg'"),
+            ("quiet-retired-product", "UPDATE `InstallExecuteSequence` SET `Condition`='" + QuietMsiPolicy.RejectUpgrade.Replace(QuietMsiPolicy.PriorProduct,"{71B155E9-51B8-4C5E-A090-2D11A61F4F3F}") + "' WHERE `Action`='RequireQuietUpgrade'"),
+            ("quiet-wrong-target", "UPDATE `InstallExecuteSequence` SET `Condition`='" + QuietMsiPolicy.RejectUpgrade.Replace(QuietMsiPolicy.TargetVersion,"2.0.11") + "' WHERE `Action`='RequireQuietUpgrade'"),
+            ("quiet-late-identity-guard", "UPDATE `InstallExecuteSequence` SET `Sequence`=1511 WHERE `Action`='RequireQuietUpgrade'"),
+            ("quiet-disabled-desktop-guard", "UPDATE `InstallExecuteSequence` SET `Condition`='0' WHERE `Action`='RequireQuietDesktop'"),
+            ("quiet-disabled-menu-guard", "UPDATE `InstallExecuteSequence` SET `Condition`='0' WHERE `Action`='RequireQuietMenu'"),
+            ("quiet-disabled-admin-guard", "UPDATE `InstallExecuteSequence` SET `Condition`='0' WHERE `Action`='RequireQuietAdmin'")
         };
         foreach (var (name, sql) in mutations)
         {
@@ -188,6 +194,24 @@ static class InstallerAudit
                 Set(prohibited,"1");check(Eval(identity),"quiet transaction rejects "+prohibited);Set(prohibited,null);
             }
             Set("CREATE_DESKTOP","1");check(RejectChoices(),"quiet transaction refuses a change to an owned shortcut");
+            Set("CREATE_DESKTOP","0"); Set("CREATE_STARTMENU","0");check(RejectChoices(),"quiet transaction refuses a change to the Start Menu choice");
+            Set("CREATE_STARTMENU","1");
+            foreach(string invalid in new[]{"", "2", "true"}){
+                Set("PREVIOUS_CREATE_DESKTOP",invalid);check(RejectChoices(),"quiet transaction refuses invalid saved Desktop choice");Set("PREVIOUS_CREATE_DESKTOP","0");
+                Set("PREVIOUS_CREATE_STARTMENU",invalid);check(RejectChoices(),"quiet transaction refuses invalid saved Start Menu choice");Set("PREVIOUS_CREATE_STARTMENU","1");
+                Set("PREVIOUS_ALWAYS_ADMIN",invalid);check(RejectChoices(),"quiet transaction refuses invalid saved admin choice");Set("PREVIOUS_ALWAYS_ADMIN","1");
+            }
+            Set("PREVIOUS_ALWAYS_ADMIN","0");check(RejectChoices(),"quiet transaction refuses disabled saved admin choice");Set("PREVIOUS_ALWAYS_ADMIN","1");
+            Set("ALWAYS_ADMIN","0");check(RejectChoices(),"quiet transaction refuses requested non-admin mode");Set("ALWAYS_ADMIN","1");
+            foreach(string desktopChoice in new[]{"0","1"})foreach(string menuChoice in new[]{"0","1"}){
+                Set("PREVIOUS_CREATE_DESKTOP",desktopChoice);Set("CREATE_DESKTOP",desktopChoice);Set("PREVIOUS_CREATE_STARTMENU",menuChoice);Set("CREATE_STARTMENU",menuChoice);
+                check(!Eval(identity)&&!RejectChoices(),"quiet transaction accepts exact saved shortcut pair "+desktopChoice+"/"+menuChoice);
+            }
+            Set("ProductVersion","2.0.11");check(Eval(identity),"quiet transaction rejects another target version");Set("ProductVersion",db.Query("SELECT `Value` FROM `Property` WHERE `Property`='ProductVersion'").Single()[0]);
+            Set("UILevel","5");check(Eval(identity),"quiet transaction rejects interactive MSI mode");Set("UILevel","2");
+            Set("ALLUSERS","0");check(Eval(identity),"quiet transaction requires machine scope");Set("ALLUSERS","1");
+            Set("RMPCSQUIETUPDATE","2");check(Eval(identity),"quiet transaction rejects invalid opt-in");Set("RMPCSQUIETUPDATE","1");
+            Set("OLDPRODUCTS","{71B155E9-51B8-4C5E-A090-2D11A61F4F3F}");check(Eval(identity),"quiet transaction refuses retired 2.0.3 product");Set("OLDPRODUCTS",QuietMsiPolicy.PriorProduct);
             Set("OLDPRODUCTS",QuietMsiPolicy.PriorProduct+";{00000000-0000-0000-0000-000000000001}");
             check(Eval(identity),"quiet transaction refuses additional related products");
             Set("OLDPRODUCTS","{00000000-0000-0000-0000-000000000001}");

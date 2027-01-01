@@ -109,12 +109,12 @@ public sealed partial class LeftoverScan
     private static (int Files, long Bytes, long Latest)? Measure(string path, CancellationToken cancel)
     {
         int files = 0; long bytes = 0, latest = Directory.GetLastWriteTimeUtc(path).Ticks;
-        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint, ReturnSpecialDirectories = false };
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = 0, ReturnSpecialDirectories = false };
         try
         {
             foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
             {
-                if (++files > MaximumFiles) return null;
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || ++files > MaximumFiles) return null;
                 if ((files & 1023) == 0) cancel.ThrowIfCancellationRequested();
                 if (info is FileInfo file) bytes += file.Length;
                 latest = Math.Max(latest, info.LastWriteTimeUtc.Ticks);
@@ -126,20 +126,9 @@ public sealed partial class LeftoverScan
 
     public EmptyFolderRemoval Remove(IEnumerable<string> ids, Func<string, bool> recycle, CancellationToken cancel)
     {
-        int recycled = 0, skipped = 0;
-        foreach (string id in ids.Distinct(StringComparer.Ordinal))
-        {
-            if (cancel.IsCancellationRequested) return new(recycled, skipped, true);
-            if (!found.Remove(id, out var row) || !row.Entry.Removable) { skipped++; continue; }
-            try
-            {
-                SafeFileScope.NoLinks(row.Entry.Path);
-                if (!Directory.Exists(row.Entry.Path) || !SafeFileScope.Inside(row.Entry.Path, row.Root) || Measure(row.Entry.Path, cancel) != row.Print) { skipped++; continue; }
-                if (recycle(row.Entry.Path)) recycled++; else skipped++;
-            }
-            catch (Exception ex) when (SafeFileScope.FileError(ex)) { skipped++; }
-        }
-        return new(recycled, skipped, false);
+        // Aggregate measurement is not identity, and path-based shell recycling can
+        // remove a subsequent replacement. Keep the public API fail-closed too.
+        return new(0, ids.Distinct(StringComparer.Ordinal).Count(), cancel.IsCancellationRequested);
     }
 
     [GeneratedRegex(@"\s*\((x64|x86|64-bit|32-bit|64 bit|32 bit|remove only|user)\)\s*$", RegexOptions.IgnoreCase)] private static partial Regex ArchitectureSuffix();

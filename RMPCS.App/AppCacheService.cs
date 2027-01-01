@@ -44,20 +44,30 @@ internal static class AppCacheService
             var files=new List<string>();long countBytes=0;
             // Times and sizes come from the inventory listing; Clean() re-verifies age and path per file before deleting.
             foreach(var info in inventory.Entries??[]){cancel.ThrowIfCancellationRequested();if(info.CreationUtc>=cutoff||info.LastWriteUtc>=cutoff)continue;files.Add(info.Path);countBytes=checked(countBytes+info.Length);}
-            parts.Add((new TempCleaner([root]),new CleanupPreview(files,countBytes,0,cutoff)));total+=files.Count;bytes+=countBytes;if(total>=10000){limited=true;break;}
+            var cleaner = new TempCleaner([root]);
+            var captured = cleaner.CapturePreview(files, cutoff, cancel);
+            parts.Add((cleaner, captured)); total+=captured.Files.Count; bytes+=captured.Bytes; skipped+=captured.Skipped;
+            if(total>=10000){limited=true;break;}
         }
         if(!Closed(app))throw new IOException("The app started during scanning. Close it and scan again.");return new(app,parts,total,bytes,skipped,limited);
     }
+    private sealed class NoopLease : IDisposable { internal static readonly NoopLease Instance = new(); public void Dispose() { } }
     internal static CleanupResult Clean(CachePreview preview,CancellationToken cancel)
     {
-        int deleted=0,skipped=0;long bytes=0;var lastCheck=Stopwatch.StartNew();bool first=true;
-        foreach(var part in preview.Parts)foreach(string path in part.Preview.Files)
+        int deleted=0,skipped=0;long bytes=0;
+        foreach(var part in preview.Parts)
         {
-            // Listing every process costs ~1-2 ms, so re-check that the app is still closed before the
-            // first file and then at most every 250 ms instead of before each of up to 10,000 files.
-            bool check=first||lastCheck.ElapsedMilliseconds>=250;first=false;if(check)lastCheck.Restart();
-            if(cancel.IsCancellationRequested||check&&!Closed(preview.App))return new(deleted,bytes,skipped+preview.Files-deleted-skipped);
-            var result=part.Cleaner.Clean(new CleanupPreview([path],0,0,part.Preview.CutoffUtc));deleted+=result.Deleted;bytes+=result.Bytes;skipped+=result.Skipped;
+            // Check after acquiring the exact file handle, immediately before
+            // disposition. Do not trust the previous 250 ms process snapshot.
+            var result=part.Cleaner.Clean(part.Preview with { Skipped = 0 }, () =>
+            {
+                if(cancel.IsCancellationRequested || !Closed(preview.App))
+                    throw new MaintenanceBoundaryRefusedException("The app opened or cleanup was cancelled. Remaining files were preserved.");
+                return NoopLease.Instance;
+            });
+            deleted+=result.Deleted;bytes+=result.Bytes;skipped+=result.Skipped;
+            if(result.StopReason is not null)
+                return new(deleted,bytes,preview.Files-deleted) { StopReason=result.StopReason };
         }
         return new(deleted,bytes,skipped);
     }

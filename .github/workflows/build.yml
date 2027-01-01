@@ -77,7 +77,7 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content release-version.txt -Raw).Trim()
-          if ($version -ne '2.0.4') { Write-Host 'Fixture is specific to the 2.0.3 → 2.0.4 capability pair.'; exit 0 }
+          if ($version -ne '2.0.10') { Write-Host 'Fixture is specific to the 2.0.9 → 2.0.10 capability pair.'; exit 0 }
           $assets = "artifacts/quiet-v$version"
           $app = "$assets/App"
           dotnet publish RMPCS.App/RMPCS.App.csproj -c Release -r win-x64 --self-contained true -o $app

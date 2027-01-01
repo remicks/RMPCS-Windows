@@ -121,8 +121,18 @@ internal static class CleanupFinderChecks
             check(!names.Any(n => n.StartsWith("Project")) && !names.Any(n => n.StartsWith("Hidden")) && !names.Contains("Has file") && !names.Contains("New empty"), "project, hidden-content, non-empty and recently changed folders are excluded");
             File.WriteAllText(Path.Combine(root, "Old empty", "new.txt"), "x");
             var taken = new List<string>();
-            var emptyRemoval = folders.Remove([.. folders.Entries.Select(f => f.Id)], p => { taken.Add(p); return true; }, default);
-            check(emptyRemoval.Recycled == 3 && emptyRemoval.Skipped == 1 && !taken.Any(t => t.EndsWith("Old empty")), "removal re-checks emptiness and skips a folder that gained a file");
+            string[] selectedIds = [.. folders.Entries.Select(f => f.Id), "unknown-id"];
+            string[] retainedFolders = folders.Entries.Select(f => f.Path).ToArray();
+            string changedFile = Path.Combine(root, "Old empty", "new.txt"), existingFile = Path.Combine(root, "Has file", "keep.txt");
+            byte[] changedBytes = File.ReadAllBytes(changedFile), existingBytes = File.ReadAllBytes(existingFile);
+            bool Preserved() => retainedFolders.All(Directory.Exists) && File.Exists(changedFile) && File.Exists(existingFile)
+                && File.ReadAllBytes(changedFile).SequenceEqual(changedBytes) && File.ReadAllBytes(existingFile).SequenceEqual(existingBytes);
+            bool Recycle(string p) { taken.Add(p); return true; }
+            var emptyRemoval = folders.Remove(selectedIds, Recycle, default);
+            check(emptyRemoval is { Recycled: 0, Skipped: 5, Cancelled: false } && taken.Count == 0 && Preserved(), "empty folder review refuses all selections including an unchanged folder and unknown id; exact files and folders retained");
+            check(folders.Remove([selectedIds[0], selectedIds[0]], Recycle, default) is { Recycled: 0, Skipped: 1, Cancelled: false } && taken.Count == 0 && Preserved(), "repeat/duplicate empty folder review remains read-only");
+            check(folders.Remove(selectedIds, Recycle, cancelled.Token) is { Recycled: 0, Skipped: 5, Cancelled: true } && taken.Count == 0 && Preserved(), "cancelled empty folder review retains every folder and exact file bytes");
+            check(!EmptyFolderScan.StillEmpty(Path.Combine(root, "Old empty"), root, DateTime.UtcNow) && EmptyFolderScan.StillEmpty(Path.Combine(root, "Old nested"), root, DateTime.UtcNow), "inspection still distinguishes nonempty and eligible empty folders");
             check(!EmptyFolderScan.StillEmpty(Path.Combine(work, "Menu"), root, DateTime.UtcNow) && !EmptyFolderScan.StillEmpty(root, Path.Combine(root, "Old nested"), DateTime.UtcNow), "re-checks refuse folders outside their root");
             check(EmptyFolderScan.Scan([(root, "Fixture")], DateTime.UtcNow, default).Entries.All(f => !f.Path.Equals(root, StringComparison.OrdinalIgnoreCase)), "the chosen root itself is never listed");
             bool refused = false; try { EmptyFolderScan.Scan([(root, "x")], DateTime.UtcNow, default, 0); } catch (ArgumentOutOfRangeException) { refused = true; }

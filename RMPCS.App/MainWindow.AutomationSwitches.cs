@@ -40,7 +40,7 @@ public partial class MainWindow
             ". You must be signed in. Advanced cleanup, network lease resets and restarts are never included. Logs are saved on this PC.";
         if (options.StartWindowMinutes != 0 || options.WorkloadDeferMinutes != 0)
             text += $"\n\nStart window: {(options.StartWindowMinutes == 0 ? "no limit" : options.StartWindowMinutes + " minutes after the scheduled time")}. Waiting while busy: up to {options.WorkloadDeferMinutes} minutes. " +
-                "RMPCS waits while CPU is at 70% or more, RAM at 85% or more, network above 5 MiB/s, a full-screen app or presentation is running, a microphone is in use, or a signal can't be read. Detection is best effort; a run is skipped when the window or wait runs out, and a task that has started is never stopped.";
+                "RMPCS waits while CPU is at 70% or more, RAM at 85% or more, network above 5 MiB/s, a full-screen app or presentation is running, a microphone or audio playback session is active, or a signal can't be read. Detection is best effort. New file removals and commands stop at safety boundaries; already-running commands are not interrupted.";
         return text;
     }
     private void SaveSchedule(bool enable)

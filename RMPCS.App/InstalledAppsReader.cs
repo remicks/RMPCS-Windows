@@ -7,7 +7,10 @@ namespace RMPCS.App;
 
 internal static class InstalledAppsReader
 {
-    internal sealed record Result(IReadOnlyList<InstalledApp> Apps, int Skipped, int UnreadableLocations, bool Limited, string PackageNote);
+    internal sealed record Result(IReadOnlyList<InstalledApp> Apps, int Skipped, int UnreadableLocations, bool Limited, string PackageNote)
+    {
+        internal bool Complete => InstalledAppMemory.Complete(Skipped, UnreadableLocations, Limited);
+    }
     internal static async Task<Result> Read(CancellationToken cancel)
     {
         var apps = new List<InstalledApp>(); int skipped = 0, unreadableLocations = 0; bool limited = false;
@@ -46,20 +49,21 @@ internal static class InstalledAppsReader
         try
         {
             // Current identity only, not other users. No Win32_Product query (which can trigger MSI repair).
-            var result = await ReadOnlyProcess.PowerShell("@(Appx\\Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.IsResourcePackage } | Select-Object -First 2001 Name,@{Name='Version';Expression={$_.Version.ToString()}},Publisher,InstallLocation,PackageFullName) | ConvertTo-Json -Compress", cancel);
+            var result = await ReadOnlyProcess.PowerShell("ConvertTo-Json -Compress -InputObject @(Appx\\Get-AppxPackage -ErrorAction Stop | Where-Object { -not $_.IsFramework -and -not $_.IsResourcePackage } | Select-Object -First 2001 Name,@{Name='Version';Expression={$_.Version.ToString()}},Publisher,InstallLocation,PackageFullName)", cancel);
             if (result.ExitCode != 0) throw new IOException("Packaged-app inventory is unavailable. " + StartupInventory.Clean(result.Error, 600));
-            using var document = JsonDocument.Parse(string.IsNullOrWhiteSpace(result.Output) ? "[]" : result.Output);
-            var elements = document.RootElement.ValueKind == JsonValueKind.Array ? document.RootElement.EnumerateArray().ToArray() : document.RootElement.ValueKind == JsonValueKind.Object ? [document.RootElement] : [];
+            using var document = JsonDocument.Parse(result.Output);
+            var elements = document.RootElement.ValueKind == JsonValueKind.Array ? document.RootElement.EnumerateArray().ToArray() : document.RootElement.ValueKind == JsonValueKind.Object ? [document.RootElement] : throw new JsonException("Unexpected package inventory shape.");
             limited |= elements.Length > 2000;
             foreach (var element in elements.Take(2000))
             {
                 cancel.ThrowIfCancellationRequested();
                 string Text(string key) => element.TryGetProperty(key, out var value) ? StartupInventory.Clean(value.ToString(), 1024) : "";
+                if (element.ValueKind != JsonValueKind.Object || string.IsNullOrWhiteSpace(Text("PackageFullName")) || string.IsNullOrWhiteSpace(Text("Name"))) { skipped++; continue; }
                 apps.Add(new(Text("Name"), Text("Version"), Text("Publisher"), "This Windows user", "Packaged app (MSIX / Store)", Text("InstallLocation"), null, Text("PackageFullName")));
             }
             note = "Packaged apps cover this Windows identity; framework/resource packages are excluded.";
         }
-        catch (Exception ex) when (ex is IOException or JsonException or System.ComponentModel.Win32Exception) { note = "Packaged apps could not be read. Desktop entries are still shown. " + ex.Message; }
+        catch (Exception ex) when (ex is IOException or JsonException or System.ComponentModel.Win32Exception) { unreadableLocations++; note = "Packaged apps could not be read. Desktop entries are still shown. " + ex.Message; }
         return new(apps.DistinctBy(a => a.Identity).OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(), skipped, unreadableLocations, limited, note);
     }
 }

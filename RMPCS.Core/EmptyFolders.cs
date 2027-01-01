@@ -78,7 +78,7 @@ public sealed class EmptyFolderScan
         return new(rows, Math.Min(folders, MaximumFolders), skipped, limited, cutoff);
     }
 
-    // Re-checks one folder tree right before removal: still inside its root, no links, still empty and still old.
+    // Re-checks one folder tree for inspection: still inside its root, no links, still empty and still old.
     public static bool StillEmpty(string path, string root, DateTime cutoff)
     {
         if (!SafeFileScope.Inside(path, root)) return false;
@@ -99,18 +99,8 @@ public sealed class EmptyFolderScan
 
     public EmptyFolderRemoval Remove(IEnumerable<string> ids, Func<string, bool> recycle, CancellationToken cancel)
     {
-        int recycled = 0, skipped = 0;
-        foreach (string id in ids.Distinct(StringComparer.Ordinal).Take(MaximumResults))
-        {
-            if (cancel.IsCancellationRequested) return new(recycled, skipped, true);
-            if (!found.Remove(id, out var row)) { skipped++; continue; }
-            try
-            {
-                if (!StillEmpty(row.Entry.Path, row.Root, CutoffUtc)) { skipped++; continue; }
-                if (recycle(row.Entry.Path)) recycled++; else skipped++;
-            }
-            catch (Exception ex) when (SafeFileScope.FileError(ex)) { skipped++; }
-        }
-        return new(recycled, skipped, false);
+        // A scan of empty paths does not prove directory identity, and shell recycling
+        // cannot consume a held identity handle. Keep the public API read-only too.
+        return new(0, ids.Distinct(StringComparer.Ordinal).Count(), cancel.IsCancellationRequested);
     }
 }

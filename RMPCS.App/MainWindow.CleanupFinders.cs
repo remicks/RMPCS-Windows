@@ -8,7 +8,7 @@ using RMPCS.Core;
 namespace RMPCS.App;
 
 // v0.15.2 Disk cleanup finders: broken shortcuts and empty folders. Scans only list; nothing is selected for the
-// user, and each selected item is re-checked before it is moved to the Recycle Bin.
+// user. Broken shortcuts are re-checked before recycling; empty folders are read-only review.
 public partial class MainWindow
 {
     private ShortcutScan? shortcutScan;
@@ -99,27 +99,17 @@ public partial class MainWindow
             var personal = roots.Where(r => { try { SafeFileScope.PersonalFolder(r.Root); return true; } catch (Exception ex) when (SafeFileScope.FileError(ex)) { return false; } }).ToArray();
             var scan = await Task.Run(() => EmptyFolderScan.Scan(personal, DateTime.UtcNow, token));
             emptyFolderScan = scan; EmptyFolderRows.ItemsSource = scan.Entries.Select(e => new EmptyFolderRow(e)).ToArray();
-            EmptyFolderStatus.Text = $"{scan.Folders:N0} folders checked; {scan.Entries.Count} empty folder{(scan.Entries.Count == 1 ? "" : "s")} unchanged for {EmptyFolderScan.DefaultAgeDays} days. Nothing is selected."
+            EmptyFolderStatus.Text = $"{scan.Folders:N0} folders checked; {scan.Entries.Count} empty folder{(scan.Entries.Count == 1 ? "" : "s")} unchanged for {EmptyFolderScan.DefaultAgeDays} days. Read-only review; automatic removal is paused. Nothing is selected."
                 + (scan.Skipped > 0 ? $" {scan.Skipped} could not be read." : "") + (scan.Limited ? " The scan stopped at its limit; results are partial." : "")
                 + (scan.Entries.Count > 0 ? " Apps sometimes expect their folders to exist; remove only folders you recognize." : "");
         }, EmptyFolderStatus);
     }
 
-    private async void EmptyRemove_Click(object sender, RoutedEventArgs e)
+    private void EmptyRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (busy || TestMode) return;
-        if (emptyFolderScan is not EmptyFolderScan scan) { EmptyFolderStatus.Text = "Scan for empty folders first."; return; }
-        EmptyFolderRows.CommitEdit(); EmptyFolderRows.CommitEdit(DataGridEditingUnit.Row, true);
-        var rows = EmptyFolderRows.Items.OfType<EmptyFolderRow>().Where(r => r.Selected).ToArray();
-        if (rows.Length == 0) { EmptyFolderStatus.Text = "Select the empty folders you want to remove first."; return; }
-        if (!Confirm($"Move {rows.Length} selected empty folder{(rows.Length == 1 ? "" : "s")} to the Recycle Bin?\n\nEach folder is checked again first and skipped if anything was added, it changed, or it became a link. Apps sometimes expect their folders to exist; you can restore folders from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => r.Folder)) + (rows.Length > 20 ? $"\n…and {rows.Length - 20} more" : ""), "Move to Recycle Bin")) return;
-        await FileWork(async token =>
-        {
-            using var lease = RunLease.Acquire(); if (lease is null) throw new IOException("Another RMPCS maintenance operation is active.");
-            var result = await Task.Run(() => scan.Remove(rows.Select(r => r.Entry.Id).ToArray(), RecycleBinShell.Send, token));
-            Log($"Empty folders: moved {result.Recycled} to the Recycle Bin, skipped {result.Skipped}.");
-            EmptyFolderStatus.Text = $"Moved {result.Recycled} folder{(result.Recycled == 1 ? "" : "s")} to the Recycle Bin; skipped {result.Skipped}." + (result.Cancelled ? " Stopped early." : "") + " Scan again before removing more.";
-            emptyFolderScan = null; EmptyFolderRows.ItemsSource = null;
-        }, EmptyFolderStatus);
+        if (busy) return;
+        // Path-based shell recycling cannot consume a held directory identity.
+        // Keep the scan and current selection available for manual review.
+        EmptyFolderStatus.Text = "Review only. Automatic empty-folder removal is paused until exact native directory identity can be verified; no folders were moved.";
     }
 }
