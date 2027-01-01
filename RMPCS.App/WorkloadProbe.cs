@@ -14,11 +14,15 @@ internal static class WorkloadProbe
         if (times && GetSystemTimes(out ulong idle1, out ulong kernel1, out ulong user1) && idle1 >= idle0 && kernel1 >= kernel0 && user1 >= user0)
         { double total = (double)(kernel1 - kernel0) + (user1 - user0); if (total > 0) cpu = Math.Clamp(100d * (1 - (idle1 - idle0) / total), 0, 100); }
         long? traffic1 = Traffic(); if (traffic0 is long a && traffic1 is long b && b >= a && clock.Elapsed.TotalSeconds > 0) traffic = (b - a) / 1048576d / clock.Elapsed.TotalSeconds;
-        bool? screen = SHQueryUserNotificationState(out int state) == 0 ? state is 2 or 3 or 4 or 6 or 7 ? true : state is 1 or 5 ? false : null : null;
-        bool? capture = await Task.Run(CaptureActive);
+        bool? screen = ReadFullscreen();
+        bool? capture = await Task.Run(() => AudioActive(1));
+        bool? playback = await Task.Run(ReadPlayback);
         var conditions = ReadStartConditions();
-        return new(cpu, GlobalMemoryStatusEx(ref memory) ? memory.Load : null, traffic, screen, capture, conditions.AcPower, conditions.IdleFor);
+        return new(cpu, GlobalMemoryStatusEx(ref memory) ? memory.Load : null, traffic, screen, capture, conditions.AcPower, conditions.IdleFor, playback);
     }
+
+    internal static bool? ReadFullscreen() => SHQueryUserNotificationState(out int state) == 0 ? state is 2 or 3 or 4 or 6 or 7 ? true : state is 1 or 5 ? false : null : null;
+    internal static bool? ReadPlayback() => AudioActive(0);
 
     // Cheap, synchronous input/power recheck for the final short admission
     // lease. Do not enumerate adapters, query audio sessions or wait here.
@@ -34,14 +38,14 @@ internal static class WorkloadProbe
         try { long total = 0; foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))) { var stats = adapter.GetIPStatistics(); total = checked(total + stats.BytesReceived + stats.BytesSent); } return total; }
         catch { return null; }
     }
-    // Read capture-session state only. Never opens an audio capture stream or records sound.
-    private static bool? CaptureActive()
+    // Read render/capture-session state only. No audio stream is opened or recorded.
+    private static bool? AudioActive(int flow)
     {
         object? enumeratorObject = null; DeviceCollection? devices = null;
         try
         {
             enumeratorObject = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"), true)!);
-            Marshal.ThrowExceptionForHR(((DeviceEnumerator)enumeratorObject!).EnumAudioEndpoints(1, 1, out devices));
+            Marshal.ThrowExceptionForHR(((DeviceEnumerator)enumeratorObject!).EnumAudioEndpoints(flow, 1, out devices));
             Marshal.ThrowExceptionForHR(devices.GetCount(out uint count)); if (count > 8) return null;
             for (uint d = 0; d < count; d++)
             {
@@ -69,7 +73,7 @@ internal static class WorkloadProbe
     }
     private static void Release(object? value) { if (value is not null && Marshal.IsComObject(value)) try { Marshal.FinalReleaseComObject(value); } catch { } }
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] private interface DeviceEnumerator { [PreserveSig] int EnumAudioEndpoints(int flow, uint mask, out DeviceCollection devices); }
-    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-C0A826EC6A0A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] private interface DeviceCollection { [PreserveSig] int GetCount(out uint count); [PreserveSig] int Item(uint index, out Device device); }
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] private interface DeviceCollection { [PreserveSig] int GetCount(out uint count); [PreserveSig] int Item(uint index, out Device device); }
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] private interface Device { [PreserveSig] int Activate(ref Guid iid, uint context, IntPtr parameters, [MarshalAs(UnmanagedType.IUnknown)] out object result); }
     [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] private interface SessionManager
     { [PreserveSig] int GetAudioSessionControl(IntPtr guid, uint flags, out IntPtr control); [PreserveSig] int GetSimpleAudioVolume(IntPtr guid, uint flags, out IntPtr volume); [PreserveSig] int GetSessionEnumerator(out SessionEnumerator sessions); }

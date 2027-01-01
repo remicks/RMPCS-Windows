@@ -37,12 +37,18 @@ public static class InstalledAppMemory
     public static InstalledApp ToApp(Remembered app) => new(app.Name, "", app.Publisher, app.Scope, app.Source, app.Location, null, app.Identity);
 
     // complete: the read covered every location without limits. Returns the new state and apps newly found removed.
+    public static bool Complete(int skipped, int unreadableLocations, bool limited) =>
+        skipped == 0 && unreadableLocations == 0 && !limited;
+    public static bool CanReviewLeftovers(InstalledApp removed, IReadOnlyList<InstalledApp> inventory, bool complete) =>
+        complete && !inventory.Any(a => a.Identity.Equals(removed.Identity, StringComparison.OrdinalIgnoreCase) ||
+            (BaseName(a.Name).Equals(BaseName(removed.Name),StringComparison.OrdinalIgnoreCase) &&
+             a.Publisher.Trim().Equals(removed.Publisher.Trim(),StringComparison.OrdinalIgnoreCase)));
     public static (State State, IReadOnlyList<Removed> NewlyRemoved) Update(State previous, IReadOnlyList<InstalledApp> current, bool complete, DateTime nowUtc)
     {
         var present = current.Where(Tracked).Select(a => new Remembered(a.Identity, StartupInventory.Clean(a.Name, 300), StartupInventory.Clean(a.Publisher, 300), a.Scope, a.Source, a.Location)).Take(MaximumApps).ToArray();
         var ids = new HashSet<string>(current.Select(a => a.Identity), StringComparer.Ordinal);
         var keep = previous.RemovedApps.Where(r => nowUtc - r.RemovedUtc <= TimeSpan.FromDays(RemovedDays) && !ids.Contains(r.App.Identity)).ToList();
-        if (!complete) return (new(1, previous.Apps.Count > 0 ? previous.Apps : present, keep), []);
+        if (!complete) return (new(1, previous.Apps, keep), []);
         // An upgrade can re-register an app under a new key; the same base name and publisher means it is still installed.
         var installed = new HashSet<string>(current.Select(a => BaseName(a.Name) + "|" + a.Publisher.Trim()), StringComparer.OrdinalIgnoreCase);
         var fresh = previous.Apps.Where(a => !ids.Contains(a.Identity) && !installed.Contains(BaseName(a.Name) + "|" + a.Publisher.Trim()) && !keep.Any(k => k.App.Identity == a.Identity)).Select(a => new Removed(a, nowUtc)).ToArray();

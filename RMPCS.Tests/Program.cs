@@ -42,7 +42,15 @@ if (args.Length == 1 && args[0] == "--scheduled-workload")
 {
     int count=0;
     await ScheduledWorkloadAdmissionChecks.RunAsync((ok,name)=>{ if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);count++; });
+    await ScheduledPlaybackBoundaryChecks.RunAsync((ok,name)=>{ if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);count++; });
     Console.WriteLine($"Scheduled workload admission: {count} checks passed.");return;
+}
+
+if (args.Length == 1 && args[0] == "--scheduled-composition")
+{
+    int count=0;
+    ScheduledCareCompositionChecks.Run((ok,name)=>{ if(!ok)throw new Exception("FAIL: "+name);Console.WriteLine("PASS: "+name);count++; });
+    Console.WriteLine($"Scheduled care composition: {count} checks passed.");return;
 }
 
 if (args.Length == 1 && args[0] == "--temperature-feed")
@@ -142,6 +150,7 @@ try
     await ServicingAdmissionChecks.RunAsync(Check);
     ScheduledAdmissionChecks.Run(Check);
     await ScheduledWorkloadAdmissionChecks.RunAsync(Check);
+    ScheduledCareCompositionChecks.Run(Check);
     await WorkflowChecks.RunAsync(Check);
     await Version03Checks.RunAsync(Check);
     await Version06Checks.RunAsync(Check);

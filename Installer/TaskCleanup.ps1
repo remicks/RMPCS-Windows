@@ -1,6 +1,6 @@
-param([Parameter(Mandatory=$true)][string]$InstallRoot)
+param([Parameter(Mandatory=$true)][string]$InstallRoot, [switch]$Committed)
 $ErrorActionPreference = 'Stop'
-# Runs only as an elevated MSI uninstall action, before installed files are removed.
+# Preflight is read-only. The committed uninstall stage invokes the same package-owned code after InstallFinalize.
 # Never changes startup entries or tasks belonging to other applications.
 $programFiles64 = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
 $expectedRoot = [IO.Path]::GetFullPath((Join-Path $programFiles64 'Degenerates Inc\RMPCS')).TrimEnd('\')
@@ -29,9 +29,21 @@ try {
             if ($task.GetInstances(0).Count -gt 0) { $busy = 'A scheduled RMPCS session is active. Close RMPCS or wait for maintenance to finish, then retry.'; break }
             $names += $task.Name
         }
-        if (-not $busy) { foreach ($name in $names) { try { $folder.DeleteTask($name, 0) } catch { Write-Warning "Could not remove task ${name}: $_" } } }
+        if ($Committed -and -not $busy) {
+            foreach ($name in $names) {
+                try {
+                    # Re-read at mutation time; preserve tasks whose action or running state changed.
+                    $current = $folder.GetTask($name)
+                    if ($current.Definition.Actions.Count -eq 1 -and $current.Definition.Actions.Item(1).Type -eq 0 -and
+                        [IO.Path]::GetFullPath($current.Definition.Actions.Item(1).Path) -eq $expectedExe -and $current.GetInstances(0).Count -eq 0) {
+                        $folder.DeleteTask($name, 0)
+                    }
+                } catch { Write-Warning "Could not remove task ${name}: $_" }
+            }
+        }
     } catch { Write-Warning "RMPCS tasks could not be checked: $_" }
     if ($busy) { throw $busy }
+    if (-not $Committed) { return }
     # Remove only our exact installed launch command. Preserve entries for portable copies.
     # Loaded user hives can be cleaned without loading or rewriting offline profiles.
     $runPath = 'Software\Microsoft\Windows\CurrentVersion\Run'
@@ -53,29 +65,8 @@ try {
             }
         } finally { $machineHive.Dispose(); $usersHive.Dispose() }
     } catch { Write-Warning "Windows startup entries could not be checked: $_" }
-    # Remove the verified update setups RMPCS keeps in the admin-only %ProgramFiles%\RMPCS-Updates folder. Only
-    # RMPCS's own file names are deleted, linked folders are not entered, and the folders go only when empty.
-    try {
-        function Test-Linked([string]$Path) { ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) -ne 0 }
-        $updates = Join-Path $programFiles64 'RMPCS-Updates'
-        $cache = Join-Path $updates 'verified-setups'
-        if ((Test-Path -LiteralPath $updates -PathType Container) -and -not (Test-Linked $updates)) {
-            if ((Test-Path -LiteralPath $cache -PathType Container) -and -not (Test-Linked $cache)) {
-                foreach ($file in [IO.Directory]::GetFiles($cache)) {
-                    $name = [IO.Path]::GetFileName($file)
-                    if ($name -cmatch '^RMPCS-Setup-[0-9A-Za-z.+-]+-x64\.exe(\.[0-9a-f]{32}\.partial)?$') {
-                        try { [IO.File]::Delete($file) } catch { Write-Warning "Saved update setup ${name} was not removed: $_" }
-                    }
-                }
-                if ([IO.Directory]::GetFileSystemEntries($cache).Length -eq 0) { [IO.Directory]::Delete($cache) }
-            }
-            $gate = Join-Path $updates 'update.lock'
-            if ((Test-Path -LiteralPath $gate -PathType Leaf) -and -not (Test-Linked $gate)) {
-                try { [IO.File]::Delete($gate) } catch { Write-Warning "The update lock file was not removed: $_" }
-            }
-            if ([IO.Directory]::GetFileSystemEntries($updates).Length -eq 0) { [IO.Directory]::Delete($updates) }
-        }
-    } catch { Write-Warning "Saved RMPCS update setups could not be removed: $_" }
+    # Cache names and prefixes are not proof of ownership. Leave user cache and any active lock alone.
+
 } finally {
     if ($owned) { $lease.ReleaseMutex() }
     $lease.Dispose()

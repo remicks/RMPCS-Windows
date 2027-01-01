@@ -75,26 +75,46 @@ internal static class WindowsFile
         }
         catch { handle.Dispose(); throw; }
     }
+    // Preview identities are captured through a native handle, not from an
+    // aggregate directory listing. The final destructive open must match.
+    private static string CleanupIdentity(Information info) =>
+        $"{info.Volume:X8}:{info.IndexHigh:X8}{info.IndexLow:X8}:{info.SizeHigh:X8}{info.SizeLow:X8}:{info.Created.dwHighDateTime:X8}{info.Created.dwLowDateTime:X8}:{info.Written.dwHighDateTime:X8}{info.Written.dwLowDateTime:X8}";
+
+    private static bool EligibleCleanupInfo(SafeFileHandle handle, string path, string root, DateTime cutoff, out Information info)
+    {
+        info = default;
+        var final = new StringBuilder(32768);
+        uint length = GetFinalPathNameByHandleW(handle, final, (uint)final.Capacity, 0);
+        if (length == 0 || length >= final.Capacity) return false;
+        var resolved = final.ToString();
+        if (resolved.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) resolved = @"\\" + resolved[8..];
+        else if (resolved.StartsWith(@"\\?\", StringComparison.Ordinal)) resolved = resolved[4..];
+        if (!resolved.Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase) ||
+            !resolved.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+            !GetFileInformationByHandle(handle, out info)) return false;
+        const uint excluded = (uint)(FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.ReadOnly);
+        return (info.Attributes & excluded) == 0 && info.Links == 1 &&
+            ToDateTime(info.Created) < cutoff && ToDateTime(info.Written) < cutoff;
+    }
+
+    internal static (string Identity, long Bytes)? CaptureCleanupIdentity(string path, string root, DateTime cutoff)
+    {
+        using var handle = CreateFileW(path, 0x81, 1, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero);
+        if (handle.IsInvalid || !EligibleCleanupInfo(handle, path, root, cutoff, out var info)) return null;
+        return (CleanupIdentity(info), ((long)info.SizeHigh << 32) | info.SizeLow);
+    }
+
     // Validate and delete through the same handle so a renamed/replaced path cannot
     // redirect an elevated cleanup to a different file after validation.
-    public static long? DeleteEligible(string path, string root, DateTime cutoff)
+    public static long? DeleteEligible(string path, string root, DateTime cutoff, Func<IDisposable>? beforeDelete = null, string? expectedIdentity = null)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         // Deny concurrent writers and deletion/rename while validating the file.
         using var handle = CreateFileW(path, 0x00010080, 1, IntPtr.Zero, 3, 0x00200000, IntPtr.Zero);
         if (handle.IsInvalid) throw new IOException(new Win32Exception(Marshal.GetLastWin32Error()).Message);
-        var final = new StringBuilder(32768);
-        uint length = GetFinalPathNameByHandleW(handle, final, (uint)final.Capacity, 0);
-        if (length == 0 || length >= final.Capacity) throw new IOException("Cannot verify final cleanup path.");
-        var resolved = final.ToString();
-        if (resolved.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) resolved = @"\\" + resolved[8..];
-        else if (resolved.StartsWith(@"\\?\", StringComparison.Ordinal)) resolved = resolved[4..];
-        if (!resolved.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return null;
-        if (!GetFileInformationByHandle(handle, out var info)) throw new IOException("Cannot read cleanup file information.");
-        const uint excluded = (uint)(FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.ReadOnly);
-        // Hard links can name files elsewhere; skip them rather than changing shared data.
-        if ((info.Attributes & excluded) != 0 || info.Links != 1) return null;
-        if (ToDateTime(info.Created) >= cutoff || ToDateTime(info.Written) >= cutoff) return null;
+        if (!EligibleCleanupInfo(handle, path, root, cutoff, out var info)) return null;
+        if (expectedIdentity is not null && !string.Equals(expectedIdentity, CleanupIdentity(info), StringComparison.Ordinal)) return null;
+        using var admission = beforeDelete?.Invoke();
         var disposition = new Disposition { Delete = true };
         if (!SetFileInformationByHandle(handle, 4, ref disposition, (uint)Marshal.SizeOf<Disposition>()))
             throw new IOException(new Win32Exception(Marshal.GetLastWin32Error()).Message);

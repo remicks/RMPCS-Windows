@@ -89,59 +89,52 @@ public partial class App : Application
                     log.Write(decision.Reason ?? "Skipped: admission could not be verified. No maintenance started.");
                     // A deliberate pause (or unreadable pause preference) is quiet.
                     if (!decision.Quiet) CompletionRelay.Send(log.Error is null ? CompletionNotice.Deferred : CompletionNotice.NeedsReview);
+                    exit = log.Error is null ? 0 : 1;
+                }
+                void Busy()
+                { log.Write("Skipped: another maintenance session is active."); CompletionRelay.Send(CompletionNotice.Skipped); exit = 0; }
+                IReadOnlyList<DriveSpace> before = default!; RunConditions conditionsBefore = default!;
+                async Task Prepare()
+                { before = DriveSpaceSnapshot.Capture(); conditionsBefore = await RunConditionsSnapshot.CaptureAsync(CancellationToken.None); }
+                async Task Complete(MaintenanceResult result, TimeSpan duration, bool mutationAdmitted)
+                {
+                    var outcome = ScheduledCompletion.From(result, mutationAdmitted);
+                    // Preserve the safety-stop outcome before post-run observations
+                    // that might fail. A clean deferral needs no additional snapshot.
+                    if (result.Stopped) log.Write(outcome.Line);
+                    if (outcome.Notice != CompletionNotice.Deferred)
+                        log.Write(RunSummary.Format(result, duration, before, DriveSpaceSnapshot.Capture()) + RunComparison.Format(conditionsBefore, await RunConditionsSnapshot.CaptureAsync(CancellationToken.None)));
+                    if (!result.Stopped) log.Write(outcome.Line);
+                    exit = log.Error is null ? outcome.ExitCode : 1;
+                    CompletionRelay.Send(log.Error is null ? outcome.Notice : CompletionNotice.NeedsReview);
                 }
                 var deferralClock = System.Diagnostics.Stopwatch.StartNew();
-                TimeSpan Elapsed() => deferralClock.Elapsed;
-                var preflight = await ScheduledStartGuard.MayStartAsync(launch, log.Write, Elapsed);
-                if (!preflight.Allowed) { Defer(preflight); Shutdown(log.Error is null ? 0 : 1); return; }
-                using var lease = RunLease.Acquire();
-                if (lease is null) { log.Write("Skipped: another maintenance session is active."); CompletionRelay.Send(CompletionNotice.Skipped); exit = 0; }
-                else
+                await ScheduledCareRun.RunAsync(launch, new ScheduledCareEnvironment
                 {
-                    var plan = launch.Repair ? MaintenancePlan.Care : MaintenancePlan.Light;
-                    var timing = ScheduledAdmission.CheckTiming(launch, SettingsStore.CarePaused, () => DateTime.Now);
-                    if (!timing.Allowed) { Defer(timing); Shutdown(log.Error is null ? 0 : 1); return; }
-                    if (launch.Repair && SystemHistoryReader.RepairBlocked() is string earlyBlock)
-                    { Defer(ScheduledAdmissionDecision.Defer("Skipped: " + earlyBlock + " No maintenance started.")); Shutdown(log.Error is null ? 0 : 1); return; }
-                    var before = DriveSpaceSnapshot.Capture(); var conditionsBefore = await RunConditionsSnapshot.CaptureAsync(CancellationToken.None);
-                    log.Write("Selected maintenance plan (not started):\n" + plan.Describe());
-                    // Do not reuse the initial quiet sample: the condition
-                    // snapshot may have taken twenty seconds. Repeat the same
-                    // bounded probe with the original monotonic wait budget.
-                    var fresh = await ScheduledStartGuard.CaptureAsync(launch, Elapsed);
-                    timing = ScheduledAdmission.CheckTiming(launch, SettingsStore.CarePaused, () => DateTime.Now);
-                    if (!timing.Allowed) { Defer(timing); Shutdown(log.Error is null ? 0 : 1); return; }
-                    if (!fresh.Decision.Allowed) { Defer(fresh.Decision); Shutdown(log.Error is null ? 0 : 1); return; }
-                    var ready = ScheduledWorkloadAdmission.CheckEvidence(launch, fresh.Evidence, Elapsed);
-                    if (!ready.Allowed) { Defer(ready); Shutdown(log.Error is null ? 0 : 1); return; }
-                    var clock = new System.Diagnostics.Stopwatch();
-                    Task<MaintenanceResult> admittedRun;
-                    // Recheck pause, window, servicing, selected idle/AC and
-                    // recent workload evidence; dispatch under the same short
-                    // admission lease used by the pause writer. No await under this lease.
-                    using (var admission = CareAdmissionLease.TryAcquire(CareAdmissionLease.Name))
-                    {
-                        if (admission is null)
-                        {
-                            Defer(ScheduledAdmissionDecision.Defer("Skipped: automatic-care admission is busy. No maintenance started."));
-                            Shutdown(log.Error is null ? 0 : 1); return;
-                        }
-                        var final = ScheduledAdmission.CheckFinal(launch, SettingsStore.CarePaused, () => DateTime.Now,
-                            SystemHistoryReader.RepairBlocked, Elapsed, fresh.Evidence, WorkloadProbe.ReadStartConditions);
-                        if (!final.Allowed) { Defer(final); Shutdown(log.Error is null ? 0 : 1); return; }
-                        clock.Start();
-                        admittedRun = MaintenanceRunner.RunAsync(plan, new WindowsOperations(log.Write), log.Write);
-                    }
-                    var result = await admittedRun;
-                    clock.Stop();
-                    log.Write(RunSummary.Format(result, clock.Elapsed, before, DriveSpaceSnapshot.Capture()) + RunComparison.Format(conditionsBefore, await RunConditionsSnapshot.CaptureAsync(CancellationToken.None)));
-                    log.Write($"Completed: {result.Failed} failed tasks; {result.SkippedEntries} file entries skipped. Review repair command output.");
-                    exit = result.Failed == 0 && log.Error is null ? 0 : 1;
-                    CompletionRelay.Send(log.Error is null ? CompletionNotices.From(result) : CompletionNotice.NeedsReview);
-                }
+                    ReadPause = SettingsStore.CarePaused,
+                    Now = () => DateTime.Now,
+                    Elapsed = () => deferralClock.Elapsed,
+                    Delay = Task.Delay,
+                    // Run the entire read-only workload probe outside the UI thread and the
+                    // admission lease. The core timeout also bounds its synchronous prefix.
+                    Sample = () => Task.Run(WorkloadProbe.SampleAsync),
+                    ReadStartConditions = WorkloadProbe.ReadStartConditions,
+                    ReadFullscreen = WorkloadProbe.ReadFullscreen,
+                    ReadPlayback = WorkloadProbe.ReadPlayback,
+                    RepairBlocked = SystemHistoryReader.RepairBlocked,
+                    AcquireMaintenance = () => RunLease.Acquire(),
+                    AcquireAdmission = () => CareAdmissionLease.TryAcquire(CareAdmissionLease.Name),
+                    CreateOperations = guard => new WindowsOperations(log.Write, guard),
+                    Log = log.Write,
+                    Defer = Defer,
+                    Busy = Busy,
+                    Prepare = Prepare,
+                    Complete = Complete
+                });
             }
             catch (Exception ex)
             {
+                exit = 1;
                 try { using var failure = new SessionLog("Scheduled startup failure"); failure.Write(ex.ToString()); } catch { }
                 CompletionRelay.Send(CompletionNotice.NeedsReview);
             }

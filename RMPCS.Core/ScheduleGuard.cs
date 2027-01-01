@@ -25,7 +25,7 @@ public sealed record ScheduleLaunch(bool Repair, int Hour = 0, int Minute = 0, i
         return (Day is null || start.DayOfWeek == Day) && now >= start && now < start.AddMinutes(WindowMinutes);
     }
 }
-public sealed record WorkloadSample(double? CpuPercent, double? MemoryPercent, double? TrafficMiBPerSecond, bool? FullscreenOrPresentation, bool? CaptureActive, bool? AcPower = null, TimeSpan? IdleFor = null);
+public sealed record WorkloadSample(double? CpuPercent, double? MemoryPercent, double? TrafficMiBPerSecond, bool? FullscreenOrPresentation, bool? CaptureActive, bool? AcPower = null, TimeSpan? IdleFor = null, bool? PlaybackActive = false);
 public readonly record struct WorkloadStartConditions(bool? AcPower, TimeSpan? IdleFor);
 public static class WorkloadRules
 {
@@ -38,9 +38,10 @@ public static class WorkloadRules
     public static string? DeferReason(WorkloadSample sample, bool requireIdle = false, bool requireAc = false)
     {
         if (StartConditionsReason(new(sample.AcPower, sample.IdleFor), requireIdle, requireAc) is string condition) return condition;
-        if (sample.CpuPercent is null || sample.MemoryPercent is null || sample.TrafficMiBPerSecond is null || sample.FullscreenOrPresentation is null || sample.CaptureActive is null) return "A workload signal is unavailable.";
+        if (sample.CpuPercent is null || sample.MemoryPercent is null || sample.TrafficMiBPerSecond is null || sample.FullscreenOrPresentation is null || sample.CaptureActive is null || sample.PlaybackActive is null) return "A workload signal is unavailable.";
         if (!double.IsFinite(sample.CpuPercent.Value) || !double.IsFinite(sample.MemoryPercent.Value) || !double.IsFinite(sample.TrafficMiBPerSecond.Value) || sample.CpuPercent is < 0 or > 100 || sample.MemoryPercent is < 0 or > 100 || sample.TrafficMiBPerSecond < 0) return "A workload signal is invalid.";
         if (sample.FullscreenOrPresentation == true) return "Windows reports a full-screen/presentation or quiet state.";
+        if (sample.PlaybackActive == true) return "An audio playback session is active.";
         if (sample.CaptureActive == true) return "A microphone capture session is active (possibly a call or recording).";
         if (sample.CpuPercent >= 70) return "CPU use is at least 70%.";
         if (sample.MemoryPercent >= 85) return "RAM use is at least 85%.";

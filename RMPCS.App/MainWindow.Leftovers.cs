@@ -48,7 +48,7 @@ public partial class MainWindow
         leftoverChoices.RemoveAll(c => c.App.Identity == app.Identity);
         leftoverChoices.Insert(0, new(app, $"{StartupInventory.Clean(app.Name, 80)} (uninstalled just now)"));
         ShowLeftoverChoices(app);
-        LeftoverStatus.Text = $"{app.Name} was uninstalled. If you want, RMPCS can look for folders and registry keys named after it. Nothing is removed unless you select it and confirm.";
+        LeftoverStatus.Text = $"{app.Name} was uninstalled. If you want, RMPCS can look for folders and registry keys named after it. Folder names are suggestions only; this review does not remove files.";
     }
 
     // v0.15.5: apps removed outside RMPCS since an earlier complete read of Installed apps.
@@ -95,12 +95,15 @@ public partial class MainWindow
         {
             leftoverScan = null; LeftoverRows.ItemsSource = null; LeftoverStatus.Text = $"Looking for leftovers of {app.Name}. Nothing is changed.";
             if (await Task.Run(() => AppActionLauncher.StillRegistered(app), token)) { LeftoverStatus.Text = $"{app.Name} is registered again, so RMPCS won't look for leftovers."; return; }
-            var others = installedApps.Where(a => a.Identity != app.Identity).ToArray();
+            var snapshot = await InstalledAppsReader.Read(token);
+            if (!InstalledAppMemory.CanReviewLeftovers(app, snapshot.Apps, snapshot.Complete))
+            { LeftoverStatus.Text = "A complete, current inventory showing this app is uninstalled is required. No folders were selected."; return; }
+            var others = snapshot.Apps.ToArray();
             var scan = await Task.Run(() => LeftoverScan.Scan(app, LeftoverRoots(), others, RegistryKeyExists, [AppContext.BaseDirectory], token, LeftoverUserRoots()), token);
             leftoverScan = scan; LeftoverRows.ItemsSource = scan.Entries.Select(x => new LeftoverRow(x)).ToArray();
             int folders = scan.Entries.Count(x => x.Removable), keys = scan.Entries.Count - folders;
             LeftoverStatus.Text = scan.Entries.Count == 0 ? $"No folders or registry keys named after {app.Name} were found in the standard locations."
-                : $"Found {folders} folder{(folders == 1 ? "" : "s")} and {keys} registry key{(keys == 1 ? "" : "s")} named after {app.Name}. Nothing is selected. Check each folder before removing it: settings or saves you want to keep may be inside."
+                : $"Found {folders} folder{(folders == 1 ? "" : "s")} and {keys} registry key{(keys == 1 ? "" : "s")} named after {app.Name}. Read-only review. Check each folder yourself: settings or saves you want to keep may be inside."
                   + (keys > 0 ? " Registry keys are listed for review only." : "");
             Log($"Leftover review for {app.Name}: {folders} folders, {keys} registry keys found.");
         }, LeftoverStatus);
@@ -108,19 +111,28 @@ public partial class MainWindow
 
     private async void LeftoverRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (busy || TestMode) return;
-        if (leftoverScan is not LeftoverScan scan) { LeftoverStatus.Text = "Look for leftovers first."; return; }
-        LeftoverRows.CommitEdit(); LeftoverRows.CommitEdit(DataGridEditingUnit.Row, true);
-        var rows = LeftoverRows.Items.OfType<LeftoverRow>().Where(r => r.Selected && r.Removable).ToArray();
-        if (rows.Length == 0) { LeftoverStatus.Text = "Select the leftover folders you want to remove first."; return; }
-        if (!Confirm($"Move {rows.Length} folder{(rows.Length == 1 ? "" : "s")} left by {scan.AppName} to the Recycle Bin?\n\nEach folder is checked again first and skipped if anything in it changed or it became a link. You can restore them from the Recycle Bin.\n\n" + string.Join('\n', rows.Take(20).Select(r => $"{r.Item}  ({r.Size})")), "Move to Recycle Bin")) return;
+        // The shell's path-based Recycle Bin API cannot consume a held identity
+        // handle. Keep all folder selections read-only, even after a current
+        // registration check. Do not fall back to permanent deletion.
+        const string blocked = "Review only. Automatic folder removal is paused until exact native file identity can be verified; no files were moved.";
+        if (busy || TestMode || leftoverApp is not InstalledApp app || leftoverScan is null)
+        { LeftoverStatus.Text = blocked; return; }
         await FileWork(async token =>
         {
-            using var lease = RunLease.Acquire(); if (lease is null) throw new IOException("Another RMPCS maintenance operation is active.");
-            var result = await Task.Run(() => scan.Remove(rows.Select(r => r.Entry.Id).ToArray(), RecycleBinShell.Send, token));
-            Log($"Leftovers of {scan.AppName}: moved {result.Recycled} folders to the Recycle Bin, skipped {result.Skipped}.");
-            LeftoverStatus.Text = $"Moved {result.Recycled} folder{(result.Recycled == 1 ? "" : "s")} to the Recycle Bin; skipped {result.Skipped}." + (result.Cancelled ? " Stopped early." : "") + " Look again before removing more.";
-            leftoverScan = null; LeftoverRows.ItemsSource = null;
+            var inventory = await InstalledAppsReader.Read(token);
+            if (!InstalledAppMemory.CanReviewLeftovers(app, inventory.Apps, inventory.Complete)
+                || await Task.Run(() => AppActionLauncher.StillRegistered(app), token))
+            {
+                leftoverScan = null; LeftoverRows.ItemsSource = null;
+                LeftoverStatus.Text = "The app is registered again or current inventory is incomplete. Old review discarded. No files moved.";
+                return;
+            }
+            // Even with complete inventory, a directory name is heuristic.
+            // Rescan against current overlapping application registrations.
+            var refreshed = await Task.Run(() => LeftoverScan.Scan(app, LeftoverRoots(), inventory.Apps,
+                RegistryKeyExists, [AppContext.BaseDirectory], token, LeftoverUserRoots()), token);
+            leftoverScan = refreshed; LeftoverRows.ItemsSource = refreshed.Entries.Select(x => new LeftoverRow(x)).ToArray();
+            LeftoverStatus.Text = blocked + " Registration and folder suggestions were refreshed.";
         }, LeftoverStatus);
     }
 }

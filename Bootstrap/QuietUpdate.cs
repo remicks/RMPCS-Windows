@@ -14,9 +14,13 @@ namespace RMPCS.Bootstrap
     internal static class QuietUpdate
     {
         internal const string Flag="--quiet-update-only";
-        internal const string PreviousVersion="2.0.3";
-        internal const string PreviousProduct="{71B155E9-51B8-4C5E-A090-2D11A61F4F3F}";
-        internal const string PreviousInventoryHash="a4c78d962a7f0ecc0918a9ec354df217beb78509aa9512bedfe0af1aca8fe8c5";
+        internal const string PreviousVersion="2.0.9";
+        internal const string TargetVersion="2.0.10";
+        internal const string PreviousProduct="{A6035764-408E-4490-9D7C-DF469D56DAD5}";
+        internal const string PreviousInventoryHash="f844b8bd925d500a857968b4ad9b60a03764b8493328be0114f544539e536768";
+        internal const int PreviousInventoryCount=275;
+        // Auxiliary file digest from the exact embedded MSI in the signed 2.0.9 Setup.
+        internal const string PreviousCleanupHash="eb110ec9868c3782f6f57e1dfc62edb8cf3ef58be5ac5c55b1acfb9d69f26c19";
         internal const string PreviousExeComponent="{DAAA49F3-5E82-D979-F27A-8E9CFF482B91}";
         internal const string PreviousProductName="RMPCS - Rusty's PC Toolkit";
         internal const string Properties="RMPCSQUIETUPDATE=1 REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable MSIDISABLERMRESTART=1";
@@ -60,14 +64,14 @@ namespace RMPCS.Bootstrap
             var path=new StringBuilder(32768); uint chars=(uint)path.Capacity;
             if(MsiGetComponentPathExW(PreviousProduct,PreviousExeComponent,null,4,path,ref chars)!=3||
                 !String.Equals(path.ToString(),Path.Combine(folder,"RMPCS.exe"),StringComparison.OrdinalIgnoreCase))return false;
-            return Version.TryParse(PreviousVersion,out oldVersion)&&Version.TryParse(Program.VersionLabel,out targetVersion)&&targetVersion>oldVersion&&Program.VersionLabel=="2.0.4"&&
+            return Version.TryParse(PreviousVersion,out oldVersion)&&Version.TryParse(Program.VersionLabel,out targetVersion)&&targetVersion>oldVersion&&Program.VersionLabel==TargetVersion&&
                 !Program.SameProductInstalled()&&Property(PreviousProduct,"State")=="5"&&
                 Property(PreviousProduct,"VersionString")==PreviousVersion&&Property(PreviousProduct,"InstalledProductName")==PreviousProductName;
         }
         private static void VerifyInstalled(string folder)
         {
             Program.ProtectedPath(folder);
-            // The expected digest is from v2.0.3's release-tag-bound public signature, not the installation.
+            // The expected digest is from v2.0.9's release-tag-bound public signature, not the installation.
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using(var manifest=OpenProtected(Path.Combine(folder,Inventory),65536))
             {
@@ -79,7 +83,7 @@ namespace RMPCS.Bootstrap
                     string line;
                     while((line=lines.ReadLine())!=null)
                     {
-                        Match row=Record.Match(line);if(!row.Success||++count>350)throw new InvalidDataException("Installed inventory shape is invalid.");
+                        Match row=Record.Match(line);if(!row.Success||++count>PreviousInventoryCount)throw new InvalidDataException("Installed inventory shape is invalid.");
                         string name=row.Groups[2].Value;
                         if(name.EndsWith(".",StringComparison.Ordinal)||name.EndsWith(" ",StringComparison.Ordinal)||!names.Add(name))
                             throw new InvalidDataException("Installed inventory file name is invalid.");
@@ -89,11 +93,12 @@ namespace RMPCS.Bootstrap
                             if(BootstrapPolicy.Hash(file,false)!=row.Groups[1].Value)throw new InvalidDataException("Installed runtime does not match the signed baseline.");
                         }
                     }
-                    if(count!=269||!names.Contains("RMPCS.exe"))throw new InvalidDataException("Installed inventory is incomplete.");
+                    if(count!=PreviousInventoryCount||!names.Contains("RMPCS.exe"))throw new InvalidDataException("Installed inventory is incomplete.");
                 }
             }
             if(!names.Add(Inventory)||!names.Add(Cleanup))throw new InvalidDataException("Unexpected inventory auxiliary file.");
-            Program.ProtectedPath(Path.Combine(folder,Cleanup));
+            using(var cleanup=OpenProtected(Path.Combine(folder,Cleanup),262144))
+                if(BootstrapPolicy.Hash(cleanup,false)!=PreviousCleanupHash)throw new InvalidDataException("Installed cleanup script does not match the signed baseline package.");
             if(Directory.GetFileSystemEntries(folder).Length!=names.Count)throw new InvalidDataException("Installed runtime includes unexpected files.");
             foreach(string path in Directory.GetFileSystemEntries(folder))
                 if(!File.Exists(path)||!names.Remove(Path.GetFileName(path)))throw new InvalidDataException("Installed runtime includes unexpected files.");
@@ -173,8 +178,12 @@ namespace RMPCS.Bootstrap
             check(IsQuietRequest(new[]{"--QUIET-UPDATE-ONLY"})&&!TryParse(new[]{"--QUIET-UPDATE-ONLY"},path,out parsed));
             foreach(string bad in new[]{@"C:Program Files\Degenerates Inc\RMPCS",@"C:\Program Files\Degenerates Inc\.\RMPCS",path+"\\",@"\\host\share\RMPCS",path+"\n",path+"\""})
             {valid[2]=bad;check(!TryParse(valid,path,out parsed));}
-            valid[2]=path;valid[4]="2.0.2";check(!TryParse(valid,path,out parsed));
-            foreach(string malformed in new[]{Flag+"=true","--QUIET-UPDATE-ONLY=0","--expected-install-dir="+path,"--EXPECTED-INSTALLED-VERSION=2.0.3"})
+            valid[2]=path;
+            foreach(string version in new[]{"2.0.2","2.0.3","2.0.4","2.0.8","2.0.10","2.0.9.0","2.0.09"," 2.0.9","2.0.9 ",""})
+            {valid[4]=version;check(!TryParse(valid,path,out parsed));}
+            valid[4]=PreviousVersion;check(TryParse(valid,path,out parsed));
+            check(new Version(TargetVersion)>new Version(PreviousVersion));
+            foreach(string malformed in new[]{Flag+"=true","--QUIET-UPDATE-ONLY=0","--expected-install-dir="+path,"--EXPECTED-INSTALLED-VERSION="+PreviousVersion})
                 check(IsQuietRequest(new[]{malformed})&&!TryParse(new[]{malformed},path,out parsed));
             check(!IsQuietRequest(new[]{"--update"})&&Properties.Contains("REBOOT=ReallySuppress")&&!Properties.Contains("REINSTALL"));
             foreach(int code in new[]{0,1603,1618,3010,1223})check(NormalizeExit(code)==code);

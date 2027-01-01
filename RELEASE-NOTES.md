@@ -1,3 +1,12 @@
+RMPCS v2.0.10
+
+- Scheduled care now rechecks automatic-care pause, the authorized window, workload freshness and other selected safeguards at mutation boundaries. Active Windows audio playback is detected through the correct native audio interface. An uncertain or changed condition stops new work rather than relying on a stale admission; already admitted work is not claimed to have been undone.
+- Cleanup previews capture native file identity, size and creation/write timestamps. Cleanup skips items whose path, identity, age or eligibility no longer matches; it is not content hashing, so a same-size rewrite of the same file with its timestamps restored may still qualify. App-cache cleanup rechecks the chosen app's running state immediately before file disposition. Incomplete installed-app inventories no longer authorize leftover review as if they were complete.
+- Name-based leftover-folder and empty-folder removal is intentionally paused because their scan results cannot prove ownership. Review remains available without recycling those folders; use Windows' own tools if you choose to remove them manually.
+- Installer uninstall integration cleanup is separated from its read-only busy preflight and no longer sweeps unverified cache files. The exact machine-wide 2.0.9 → 2.0.10 quiet update path verifies the authenticated prior runtime and cleanup-script digests and preserves shortcut/admin choices; other versions should use ordinary Setup. Quiet refusal never falls through to a fresh install, repair, or uninstall.
+
+Windows fixture QA exercised actual playback-safe scheduled composition with inert operations, paused production entry refusal, fresh installation, ordinary upgrade, missing-file repair, uninstall, post-transaction rollback, and all four quiet shortcut-choice combinations. An additional 58 native NTFS checks used the exact candidate app and core assemblies with disposable synthetic files, an inert app-process marker for cache cleanup, and an inert command for the process-start safeguard. Real cache catalog discovery and live maintenance were not run.
+
 RMPCS v2.0.9
 
 - Fixed startup of the saved system overlay when RMPCS starts hidden in the tray. Restoring the main window will not duplicate the overlay or undo a user's explicit hide. Failed hidden-window initialization remains retryable on main window load.

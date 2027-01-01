@@ -1,8 +1,12 @@
 namespace RMPCS.Core;
 
-public sealed record CleanupPreview(IReadOnlyList<string> Files, long Bytes, int Skipped, DateTime CutoffUtc);
+public sealed record CleanupPreview(IReadOnlyList<string> Files, long Bytes, int Skipped, DateTime CutoffUtc)
+{
+    // A preview fabricated from path strings alone cannot authorize deletion.
+    internal IReadOnlyDictionary<string, string>? Identities { get; init; }
+}
 public sealed record CleanupMeasurement(long Items, long Bytes, int Skipped);
-public sealed record CleanupResult(int Deleted, long Bytes, int Skipped);
+public sealed record CleanupResult(int Deleted, long Bytes, int Skipped) { public string? StopReason { get; init; } }
 
 // Only the application's fixed temp roots may be supplied in production.
 // Never follows junctions/symlinks, deletes directories, or clears read-only flags.
@@ -26,7 +30,37 @@ public sealed class TempCleaner
         var files = new List<string>();
         var cutoff = nowUtc.AddDays(-minimumAgeDays);
         var totals = Walk(cutoff, files, CancellationToken.None);
-        return new CleanupPreview(files.AsReadOnly(), totals.Bytes, totals.Skipped, cutoff);
+        var captured = CapturePreview(files, cutoff, CancellationToken.None);
+        return captured with { Skipped = totals.Skipped + captured.Skipped };
+    }
+
+    // Accepts only paths within this cleaner's existing scope. Used by bounded
+    // cache inventory to preserve its file-count limit and capture native proof.
+    public CleanupPreview CapturePreview(IEnumerable<string> candidates, DateTime cutoff, CancellationToken cancel)
+    {
+        var files = new List<string>(); var identities = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        long bytes = 0; int skipped = 0;
+        foreach (string path in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            cancel.ThrowIfCancellationRequested();
+            try
+            {
+                var root = roots.FirstOrDefault(r => IsInside(path, r));
+                if (root is null || !IsSafe(path, root) || !include(path)) { skipped++; continue; }
+                var stamp = WindowsFile.CaptureCleanupIdentity(path, root, cutoff);
+                if (stamp is null) { skipped++; continue; }
+                files.Add(path); identities.Add(path, stamp.Value.Identity); bytes += stamp.Value.Bytes;
+            }
+            catch (Exception ex) when (IsFileError(ex)) { skipped++; }
+        }
+        return new CleanupPreview(files.AsReadOnly(), bytes, skipped, cutoff)
+            { Identities = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(identities) };
+    }
+
+    public CleanupPreview SingleFile(CleanupPreview preview, string path)
+    {
+        // Preserve the original stamp while limiting the authorized set.
+        return preview with { Files = new[] { path }, Bytes = 0, Skipped = 0 };
     }
 
     // Estimates use the same eligibility rules as preview without retaining the file list.
@@ -83,7 +117,7 @@ public sealed class TempCleaner
         return new CleanupMeasurement(items, bytes, skipped);
     }
 
-    public CleanupResult Clean(CleanupPreview preview)
+    public CleanupResult Clean(CleanupPreview preview, Func<IDisposable>? beforeDelete = null)
     {
         int deleted = 0, skipped = preview.Skipped;
         long bytes = 0;
@@ -93,11 +127,13 @@ public sealed class TempCleaner
             {
                 var root = roots.FirstOrDefault(r => IsInside(path, r));
                 if (root is null || !IsSafe(path, root) || !include(path)) { skipped++; continue; }
-                var length = WindowsFile.DeleteEligible(path, root, preview.CutoffUtc);
+                if (preview.Identities is null || !preview.Identities.TryGetValue(path, out string? identity)) { skipped++; continue; }
+                var length = WindowsFile.DeleteEligible(path, root, preview.CutoffUtc, beforeDelete, identity);
                 if (length is null) { skipped++; continue; }
                 deleted++;
                 bytes += length.Value;
             }
+            catch (MaintenanceBoundaryRefusedException ex) { return new CleanupResult(deleted, bytes, skipped) { StopReason = ex.Message }; }
             catch (Exception ex) when (IsFileError(ex)) { skipped++; }
         }
         return new CleanupResult(deleted, bytes, skipped);

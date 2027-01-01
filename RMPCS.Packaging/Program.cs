@@ -132,8 +132,11 @@ db.Row("LaunchCondition", "VersionNT64", "RMPCS requires 64-bit Windows.");
 db.Row("Upgrade", upgrade, "0.0.0", packageVersion, "1033", 257, null, "OLDPRODUCTS");
 db.Row("Upgrade", upgrade, packageVersion, null, "1033", 258, null, "NEWERFOUND");
 db.Row("LaunchCondition", "Installed OR NOT NEWERFOUND", "The same or a newer RMPCS version is installed. Uninstall it first or use its Repair option.");
-string cleanupId = $"F{files.Length - 1:0000}";
-db.Row("CustomAction", "CleanupTasks", 3106, "System64Folder", $"\"[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"& ($ExecutionContext.InvokeCommand.NewScriptBlock((Get-Content -Raw -LiteralPath '[#{cleanupId}]'))) -InstallRoot '[INSTALLFOLDER].'\"");
+// Both phases execute the same immutable package content, not a live installed script (which may
+// have been edited or retained across an upgrade). The payload is a fixed packager build input.
+var cleanupSource = File.ReadAllText(cleanup);
+db.Row("CustomAction", "CleanupTasks", CleanupStage.PreflightType, "System64Folder", CleanupStage.Command(cleanupSource, false));
+db.Row("CustomAction", "CommitTaskCleanup", CleanupStage.CommitType, "System64Folder", CleanupStage.Command(cleanupSource, true));
 foreach (var (action, number) in new (string,int)[] { ("FindRelatedProducts",25), ("AppSearch",50), ("LaunchConditions",100), ("ValidateProductID",700), ("CostInitialize",800), ("FileCost",900), ("CostFinalize",1000), ("MigrateFeatureStates",1200), ("InstallValidate",1400), ("InstallInitialize",1500), ("RemoveExistingProducts",1510), ("ProcessComponents",1600), ("UnpublishFeatures",1800), ("RemoveRegistryValues",2600), ("RemoveShortcuts",3200), ("RemoveFiles",3500), ("RemoveFolders",3600), ("CreateFolders",3700), ("InstallFiles",4000), ("WriteRegistryValues",5000), ("CreateShortcuts",4500), ("RegisterUser",6000), ("RegisterProduct",6100), ("PublishFeatures",6300), ("PublishProduct",6400), ("InstallFinalize",6600) }) db.Row("InstallExecuteSequence", action, null, number);
 // Protect quiet callers from the preflight-to-MSI race. MSI serializes the execute sequence, where
 // its own related-product discovery must rediscover this exact installed product. A quiet request
@@ -147,6 +150,7 @@ foreach(var guard in new[] { ("RequireQuietDesktop",QuietMsiPolicy.RejectDesktop
     db.Row("CustomAction", guard.Item1, 19, null, "Existing RMPCS installation choices could not be preserved. No update was performed.");
     db.Row("InstallExecuteSequence", guard.Item1, guard.Item2, guard.Item3);
 }
+db.Row("InstallExecuteSequence", "CommitTaskCleanup", CleanupStage.UninstallOnly, 6590);
 db.Row("InstallExecuteSequence", "CleanupTasks", "REMOVE~=\"ALL\" AND NOT UPGRADINGPRODUCTCODE", 3100);
 
 db.Sql("CREATE TABLE `Dialog` (`Dialog` CHAR(72) NOT NULL, `HCentering` SHORT NOT NULL, `VCentering` SHORT NOT NULL, `Width` SHORT NOT NULL, `Height` SHORT NOT NULL, `Attributes` LONG, `Title` CHAR(128) LOCALIZABLE, `Control_First` CHAR(50), `Control_Default` CHAR(50), `Control_Cancel` CHAR(50) PRIMARY KEY `Dialog`)");
@@ -430,7 +434,11 @@ static class MsiVerification
         Check(fileRows.Count + 2 == components.Count &&fileRows.All(f => components.Any(c => c[0] == f[1] && c[3] == f[0])), "files and optional shortcuts have separate keyed components");
         var sequence = db.Query("SELECT `Action`,`Condition`,`Sequence` FROM `InstallExecuteSequence`");
         Check(sequence.Single(r => r[0] == "CleanupTasks")[1] == "REMOVE~=\"ALL\" AND NOT UPGRADINGPRODUCTCODE", "uninstall removes automation without removing it during upgrades");
-        Check(int.Parse(sequence.Single(r => r[0] == "CleanupTasks")[2]) < int.Parse(sequence.Single(r => r[0] == "RemoveFiles")[2]), "automation removal precedes file removal");
+        Check(int.Parse(sequence.Single(r => r[0] == "CleanupTasks")[2]) < int.Parse(sequence.Single(r => r[0] == "RemoveFiles")[2]), "read-only automation preflight precedes file removal");
+        var committed = sequence.Single(r => r[0] == "CommitTaskCleanup");
+        Check(committed[1] == CleanupStage.UninstallOnly && int.Parse(committed[2]) < 6600 &&
+            db.Query("SELECT `Type` FROM `CustomAction` WHERE `Action`='CommitTaskCleanup'").Single()[0] == CleanupStage.CommitType.ToString(),
+            "state-changing cleanup is commit-only, best effort, and skipped during upgrades");
         var locator = db.Query("SELECT `Type` FROM `RegLocator`");
         Check(locator.Count == 3 && locator.All(r => r[0] == "18"), "saved install choices use the 64-bit registry view and no shared-runtime search remains");
         Check(db.Query("SELECT `Property` FROM `AppSearch`").All(r => r[0].StartsWith("PREVIOUS_", StringComparison.Ordinal)), "installer searches only for saved install choices, not for a shared .NET runtime");
